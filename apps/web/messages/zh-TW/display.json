@@ -4,7 +4,8 @@
     "kanban": "看板",
     "table": "表格",
     "timeline": "時間軸",
-    "calendar": "日曆"
+    "calendar": "日曆",
+    "map": "導圖"
   },
   "sortFields": {
     "manual": "手動",

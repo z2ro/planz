@@ -14,6 +14,7 @@ export type HotkeyId =
   | 'view.table'
   | 'view.timeline'
   | 'view.calendar'
+  | 'view.map'
   | 'issue.new'
   | 'issue.next'
   | 'issue.prev'
@@ -89,6 +90,7 @@ export const HOTKEYS: HotkeyDef[] = [
   { id: 'view.table', group: 'workItems', combo: '2', scope: 'app' },
   { id: 'view.timeline', group: 'workItems', combo: '3', scope: 'app' },
   { id: 'view.calendar', group: 'workItems', combo: '4', scope: 'app' },
+  { id: 'view.map', group: 'workItems', combo: '5', scope: 'app' },
   {
     id: 'board.select-all',
     group: 'workItems',

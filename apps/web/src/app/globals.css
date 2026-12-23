@@ -104,6 +104,8 @@
   --destructive: oklch(0.505 0.21 27);
   --destructive-text: var(--destructive);
   --warning: oklch(0.52 0.11 72);
+  --map-front: oklch(0.5 0.14 255);
+  --map-proof: oklch(0.5 0.11 155);
   /* One pair for light and dark: .dark does not override it. */
   --pro: oklch(0.87 0.16 92);
   --pro-foreground: oklch(0.25 0.05 80);
@@ -178,6 +180,8 @@
   --destructive: oklch(0.77 0.18 22);
   --destructive-text: oklch(0.82 0.13 20);
   --warning: oklch(0.82 0.14 80);
+  --map-front: oklch(0.76 0.12 255);
+  --map-proof: oklch(0.8 0.13 155);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.62 0 0);
@@ -1944,8 +1948,15 @@ span.issue-ref {
    Selected through the attribute rather than `inherit`: xyflow's stylesheet is
    imported from the canvas component, so it lands after this file and wins on
    source order against a single class. */
-[dir='rtl'] .sticker-note {
+[dir='rtl'] .sticker-note,
+[dir='rtl'] .map-node {
   direction: rtl;
+}
+/* The one card of the map that asks for the reader: a tint and a ring no other card has. */
+.map-node-waiting-on-you,
+.map-node-waiting-on-you:hover {
+  background-color: color-mix(in oklab, var(--warning) 18%, var(--card));
+  box-shadow: 0 0 0 2px var(--warning);
 }
 /* A note's own color over the theme's card color. The lightness is bounded, so the theme's
    text reads on any stored hex. */
@@ -1989,6 +2000,8 @@ span.issue-ref {
   --xy-controls-button-color-hover: var(--accent-foreground);
   --xy-controls-button-border-color: var(--border);
   --xy-edge-stroke-selected: var(--foreground);
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--muted-foreground) 20%, transparent);
   --xy-handle-border-color: var(--background);
   --xy-resize-background-color: var(--ring);
   --xy-selection-background-color: color-mix(in oklab, var(--ring) 10%, transparent);

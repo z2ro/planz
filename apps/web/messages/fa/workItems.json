@@ -89,6 +89,23 @@
     "inferredStart": "شروع استنباط‌شده از تاریخ ایجاد",
     "inferredStartDraggable": "شروع استنباط‌شده از تاریخ ایجاد — برای تنظیم بکشید"
   },
+  "map": {
+    "kinds": {
+      "front": "جبهه",
+      "item": "مورد",
+      "proof": "مدرک",
+      "waiting": "در انتظار",
+      "waitingOnYou": "منتظر شما"
+    },
+    "waitingOn": "منتظر {name}",
+    "proofCount": "{done} از {total}",
+    "showClosedSubtasks": "نمایش بسته‌شده‌ها ({count})",
+    "hideClosedSubtasks": "پنهان کردن بسته‌شده‌ها ({count})",
+    "showClosedFronts": "نمایش جبهه‌های بسته ({count})",
+    "hideClosedFronts": "پنهان کردن جبهه‌های بسته ({count})",
+    "fitView": "متناسب با صفحه",
+    "minimap": "نقشهٔ کوچک"
+  },
   "bulk": {
     "selected": "{count} مورد انتخاب شده",
     "status": "وضعیت",

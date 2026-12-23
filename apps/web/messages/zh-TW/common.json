@@ -87,7 +87,8 @@
         "kanban": "看板版面",
         "table": "表格版面",
         "timeline": "時間軸版面",
-        "calendar": "日曆版面"
+        "calendar": "日曆版面",
+        "map": "導圖版面"
       },
       "board": {
         "select-all": "選擇看板中的所有工作項目"

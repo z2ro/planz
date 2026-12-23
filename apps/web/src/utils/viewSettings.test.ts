@@ -52,6 +52,12 @@ describe('normalizeSavedDisplay', () => {
     assert.equal(display.showEmptyGroups, false);
   });
 
+  it('keeps the map layout, which groups by nothing', () => {
+    const display = normalizeSavedDisplay({ layout: 'map' });
+    assert.equal(display.layout, 'map');
+    assert.equal(display.group, 'none');
+  });
+
   it('keeps a grouping by source', () => {
     const display = normalizeSavedDisplay({
       layout: 'kanban',

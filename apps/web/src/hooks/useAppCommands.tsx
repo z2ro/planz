@@ -86,8 +86,8 @@ export function useAppCommands({
       });
     }
     // The calendar selects only its unscheduled issues, which "Select all issues"
-    // would misname; Mod+A still does that there.
-    if (view !== 'calendar') {
+    // would misname; Mod+A still does that there. The map selects nothing.
+    if (view !== 'calendar' && view !== 'map') {
       boardItems.push({
         id: 'board.select-all',
         label: tPalette('selectAllIssues'),

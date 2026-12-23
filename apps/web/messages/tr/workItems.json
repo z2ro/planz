@@ -89,6 +89,23 @@
     "inferredStart": "Başlangıç oluşturulma tarihine göre belirlendi",
     "inferredStartDraggable": "Başlangıç oluşturulma tarihine göre belirlendi — ayarlamak için sürükleyin"
   },
+  "map": {
+    "kinds": {
+      "front": "Cephe",
+      "item": "Öğe",
+      "proof": "Kanıt",
+      "waiting": "Bekliyor",
+      "waitingOnYou": "Sizi bekliyor"
+    },
+    "waitingOn": "Beklenen: {name}",
+    "proofCount": "{done}/{total}",
+    "showClosedSubtasks": "Kapalıları göster ({count})",
+    "hideClosedSubtasks": "Kapalıları gizle ({count})",
+    "showClosedFronts": "Kapalı cepheleri göster ({count})",
+    "hideClosedFronts": "Kapalı cepheleri gizle ({count})",
+    "fitView": "Ekrana sığdır",
+    "minimap": "Mini harita"
+  },
   "bulk": {
     "selected": "{count} seçildi",
     "status": "Durum",

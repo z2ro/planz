@@ -89,6 +89,23 @@
     "inferredStart": "Початок виведено з дати створення",
     "inferredStartDraggable": "Початок виведено з дати створення — перетягніть, щоб задати"
   },
+  "map": {
+    "kinds": {
+      "front": "Напрям",
+      "item": "Елемент",
+      "proof": "Підтвердження",
+      "waiting": "Очікування",
+      "waitingOnYou": "Чекає на вас"
+    },
+    "waitingOn": "Очікується: {name}",
+    "proofCount": "{done} з {total}",
+    "showClosedSubtasks": "Показати закриті ({count})",
+    "hideClosedSubtasks": "Приховати закриті ({count})",
+    "showClosedFronts": "Показати закриті напрями ({count})",
+    "hideClosedFronts": "Приховати закриті напрями ({count})",
+    "fitView": "За розміром екрана",
+    "minimap": "Мінімапа"
+  },
   "bulk": {
     "selected": "Вибрано: {count}",
     "status": "Статус",

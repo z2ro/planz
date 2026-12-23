@@ -89,6 +89,23 @@
     "inferredStart": "Tanggal mulai ditentukan dari tanggal dibuat",
     "inferredStartDraggable": "Tanggal mulai ditentukan dari tanggal dibuat — seret untuk mengaturnya"
   },
+  "map": {
+    "kinds": {
+      "front": "Front",
+      "item": "Item",
+      "proof": "Bukti",
+      "waiting": "Menunggu",
+      "waitingOnYou": "Menunggu Anda"
+    },
+    "waitingOn": "Menunggu {name}",
+    "proofCount": "{done} dari {total}",
+    "showClosedSubtasks": "Tampilkan yang ditutup ({count})",
+    "hideClosedSubtasks": "Sembunyikan yang ditutup ({count})",
+    "showClosedFronts": "Tampilkan front yang ditutup ({count})",
+    "hideClosedFronts": "Sembunyikan front yang ditutup ({count})",
+    "fitView": "Sesuaikan dengan layar",
+    "minimap": "Peta mini"
+  },
   "bulk": {
     "selected": "{count} dipilih",
     "status": "Status",

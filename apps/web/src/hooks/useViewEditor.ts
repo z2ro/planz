@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View, ViewPatch } from '@/lib/api/endpoints/views';
-import type { WorkItemsView } from '@/utils/viewTypes';
+import { VIEWS, type WorkItemsView } from '@/utils/viewTypes';
 import {
   normalizeView,
   useArrangeTabRow,
@@ -27,7 +27,7 @@ import {
   type ViewSettings,
 } from '@/utils/viewSettings';
 
-// Which layout (project/table/timeline/calendar) the All tab shows is a global
+// Which layout (project/table/timeline/calendar/map) the All tab shows is a global
 // preference. The settings of each layout are stored per project in
 // lib/viewSettings.
 const VIEW_KEY = 'planner_view';
@@ -37,9 +37,7 @@ function loadView(): WorkItemsView {
   // there is no localStorage there, so fall back to the default layout.
   if (typeof window === 'undefined') return 'kanban';
   const raw = localStorage.getItem(VIEW_KEY);
-  return raw === 'kanban' || raw === 'table' || raw === 'timeline' || raw === 'calendar'
-    ? raw
-    : 'kanban';
+  return VIEWS.find(({ value }) => value === raw)?.value ?? 'kanban';
 }
 
 // The ad-hoc filters of every tab, stored per project: the All tab's under `all`, a

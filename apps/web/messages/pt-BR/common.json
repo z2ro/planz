@@ -87,7 +87,8 @@
         "kanban": "Layout de quadro",
         "table": "Layout de tabela",
         "timeline": "Layout de linha do tempo",
-        "calendar": "Layout de calendário"
+        "calendar": "Layout de calendário",
+        "map": "Layout de mapa"
       },
       "board": {
         "select-all": "Selecionar todas as issues no quadro"

@@ -4,7 +4,8 @@
     "kanban": "칸반",
     "table": "테이블",
     "timeline": "타임라인",
-    "calendar": "캘린더"
+    "calendar": "캘린더",
+    "map": "맵"
   },
   "sortFields": {
     "manual": "수동",

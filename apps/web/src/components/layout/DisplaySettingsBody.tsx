@@ -5,6 +5,7 @@ import type { ViewSettings } from '@/utils/viewSettings';
 import DisplayCalendarRows from '@/components/layout/DisplayCalendarRows';
 import DisplayGroupingRows from '@/components/layout/DisplayGroupingRows';
 import DisplayLayoutTabs from '@/components/layout/DisplayLayoutTabs';
+import DisplayMapRows from '@/components/layout/DisplayMapRows';
 import DisplayPropertiesSection from '@/components/layout/DisplayPropertiesSection';
 import DisplayShowRows from '@/components/layout/DisplayShowRows';
 import DisplaySubtaskRows from '@/components/layout/DisplaySubtaskRows';
@@ -34,9 +35,11 @@ export default function DisplaySettingsBody({
       <DisplayLayoutTabs view={view} onViewChange={onViewChange} />
 
       <div>
-        {view === 'calendar' ? (
+        {view === 'calendar' && (
           <DisplayCalendarRows settings={settings} customFields={customFields} onChange={set} />
-        ) : (
+        )}
+        {view === 'map' && <DisplayMapRows settings={settings} onChange={set} />}
+        {view !== 'calendar' && view !== 'map' && (
           <>
             {view === 'timeline' && (
               <DisplayTimelineRows

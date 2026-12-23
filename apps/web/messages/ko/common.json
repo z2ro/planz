@@ -87,7 +87,8 @@
         "kanban": "보드 보기",
         "table": "테이블 보기",
         "timeline": "타임라인 보기",
-        "calendar": "캘린더 보기"
+        "calendar": "캘린더 보기",
+        "map": "맵 보기"
       },
       "board": {
         "select-all": "보드의 모든 이슈 선택"

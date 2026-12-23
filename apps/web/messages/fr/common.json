@@ -87,7 +87,8 @@
         "kanban": "Affichage tableau",
         "table": "Affichage liste",
         "timeline": "Affichage chronologique",
-        "calendar": "Affichage calendrier"
+        "calendar": "Affichage calendrier",
+        "map": "Affichage carte"
       },
       "board": {
         "select-all": "Sélectionner tous les tickets du tableau"
