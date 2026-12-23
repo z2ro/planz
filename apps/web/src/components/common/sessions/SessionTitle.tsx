@@ -10,7 +10,7 @@ export default function SessionTitle({ session }: { session: IssueSession }) {
       <span className="truncate">{t(`kinds.${session.kind}`)}</span>
       {session.link && (
         <>
-          <span className="sr-only"> {t('opensInNewTab')}</span>
+          <span className="sr-only"> {t('opensInNewWindow')}</span>
           <ExternalLink aria-hidden className="size-3 shrink-0 text-subtle-foreground" />
         </>
       )}

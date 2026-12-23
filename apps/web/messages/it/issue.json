@@ -468,7 +468,7 @@
       "queued": "In coda",
       "idle": "Inattiva"
     },
-    "opensInNewTab": "(si apre in una nuova scheda)"
+    "opensInNewWindow": "(si apre in una nuova finestra)"
   },
   "documents": {
     "title": "Documenti",

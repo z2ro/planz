@@ -468,7 +468,7 @@
       "queued": "排队中",
       "idle": "空闲"
     },
-    "opensInNewTab": "（在新标签页中打开）"
+    "opensInNewWindow": "（在新窗口中打开）"
   },
   "documents": {
     "title": "文档",

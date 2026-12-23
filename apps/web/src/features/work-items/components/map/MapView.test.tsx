@@ -13,6 +13,7 @@ import common from '../../../../../messages/en/common.json';
 import issueMessages from '../../../../../messages/en/issue.json';
 import issueLinks from '../../../../../messages/en/issueLinks.json';
 import workItems from '../../../../../messages/en/workItems.json';
+import { SESSION_LINKS, sessionWindowCases } from '../../../../../test/sessionWindowCases';
 import MapView from './MapView';
 
 const replacedGlobals = [
@@ -133,22 +134,36 @@ describe('MapView', () => {
     assert.deepEqual(opened, [2]);
   });
 
-  it('opens a session with a link in a new tab, and not its issue', async () => {
+  it('shows a session with a link as a link, and not as a button', async () => {
     const link = 'https://claude.ai/code/session_demo';
     await show([
       issue(1, inSession(`main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${link}`)),
     ]);
     const card = document.querySelector<HTMLAnchorElement>(`a[href="${link}"]`);
     assert.ok(card);
-    assert.equal(card.target, '_blank');
-    assert.ok(card.relList.contains('noopener'));
     assert.equal(card.closest('button'), null);
     assert.equal(card.querySelector('a, button'), null);
     for (const icon of card.querySelectorAll('svg'))
       assert.equal(icon.getAttribute('aria-hidden'), 'true');
-    assert.match(card.textContent, /Main session \(opens in a new tab\).*Idle.*ago.*demo-laptop$/);
-    await act(async () => card.click());
-    assert.deepEqual(opened, []);
+    assert.match(
+      card.textContent,
+      /Main session \(opens in a new window\).*Idle.*ago.*demo-laptop$/,
+    );
+  });
+
+  describe('the link of a session', () => {
+    afterEach(() => assert.deepEqual(opened, []));
+
+    sessionWindowCases(() =>
+      show(
+        SESSION_LINKS.map((link, index) =>
+          issue(
+            index + 1,
+            inSession(`main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${link}`),
+          ),
+        ),
+      ),
+    );
   });
 
   it('opens the issue of a session without a link', async () => {
@@ -162,7 +177,7 @@ describe('MapView', () => {
     assert.equal(document.querySelector('a[href*="claude.ai"]'), null);
     const { textContent } = button('Review session');
     assert.match(textContent, /Running.*ago.*demo-laptopdemo-shop · feat\/demo-cart$/);
-    assert.doesNotMatch(textContent, /new tab/);
+    assert.doesNotMatch(textContent, /new window/);
     await click('Review session');
     assert.deepEqual(opened, [1]);
   });

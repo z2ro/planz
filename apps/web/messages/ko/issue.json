@@ -468,7 +468,7 @@
       "queued": "대기열에 있음",
       "idle": "유휴"
     },
-    "opensInNewTab": "(새 탭에서 열림)"
+    "opensInNewWindow": "(새 창에서 열림)"
   },
   "documents": {
     "title": "문서",

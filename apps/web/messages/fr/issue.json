@@ -468,7 +468,7 @@
       "queued": "En file d’attente",
       "idle": "Inactive"
     },
-    "opensInNewTab": "(s’ouvre dans un nouvel onglet)"
+    "opensInNewWindow": "(s’ouvre dans une nouvelle fenêtre)"
   },
   "documents": {
     "title": "Documents",

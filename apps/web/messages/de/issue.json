@@ -468,7 +468,7 @@
       "queued": "In Warteschlange",
       "idle": "Inaktiv"
     },
-    "opensInNewTab": "(öffnet in neuem Tab)"
+    "opensInNewWindow": "(öffnet in neuem Fenster)"
   },
   "documents": {
     "title": "Dokumente",

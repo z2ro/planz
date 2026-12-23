@@ -2,6 +2,7 @@ import SessionState from '@/components/common/sessions/SessionState';
 import SessionTitle from '@/components/common/sessions/SessionTitle';
 import { cn } from '@/lib/utils';
 import type { IssueSession } from '@/utils/issueSessions';
+import { openSessionWindow } from '@/utils/sessionWindow';
 
 const ROW_CLASS = 'relative block rounded-md px-2 py-2';
 
@@ -26,6 +27,7 @@ export default function IssueSessionRow({ session }: { session: IssueSession }) 
       href={session.link}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={openSessionWindow}
       className={cn(
         ROW_CLASS,
         'outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',

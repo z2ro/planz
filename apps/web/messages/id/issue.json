@@ -468,7 +468,7 @@
       "queued": "Dalam antrean",
       "idle": "Tidak aktif"
     },
-    "opensInNewTab": "(terbuka di tab baru)"
+    "opensInNewWindow": "(terbuka di jendela baru)"
   },
   "documents": {
     "title": "Dokumen",

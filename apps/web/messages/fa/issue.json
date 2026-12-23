@@ -468,7 +468,7 @@
       "queued": "در صف",
       "idle": "بیکار"
     },
-    "opensInNewTab": "(در تب جدید باز می‌شود)"
+    "opensInNewWindow": "(در پنجره جدید باز می‌شود)"
   },
   "documents": {
     "title": "مستندات",

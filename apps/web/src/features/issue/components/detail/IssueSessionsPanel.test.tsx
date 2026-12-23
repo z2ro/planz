@@ -8,6 +8,7 @@ import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import type { IssueDetail } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import issue from '../../../../../messages/en/issue.json';
+import { SESSION_LINKS, sessionWindowCases } from '../../../../../test/sessionWindowCases';
 import IssueSessionsPanel from './IssueSessionsPanel';
 
 const replacedGlobals = ['window', 'document', 'localStorage', 'IS_REACT_ACT_ENVIRONMENT'];
@@ -73,21 +74,30 @@ describe('IssueSessionsPanel', () => {
     }
   });
 
-  it('lists the sessions, and links the one with a conversation to a new tab', async () => {
+  it('lists the sessions, and links the one with a conversation', async () => {
     await show(SESSIONS);
     assert.match(document.querySelector('button')?.textContent ?? '', /^Sessions2$/);
     const [main, implement] = document.querySelectorAll('li');
     const link = main.querySelector('a');
     assert.equal(link?.href, LINK);
-    assert.equal(link.target, '_blank');
-    assert.ok(link.relList.contains('noopener'));
-    assert.match(link.textContent, /Main session \(opens in a new tab\).*Idle.*ago.*demo-laptop$/);
+    assert.match(
+      link.textContent,
+      /Main session \(opens in a new window\).*Idle.*ago.*demo-laptop$/,
+    );
     assert.equal(implement.querySelector('a'), null);
     assert.match(
       implement.textContent,
       /^Implementation session.*Running.*ago.*demo-laptop · demo-shop · feat\/demo-cart$/,
     );
   });
+
+  sessionWindowCases(() =>
+    show(
+      SESSION_LINKS.map(
+        (link) => `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${link}`,
+      ).join('\n'),
+    ),
+  );
 
   it('shows nothing without a session, or on a closed issue', async () => {
     await show(null);

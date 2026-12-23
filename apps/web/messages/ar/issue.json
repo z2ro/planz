@@ -468,7 +468,7 @@
       "queued": "في الانتظار",
       "idle": "خاملة"
     },
-    "opensInNewTab": "(يُفتح في تبويب جديد)"
+    "opensInNewWindow": "(يُفتح في نافذة جديدة)"
   },
   "documents": {
     "title": "المستندات",

@@ -468,7 +468,7 @@
       "queued": "Queued",
       "idle": "Idle"
     },
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewWindow": "(opens in a new window)"
   },
   "documents": {
     "title": "Docs",

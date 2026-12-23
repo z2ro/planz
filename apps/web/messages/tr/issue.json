@@ -468,7 +468,7 @@
       "queued": "Sırada",
       "idle": "Boşta"
     },
-    "opensInNewTab": "(yeni sekmede açılır)"
+    "opensInNewWindow": "(yeni pencerede açılır)"
   },
   "documents": {
     "title": "Belgeler",
