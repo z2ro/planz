@@ -468,7 +468,30 @@
       "queued": "Dalam antrean",
       "idle": "Tidak aktif"
     },
-    "opensInNewTab": "(terbuka di tab baru)"
+    "opensInNewTab": "(terbuka di tab baru)",
+    "talk": {
+      "openSite": "Buka di situs Claude",
+      "conversation": "Percakapan",
+      "from": {
+        "user": "Pengguna",
+        "agent": "Agen"
+      },
+      "failed": "Gagal",
+      "input": "Masukan",
+      "output": "Keluaran",
+      "noOutput": "Tidak ada keluaran",
+      "cut": "Sebagian teks ini dipotong.",
+      "empty": "Belum ada yang dikatakan dalam sesi ini.",
+      "missing": "Belum ada percakapan yang dapat ditampilkan untuk sesi ini.",
+      "loadFailed": "Percakapan tidak dapat dimuat. Akan dicoba lagi dalam beberapa detik.",
+      "ended": "Sesi ini telah berakhir.",
+      "endedState": "Berakhir",
+      "stale": "Percakapan sedang tidak diperbarui. Yang Anda lihat mungkin sudah tidak terkini.",
+      "message": "Pesan ke sesi",
+      "messagePlaceholder": "Pesan ke {agent}…",
+      "send": "Kirim",
+      "sent": "Terkirim ke kartu sebagai komentar"
+    }
   },
   "documents": {
     "title": "Dokumen",

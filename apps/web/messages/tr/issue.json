@@ -468,7 +468,30 @@
       "queued": "Sırada",
       "idle": "Boşta"
     },
-    "opensInNewTab": "(yeni sekmede açılır)"
+    "opensInNewTab": "(yeni sekmede açılır)",
+    "talk": {
+      "openSite": "Claude sitesinde aç",
+      "conversation": "Konuşma",
+      "from": {
+        "user": "Kullanıcı",
+        "agent": "Ajan"
+      },
+      "failed": "Başarısız",
+      "input": "Girdi",
+      "output": "Çıktı",
+      "noOutput": "Çıktı yok",
+      "cut": "Bu metnin bir kısmı kesildi.",
+      "empty": "Bu oturumda henüz bir şey söylenmedi.",
+      "missing": "Bu oturum için henüz gösterilecek bir konuşma yok.",
+      "loadFailed": "Konuşma yüklenemedi. Birkaç saniye içinde yeniden denenecek.",
+      "ended": "Bu oturum sona erdi.",
+      "endedState": "Sona erdi",
+      "stale": "Konuşma şu anda güncellenmiyor. Gördükleriniz güncel olmayabilir.",
+      "message": "Oturuma mesaj",
+      "messagePlaceholder": "{agent} için mesaj…",
+      "send": "Gönder",
+      "sent": "Karta yorum olarak gönderildi"
+    }
   },
   "documents": {
     "title": "Belgeler",

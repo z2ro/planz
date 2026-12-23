@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Background, Controls, MiniMap, ReactFlow, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useTranslations } from 'next-intl';
+import type { IssueSession } from '@/utils/issueSessions';
 import type { MapEdge, MapKind, MapNode } from '../../utils/issueMap';
 import { toFlowEdges, toFlowNodes, type MapAnswerRequest } from '../../utils/mapFlow';
 import { MAP_KINDS } from '../../utils/mapKinds';
@@ -29,18 +30,20 @@ export default function MapCanvas({
   map,
   onToggleClosed,
   onAnswer,
+  onOpenSession,
   onOpenIssue,
 }: {
   map: { nodes: MapNode[]; edges: MapEdge[] };
   onToggleClosed: (issueId: number) => void;
   onAnswer: (request: MapAnswerRequest) => void;
+  onOpenSession?: (issueId: number, session: IssueSession) => void;
   onOpenIssue: (issueId: number) => void;
 }) {
   const t = useTranslations('workItems.map');
   const tZoom = useTranslations('common.documentViewer');
   const nodes = useMemo(
-    () => toFlowNodes(map.nodes, { onToggleClosed, onAnswer }),
-    [map, onToggleClosed, onAnswer],
+    () => toFlowNodes(map.nodes, { onToggleClosed, onAnswer, onOpenSession }),
+    [map, onToggleClosed, onAnswer, onOpenSession],
   );
   const edges = useMemo(() => toFlowEdges(map.nodes, map.edges), [map]);
 

@@ -5,14 +5,16 @@ import type { MapSessionFlowNode } from '../../utils/mapFlow';
 import MapNodeShell from './MapNodeShell';
 
 export default function MapSessionNode({ data }: NodeProps<MapSessionFlowNode>) {
-  const { session } = data;
+  const { session, issueId } = data;
+  const onOpenSession = session.key ? data.onOpenSession : undefined;
   const place = [session.repository, session.branch].filter(Boolean).join(' · ');
   return (
     <MapNodeShell
       href={session.link}
+      onOpen={onOpenSession && (() => onOpenSession(issueId, session))}
       className={session.state === 'running' ? 'map-node-session-running' : undefined}
     >
-      <SessionTitle session={session} />
+      <SessionTitle session={session} newTab={!onOpenSession && session.link !== null} />
       <span className="flex w-full flex-col text-muted-foreground">
         <SessionState session={session} />
         {[session.machine, place].filter(Boolean).map((line, index) => (

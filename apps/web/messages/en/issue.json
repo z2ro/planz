@@ -468,7 +468,30 @@
       "queued": "Queued",
       "idle": "Idle"
     },
-    "opensInNewTab": "(opens in a new tab)"
+    "opensInNewTab": "(opens in a new tab)",
+    "talk": {
+      "openSite": "Open on Claude's site",
+      "conversation": "Conversation",
+      "from": {
+        "user": "User",
+        "agent": "Agent"
+      },
+      "failed": "Failed",
+      "input": "Input",
+      "output": "Output",
+      "noOutput": "No output",
+      "cut": "Part of this text was cut.",
+      "empty": "Nothing was said in this session yet.",
+      "missing": "There is no conversation to show for this session yet.",
+      "loadFailed": "The conversation could not be loaded. The next try is in a few seconds.",
+      "ended": "This session has ended.",
+      "endedState": "Ended",
+      "stale": "The conversation is not updating at the moment. What you see may be out of date.",
+      "message": "Message to the session",
+      "messagePlaceholder": "Message to {agent}…",
+      "send": "Send",
+      "sent": "Sent to the card as a comment"
+    }
   },
   "documents": {
     "title": "Docs",

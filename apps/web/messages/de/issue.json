@@ -468,7 +468,30 @@
       "queued": "In Warteschlange",
       "idle": "Inaktiv"
     },
-    "opensInNewTab": "(öffnet in neuem Tab)"
+    "opensInNewTab": "(öffnet in neuem Tab)",
+    "talk": {
+      "openSite": "Auf der Claude-Website öffnen",
+      "conversation": "Unterhaltung",
+      "from": {
+        "user": "Benutzer",
+        "agent": "Agent"
+      },
+      "failed": "Fehlgeschlagen",
+      "input": "Eingabe",
+      "output": "Ausgabe",
+      "noOutput": "Keine Ausgabe",
+      "cut": "Ein Teil dieses Textes wurde abgeschnitten.",
+      "empty": "In dieser Sitzung wurde noch nichts gesagt.",
+      "missing": "Für diese Sitzung gibt es noch keine Unterhaltung.",
+      "loadFailed": "Die Unterhaltung konnte nicht geladen werden. Der nächste Versuch folgt in wenigen Sekunden.",
+      "ended": "Diese Sitzung ist beendet.",
+      "endedState": "Beendet",
+      "stale": "Die Unterhaltung wird derzeit nicht aktualisiert. Die Anzeige ist möglicherweise veraltet.",
+      "message": "Nachricht an die Sitzung",
+      "messagePlaceholder": "Nachricht an {agent}…",
+      "send": "Senden",
+      "sent": "Als Kommentar an die Karte gesendet"
+    }
   },
   "documents": {
     "title": "Dokumente",

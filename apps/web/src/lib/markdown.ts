@@ -1,4 +1,4 @@
-import { marked } from 'marked';
+import { Marked, marked } from 'marked';
 import DOMPurify, { type UponSanitizeAttributeHookEvent } from 'isomorphic-dompurify';
 import { parseChartSpec, type ChartSpec } from '@/utils/chartSpec';
 import { mediaUrl } from '@/lib/api/core/media';
@@ -9,6 +9,34 @@ import { allowedImageStyle } from '@repo/editor';
 export interface HtmlOptions {
   newTabLinks?: boolean;
 }
+
+// `untrusted` is for text nobody here wrote: its HTML and its images show as they were typed,
+// only web and mail links work, and nothing in it is loaded.
+interface MarkdownOptions extends HtmlOptions {
+  untrusted?: boolean;
+}
+
+// The HTML is text by the time this applies: it is the second barrier.
+const UNTRUSTED_HTML = {
+  ALLOWED_TAGS: (
+    'p br hr h1 h2 h3 h4 h5 h6 ul ol li input blockquote pre code strong em del a ' +
+    'table thead tbody tr th td'
+  ).split(' '),
+  ALLOWED_ATTR: ['href', 'title', 'class', 'start', 'align', 'type', 'checked', 'disabled'],
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+  ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i,
+  // The pattern above would otherwise be asked of these too.
+  ADD_URI_SAFE_ATTR: ['start', 'align', 'type', 'checked', 'disabled'],
+};
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const untrustedMarked = new Marked({
+  tokenizer: { html: () => undefined, tag: () => undefined },
+  renderer: { image: ({ raw }) => escapeHtml(raw) },
+});
 
 function newTab(node: Element): void {
   if (node.tagName === 'A' && node.hasAttribute('href')) {
@@ -53,15 +81,19 @@ export function renderMarkdown(value: string, options?: HtmlOptions): string {
   return sanitizeHtml(toHtml(value), options);
 }
 
-function toHtml(value: string): string {
-  return marked.parse(value, { async: false, breaks: true });
+function toHtml(value: string, options?: MarkdownOptions): string {
+  const parser = options?.untrusted ? untrustedMarked : marked;
+  return parser.parse(value, { async: false, breaks: true });
 }
 
 // The same, as the nodes at its top level. `.md-content` spaces its direct children, so each
 // of them has to be rendered as one, with no wrapper around it.
-export function markdownNodes(value: string, options?: HtmlOptions): ChildNode[] {
+export function markdownNodes(value: string, options?: MarkdownOptions): ChildNode[] {
   const fragment = withHooks(options, () =>
-    DOMPurify.sanitize(toHtml(value), { RETURN_DOM_FRAGMENT: true }),
+    DOMPurify.sanitize(toHtml(value, options), {
+      ...(options?.untrusted && UNTRUSTED_HTML),
+      RETURN_DOM_FRAGMENT: true,
+    }),
   );
   if (!fragment) return [];
   for (const table of fragment.querySelectorAll('table')) wrapTable(table);
@@ -166,7 +198,7 @@ function openFence(line: string): OpenFence | null {
 // import card, which another reader could confirm.
 export function markdownSegments(
   value: string,
-  options?: HtmlOptions & { agentBlocks?: boolean },
+  options?: MarkdownOptions & { agentBlocks?: boolean },
 ): MarkdownSegment[] {
   const lines = value.split('\n');
   const segments: MarkdownSegment[] = [];
@@ -175,8 +207,8 @@ export function markdownSegments(
   function flush(): void {
     const text = buffer.join('\n');
     buffer = [];
-    if (text.trim())
-      segments.push({ kind: 'markdown', nodes: markdownNodes(linkFileMarkers(text), options) });
+    const source = options?.untrusted ? text : linkFileMarkers(text);
+    if (text.trim()) segments.push({ kind: 'markdown', nodes: markdownNodes(source, options) });
   }
 
   for (let i = 0; i < lines.length; i++) {

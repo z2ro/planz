@@ -4,13 +4,24 @@ import { cn } from '@/lib/utils';
 import type { IssueSession } from '@/utils/issueSessions';
 
 const ROW_CLASS = 'relative block rounded-md px-2 py-2';
+const CONTROL_CLASS = cn(
+  ROW_CLASS,
+  'outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
+);
 
-export default function IssueSessionRow({ session }: { session: IssueSession }) {
+// With `onOpen` the row opens the conversation here, and its link is in that panel.
+export default function IssueSessionRow({
+  session,
+  onOpen,
+}: {
+  session: IssueSession;
+  onOpen?: () => void;
+}) {
   const place = [session.machine, session.repository, session.branch].filter(Boolean).join(' · ');
   const content = (
     <>
       <span className="block text-sm">
-        <SessionTitle session={session} />
+        <SessionTitle session={session} newTab={!onOpen && session.link !== null} />
       </span>
       <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
         <SessionState session={session} />
@@ -20,17 +31,21 @@ export default function IssueSessionRow({ session }: { session: IssueSession }) 
       </span>
     </>
   );
+  if (onOpen) {
+    return (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        className={cn(CONTROL_CLASS, 'w-full text-start')}
+      >
+        {content}
+      </button>
+    );
+  }
   if (!session.link) return <div className={ROW_CLASS}>{content}</div>;
   return (
-    <a
-      href={session.link}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        ROW_CLASS,
-        'outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
-      )}
-    >
+    <a href={session.link} target="_blank" rel="noopener noreferrer" className={CONTROL_CLASS}>
       {content}
     </a>
   );

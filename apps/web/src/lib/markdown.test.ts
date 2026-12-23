@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { markdownSegments, renderMarkdown, sanitizeHtml } from './markdown';
+import { Parser } from 'marked';
+import { spyOn } from '../../test/sessionTalk';
+import { markdownNodes, markdownSegments, renderMarkdown, sanitizeHtml } from './markdown';
 
 const spec =
   '{"type":"bar","x":"week","series":[{"key":"created"}],"data":[{"week":"W1","created":3}]}';
@@ -86,5 +88,107 @@ describe('sanitizeHtml image style', () => {
 
   it('applies to a raw <img> in markdown text', () => {
     assert.equal(renderMarkdown(`text\n\n${overlay}`), '<p>text</p>\n<img src="/a.png">');
+  });
+});
+
+describe('markdownNodes of an untrusted text', () => {
+  const html = (value: string) => {
+    const nodes = markdownNodes(value, { newTabLinks: true, untrusted: true });
+    const box = nodes[0].ownerDocument!.createElement('div');
+    box.append(...nodes);
+    return box;
+  };
+
+  it('shows HTML as the text it is', () => {
+    for (const source of [
+      '<script>alert(1)</script>',
+      'a <img src=x onerror=alert(1)> b',
+      '<style>@import url(https://example.test/a.css);</style>',
+      '<div style="background:url(https://example.test/a.png)">x</div>',
+      '<video poster="https://example.test/a.png" src="https://example.test/a.mp4"></video>',
+      '<svg><image href="https://example.test/a.png"/></svg>',
+      '<iframe src="javascript:alert(1)"></iframe>',
+      '<form action="https://example.test"><button>go</button></form>',
+    ]) {
+      const box = html(source);
+      assert.equal(box.textContent?.trim(), source);
+      const tags = [...box.querySelectorAll('*')].map((each) => each.tagName);
+      assert.deepEqual(
+        tags.filter((tag) => tag !== 'P' && tag !== 'A'),
+        [],
+        source,
+      );
+    }
+  });
+
+  it('keeps only the tags of markdown when HTML gets past the parser', () => {
+    const past =
+      '<p>a <b>b</b> <img alt="x"></p><style>@import "https://example.test/a.css";</style>' +
+      '<form><button>go</button></form><svg></svg><div>c</div>';
+    const parser = spyOn(Parser, 'parse').mockImplementation((() => past) as never);
+    try {
+      const box = html('any');
+      assert.deepEqual(
+        [...box.querySelectorAll('*')].map((each) => each.tagName),
+        ['P'],
+      );
+      assert.ok(!box.textContent?.includes('@import'));
+    } finally {
+      parser.mockRestore();
+    }
+  });
+
+  it('shows an image as its source, and loads nothing', () => {
+    const source = '![a "b"](https://example.test/a.png)';
+    const box = html(`see ${source}\n\n![ref]\n\n[ref]: https://example.test/b.png`);
+    assert.equal(box.querySelector('img, [src]'), null);
+    assert.ok(box.textContent?.includes(`see ${source}`));
+    assert.ok(box.textContent?.includes('![ref]'));
+    const tagged = '![<b>a</b>](https://example.test/a.png)';
+    assert.equal(html(tagged).textContent?.trim(), tagged);
+  });
+
+  it('keeps the address of web and mail links only', () => {
+    const hrefs = (source: string) =>
+      [...html(source).querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    for (const address of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      'java&#115;cript:alert(1)',
+      'data:text/html,x',
+      'vbscript:x',
+      '/protected-media/issues/1/session-talk',
+      '//example.test/x',
+      'src/a.ts',
+    ])
+      assert.deepEqual(hrefs(`[x](${address})`), [null], address);
+    assert.deepEqual(hrefs('[x](https://example.test/a) <mailto:a@example.test>'), [
+      'https://example.test/a',
+      'mailto:a@example.test',
+    ]);
+    assert.equal(html('[x](https://example.test/a)').querySelector('a')?.target, '_blank');
+  });
+
+  it('keeps the rest of markdown', () => {
+    const box = html('3. **a**\n4. b\n\n- [x] done\n\n| a |\n|--:|\n| 1 |\n\n```ts\n<b>\n```');
+    assert.equal(box.querySelector('ol')?.getAttribute('start'), '3');
+    assert.equal(box.querySelector('strong')?.textContent, 'a');
+    assert.equal(box.querySelector('input')?.getAttribute('type'), 'checkbox');
+    assert.equal(box.querySelector('td')?.getAttribute('align'), 'right');
+    assert.equal(box.querySelector('code')?.className, 'language-ts');
+    assert.equal(box.querySelector('code')?.textContent, '<b>\n');
+  });
+
+  it('does not turn a file marker into a link', () => {
+    const marker = '[file: "a.csv" (attachment id: 123e4567-e89b-42d3-a456-426614174000)]';
+    const [segment] = markdownSegments(marker, { agentBlocks: false, untrusted: true });
+    assert.ok(segment.kind === 'markdown');
+    assert.equal(
+      segment.nodes
+        .map((node) => node.textContent)
+        .join('')
+        .trim(),
+      marker,
+    );
   });
 });

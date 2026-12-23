@@ -468,7 +468,30 @@
       "queued": "排队中",
       "idle": "空闲"
     },
-    "opensInNewTab": "（在新标签页中打开）"
+    "opensInNewTab": "（在新标签页中打开）",
+    "talk": {
+      "openSite": "在 Claude 网站上打开",
+      "conversation": "对话",
+      "from": {
+        "user": "用户",
+        "agent": "代理"
+      },
+      "failed": "失败",
+      "input": "输入",
+      "output": "输出",
+      "noOutput": "无输出",
+      "cut": "此文本的一部分已被截断。",
+      "empty": "此会话中还没有任何内容。",
+      "missing": "此会话还没有可显示的对话。",
+      "loadFailed": "无法加载对话。几秒后将重试。",
+      "ended": "此会话已结束。",
+      "endedState": "已结束",
+      "stale": "对话目前没有更新，你看到的内容可能已过时。",
+      "message": "发送给会话的消息",
+      "messagePlaceholder": "发送给 {agent} 的消息…",
+      "send": "发送",
+      "sent": "已作为评论发送到卡片"
+    }
   },
   "documents": {
     "title": "文档",

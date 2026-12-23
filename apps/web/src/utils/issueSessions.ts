@@ -5,15 +5,15 @@ import { isNamedField, namedFieldText } from '@/utils/fieldValues';
 import { openSubtasks } from '@/utils/subtasks';
 
 const SESSION_FIELDS = ['sessions', 'sessões'];
-const KINDS = ['main', 'implement', 'review'] as const;
+export const SESSION_KINDS = ['main', 'implement', 'review'] as const;
 const STATES = ['running', 'queued', 'idle'] as const;
-const CELLS = 7;
 const UTC_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|\+00:00)$/;
 // With the slash, so no other host or user name can follow the address.
 const LINK_PREFIX = 'https://claude.ai/';
+export const SESSION_KEY = /^[A-Za-z0-9-]{1,64}$/;
 
 export interface IssueSession {
-  kind: (typeof KINDS)[number];
+  kind: (typeof SESSION_KINDS)[number];
   state: (typeof STATES)[number];
   since: string;
   machine: string;
@@ -21,6 +21,8 @@ export interface IssueSession {
   branch: string;
   // Null when the line has no link, or one that is not to a conversation.
   link: string | null;
+  // Names the session in the conversation file too. Null when the line has none that is valid.
+  key: string | null;
 }
 
 // The field whose lines are the sessions. An open issue shows them in a panel in its place, and
@@ -38,9 +40,9 @@ function isUtcTime(text: string): boolean {
 
 function parseLine(line: string): IssueSession | null {
   const cells = line.split('|').map((cell) => cell.trim());
-  if (cells.length !== CELLS) return null;
-  const [kindCell, stateCell, since, machine, repository, branch, link] = cells;
-  const kind = KINDS.find((each) => each === kindCell);
+  if (cells.length !== 7 && cells.length !== 8) return null;
+  const [kindCell, stateCell, since, machine, repository, branch, link, key = ''] = cells;
+  const kind = SESSION_KINDS.find((each) => each === kindCell);
   const state = STATES.find((each) => each === stateCell);
   if (!kind || !state || !machine) return null;
   if (!isUtcTime(since)) return null;
@@ -52,12 +54,13 @@ function parseLine(line: string): IssueSession | null {
     repository,
     branch,
     link: link.startsWith(LINK_PREFIX) ? link : null,
+    key: SESSION_KEY.test(key) ? key : null,
   };
 }
 
 // The open Claude Code sessions scripts write into a text field of the issue, one per line:
-// kind | state | since | machine | repository | branch | link
-// A line in another format is left out, and a closed issue has no session.
+// kind | state | since | machine | repository | branch | link | key
+// The key may be left out. A line in another format is ignored, and a closed issue has no session.
 export function issueSessions(
   issue: { columnId: number },
   values: IssueFieldValueEntry[],

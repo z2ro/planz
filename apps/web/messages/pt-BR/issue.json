@@ -468,7 +468,30 @@
       "queued": "Na fila",
       "idle": "Ociosa"
     },
-    "opensInNewTab": "(abre em nova aba)"
+    "opensInNewTab": "(abre em nova aba)",
+    "talk": {
+      "openSite": "Abrir no site do Claude",
+      "conversation": "Conversa",
+      "from": {
+        "user": "Usuário",
+        "agent": "Agente"
+      },
+      "failed": "Falhou",
+      "input": "Entrada",
+      "output": "Saída",
+      "noOutput": "Sem saída",
+      "cut": "Parte deste texto foi cortada.",
+      "empty": "Nada foi dito nesta sessão ainda.",
+      "missing": "Ainda não há conversa para mostrar desta sessão.",
+      "loadFailed": "Não foi possível carregar a conversa. A próxima tentativa será em alguns segundos.",
+      "ended": "Esta sessão terminou.",
+      "endedState": "Encerrada",
+      "stale": "A conversa não está sendo atualizada no momento. O que você vê pode estar desatualizado.",
+      "message": "Mensagem para a sessão",
+      "messagePlaceholder": "Mensagem para {agent}…",
+      "send": "Enviar",
+      "sent": "Enviado ao card como comentário"
+    }
   },
   "documents": {
     "title": "Documentos",

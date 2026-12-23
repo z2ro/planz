@@ -7,6 +7,9 @@ export interface RuntimeEnv {
   apiUrl: string;
   privacyUrl: string;
   termsUrl: string;
+  // Whether this instance shows the conversations of Claude Code sessions. The folder they are
+  // read from stays on the server.
+  sessionTalk?: boolean;
 }
 
 declare global {
@@ -28,6 +31,7 @@ export function serverRuntimeEnv(): RuntimeEnv {
     apiUrl: readOrigin('API_URL'),
     privacyUrl: readOrigin('PRIVACY_URL'),
     termsUrl: readOrigin('TERMS_URL'),
+    sessionTalk: Boolean(process.env.SESSION_TALK_DIR),
   };
 }
 
