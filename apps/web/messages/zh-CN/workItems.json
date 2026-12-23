@@ -89,6 +89,23 @@
     "inferredStart": "根据创建日期推算开始时间",
     "inferredStartDraggable": "根据创建日期推算开始时间——拖动以设置"
   },
+  "map": {
+    "kinds": {
+      "front": "主线",
+      "item": "条目",
+      "proof": "证明",
+      "waiting": "等待中",
+      "waitingOnYou": "等你处理"
+    },
+    "waitingOn": "等待 {name}",
+    "proofCount": "{done}/{total}",
+    "showClosedSubtasks": "显示已关闭 ({count})",
+    "hideClosedSubtasks": "隐藏已关闭 ({count})",
+    "showClosedFronts": "显示已关闭的主线 ({count})",
+    "hideClosedFronts": "隐藏已关闭的主线 ({count})",
+    "fitView": "适应屏幕",
+    "minimap": "缩略图"
+  },
   "bulk": {
     "selected": "已选择 {count} 项",
     "status": "状态",

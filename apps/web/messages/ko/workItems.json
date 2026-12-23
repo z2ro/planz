@@ -89,6 +89,23 @@
     "inferredStart": "생성일을 기준으로 추정한 시작일",
     "inferredStartDraggable": "생성일을 기준으로 추정한 시작일 — 드래그하여 설정"
   },
+  "map": {
+    "kinds": {
+      "front": "프런트",
+      "item": "항목",
+      "proof": "증빙",
+      "waiting": "대기 중",
+      "waitingOnYou": "내 응답 대기 중"
+    },
+    "waitingOn": "{name} 님을 기다리는 중",
+    "proofCount": "{total}개 중 {done}개",
+    "showClosedSubtasks": "종료된 항목 표시 ({count})",
+    "hideClosedSubtasks": "종료된 항목 숨기기 ({count})",
+    "showClosedFronts": "종료된 프런트 표시 ({count})",
+    "hideClosedFronts": "종료된 프런트 숨기기 ({count})",
+    "fitView": "화면에 맞추기",
+    "minimap": "미니맵"
+  },
   "bulk": {
     "selected": "{count}개 선택됨",
     "status": "상태",

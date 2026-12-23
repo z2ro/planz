@@ -4,7 +4,8 @@
     "kanban": "Kanban",
     "table": "Table",
     "timeline": "Timeline",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "map": "Map"
   },
   "sortFields": {
     "manual": "Manual",

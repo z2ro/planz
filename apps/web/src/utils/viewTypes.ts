@@ -2,6 +2,7 @@ import { CalendarDaysIcon } from '@animateicons/react/lucide/calendar-days-icon'
 import { ChartGanttIcon } from '@animateicons/react/lucide/chart-gantt-icon';
 import { Columns3Icon } from '@animateicons/react/lucide/columns-3-icon';
 import { TableIcon } from '@animateicons/react/lucide/table-icon';
+import { WorkflowIcon } from '@animateicons/react/lucide/workflow-icon';
 import type { AnimatedIcon } from '@/lib/animatedIcon';
 import type { HotkeyId } from '@/utils/hotkeys';
 
@@ -11,7 +12,7 @@ import type { HotkeyId } from '@/utils/hotkeys';
 
 // Global ordering preference (see App). 'manual' keeps the drag-and-drop order
 // the API returns (by position); every other field sorts client-side. Applied
-// by the list-like views (Kanban, Table); the date-laid-out Timeline and Calendar
+// by the Kanban, the Table and the Map; the date-laid-out Timeline and Calendar
 // ignore it.
 export type SortField =
   | 'manual'
@@ -31,9 +32,9 @@ export interface Sort {
   dir: 'asc' | 'desc';
 }
 
-// The project's four display modes. Which mode is active is a global preference
+// The project's five display modes. Which mode is active is a global preference
 // (see App); each mode's settings are stored per project (see viewSettings).
-export type WorkItemsView = 'kanban' | 'table' | 'timeline' | 'calendar';
+export type WorkItemsView = 'kanban' | 'table' | 'timeline' | 'calendar' | 'map';
 
 // Each layout names its hotkey id rather than a key, so the switcher, the global
 // key layer and the command palette all read the same binding (see lib/hotkeys).
@@ -43,6 +44,7 @@ export const VIEWS: { value: WorkItemsView; icon: AnimatedIcon; hotkey: HotkeyId
   { value: 'table', icon: TableIcon, hotkey: 'view.table' },
   { value: 'timeline', icon: ChartGanttIcon, hotkey: 'view.timeline' },
   { value: 'calendar', icon: CalendarDaysIcon, hotkey: 'view.calendar' },
+  { value: 'map', icon: WorkflowIcon, hotkey: 'view.map' },
 ];
 
 // Fields the project can be ordered by, in the order shown in the menu. The name

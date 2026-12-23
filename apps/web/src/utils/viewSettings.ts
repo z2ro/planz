@@ -236,8 +236,8 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
 };
 
 // The properties shown by default per view; the Timeline and Calendar lay issues
-// out by date and show none. 'project' shows only on a board: a single project leaves it
-// out like a property of a section that is off.
+// out by date and show none, and the Map's cards are fixed. 'project' shows only on a
+// board: a single project leaves it out like a property of a section that is off.
 const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
   kanban: [
     'source',
@@ -255,6 +255,7 @@ const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
   table: ['project', 'priority', 'labels', 'startDate', 'dueDate', 'assignee'],
   timeline: [],
   calendar: [],
+  map: [],
 };
 
 // What a board under Home starts with over the layout's defaults. It holds the columns of
@@ -262,7 +263,7 @@ const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
 export const BOARD_SETTINGS: Partial<ViewSettings> = { showEmptyGroups: false };
 
 export function defaultViewSettings(view: WorkItemsView): ViewSettings {
-  const group: GroupField = view === 'calendar' ? 'none' : 'status';
+  const group: GroupField = view === 'calendar' || view === 'map' ? 'none' : 'status';
   return {
     ...COMMON,
     weekStart: localeWeekStart(),
@@ -472,7 +473,7 @@ export interface SavedViewDisplay extends ViewSettings {
   layout: WorkItemsView;
 }
 
-const LAYOUTS: WorkItemsView[] = ['kanban', 'table', 'timeline', 'calendar'];
+const LAYOUTS: WorkItemsView[] = ['kanban', 'table', 'timeline', 'calendar', 'map'];
 
 // Normalizes a saved view's display blob (arbitrary JSON from the DB) into a
 // SavedViewDisplay, picking the layout first so the settings fall back to that

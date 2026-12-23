@@ -1,0 +1,53 @@
+import { ArrowRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import type { MapKind } from '../../utils/issueMap';
+import { BLOCKS_COLOR, MAP_KINDS } from '../../utils/mapKinds';
+import MapKindIcon from './MapKindIcon';
+
+const KINDS = Object.keys(MAP_KINDS) as MapKind[];
+
+// The legend, and the switch for the closed fronts when there are any.
+export default function MapToolbar({
+  closedFronts,
+  showClosedFronts,
+  onToggleClosedFronts,
+}: {
+  closedFronts: number;
+  showClosedFronts: boolean;
+  onToggleClosedFronts: () => void;
+}) {
+  const t = useTranslations('workItems.map');
+  const tRelation = useTranslations('issueLinks.relations');
+  return (
+    <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-divider px-3 py-1.5 text-xs text-muted-foreground">
+      {KINDS.map((kind) => (
+        <span key={kind} className="flex items-center gap-1.5">
+          <MapKindIcon kind={kind} />
+          {t(`kinds.${kind}`)}
+        </span>
+      ))}
+      <span className="flex items-center gap-1.5">
+        <ArrowRight
+          aria-hidden
+          className="size-3.5 rtl:rotate-180"
+          style={{ color: BLOCKS_COLOR }}
+        />
+        {tRelation('blocks')}
+      </span>
+      {closedFronts > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ms-auto h-7 text-xs"
+          aria-pressed={showClosedFronts}
+          onClick={onToggleClosedFronts}
+        >
+          {showClosedFronts
+            ? t('hideClosedFronts', { count: closedFronts })
+            : t('showClosedFronts', { count: closedFronts })}
+        </Button>
+      )}
+    </div>
+  );
+}

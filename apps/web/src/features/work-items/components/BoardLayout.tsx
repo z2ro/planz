@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { WorkItemsViewProps } from '@/utils/project';
 import type { WorkItemsView } from '@/utils/viewTypes';
@@ -13,6 +14,9 @@ import TimelineView from './timeline/TimelineView';
 import CalendarView from './calendar/CalendarView';
 import { WorkItemsEmpty } from './shared/WorkItemsEmpty';
 import { WorkItemsLiveRefresh } from './shared/WorkItemsLiveRefresh';
+
+// The canvas library loads only for the board that shows it.
+const MapView = dynamic(() => import('./map/MapView'));
 
 interface BoardLayoutProps extends WorkItemsViewProps {
   view: WorkItemsView;
@@ -67,6 +71,9 @@ export default function BoardLayout({
         );
       case 'calendar':
         return <CalendarView {...layoutProps} />;
+      case 'map':
+        // It draws the hierarchy itself, so it takes the subtasks too.
+        return <MapView {...viewProps} allIssues={allIssues} />;
       default:
         return <KanbanBoard {...layoutProps} />;
     }

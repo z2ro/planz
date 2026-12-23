@@ -87,7 +87,8 @@
         "kanban": "Disposición kanban",
         "table": "Disposición de tabla",
         "timeline": "Disposición de cronología",
-        "calendar": "Disposición de calendario"
+        "calendar": "Disposición de calendario",
+        "map": "Disposición de mapa"
       },
       "board": {
         "select-all": "Seleccionar todos los tickets del tablero"

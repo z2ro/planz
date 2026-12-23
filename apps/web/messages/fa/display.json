@@ -4,7 +4,8 @@
     "kanban": "کانبان",
     "table": "جدول",
     "timeline": "خط زمانی",
-    "calendar": "تقویم"
+    "calendar": "تقویم",
+    "map": "نقشه"
   },
   "sortFields": {
     "manual": "دستی",

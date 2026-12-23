@@ -81,6 +81,23 @@
     "inferredStart": "البدء مُستنتج من تاريخ الإنشاء",
     "inferredStartDraggable": "البدء متحسب من تاريخ الإنشاء — اسحب عشان تحدّده بنفسك"
   },
+  "map": {
+    "kinds": {
+      "front": "جبهة",
+      "item": "عنصر",
+      "proof": "إثبات",
+      "waiting": "انتظار",
+      "waitingOnYou": "بانتظارك"
+    },
+    "waitingOn": "بانتظار {name}",
+    "proofCount": "{done} من {total}",
+    "showClosedSubtasks": "إظهار المغلقة ({count})",
+    "hideClosedSubtasks": "إخفاء المغلقة ({count})",
+    "showClosedFronts": "إظهار الجبهات المغلقة ({count})",
+    "hideClosedFronts": "إخفاء الجبهات المغلقة ({count})",
+    "fitView": "ملاءمة الشاشة",
+    "minimap": "خريطة مصغّرة"
+  },
   "bulk": {
     "selected": "{count} محدّدة",
     "status": "الحالة",

@@ -4,7 +4,8 @@
     "kanban": "Канбан",
     "table": "Таблиця",
     "timeline": "Таймлайн",
-    "calendar": "Календар"
+    "calendar": "Календар",
+    "map": "Мапа"
   },
   "sortFields": {
     "manual": "Вручну",

@@ -180,7 +180,7 @@ export function defaultsFromFilters(
 // Fallback dot/bar color for a group or issue whose status/type has no color.
 export const DEFAULT_COLOR = '#6b7280';
 
-// Every display mode (Project, Table, Timeline, Calendar) takes the same props, so
+// Every display mode (Project, Table, Timeline, Calendar, Map) takes the same props, so
 // App can render whichever one is selected without special-casing. `settings`
 // are the active project+view's display settings (see lib/viewSettings).
 export interface WorkItemsViewProps {

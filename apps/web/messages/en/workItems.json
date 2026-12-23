@@ -89,6 +89,23 @@
     "inferredStart": "Start inferred from the created date",
     "inferredStartDraggable": "Start inferred from the created date — drag to set it"
   },
+  "map": {
+    "kinds": {
+      "front": "Front",
+      "item": "Item",
+      "proof": "Proof",
+      "waiting": "Waiting",
+      "waitingOnYou": "Waiting on you"
+    },
+    "waitingOn": "Waiting on {name}",
+    "proofCount": "{done} of {total}",
+    "showClosedSubtasks": "Show closed ({count})",
+    "hideClosedSubtasks": "Hide closed ({count})",
+    "showClosedFronts": "Show closed fronts ({count})",
+    "hideClosedFronts": "Hide closed fronts ({count})",
+    "fitView": "Fit to screen",
+    "minimap": "Minimap"
+  },
   "bulk": {
     "selected": "{count} selected",
     "status": "Status",

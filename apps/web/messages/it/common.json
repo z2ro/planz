@@ -87,7 +87,8 @@
         "kanban": "Layout board",
         "table": "Layout tabella",
         "timeline": "Layout timeline",
-        "calendar": "Layout calendario"
+        "calendar": "Layout calendario",
+        "map": "Layout mappa"
       },
       "board": {
         "select-all": "Seleziona tutte le issue sulla board"

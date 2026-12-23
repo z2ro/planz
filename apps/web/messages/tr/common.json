@@ -87,7 +87,8 @@
         "kanban": "Pano düzeni",
         "table": "Tablo düzeni",
         "timeline": "Zaman çizelgesi düzeni",
-        "calendar": "Takvim düzeni"
+        "calendar": "Takvim düzeni",
+        "map": "Harita düzeni"
       },
       "board": {
         "select-all": "Panodaki tüm işleri seç"

@@ -87,7 +87,8 @@
         "kanban": "Board layout",
         "table": "Table layout",
         "timeline": "Timeline layout",
-        "calendar": "Calendar layout"
+        "calendar": "Calendar layout",
+        "map": "Map layout"
       },
       "board": {
         "select-all": "Select all issues on the board"

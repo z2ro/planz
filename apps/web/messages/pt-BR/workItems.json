@@ -89,6 +89,23 @@
     "inferredStart": "Início inferido da data de criação",
     "inferredStartDraggable": "Início inferido da data de criação — arraste para defini-lo"
   },
+  "map": {
+    "kinds": {
+      "front": "Frente",
+      "item": "Item",
+      "proof": "Prova",
+      "waiting": "Em espera",
+      "waitingOnYou": "Esperando você"
+    },
+    "waitingOn": "Esperando {name}",
+    "proofCount": "{done} de {total}",
+    "showClosedSubtasks": "Mostrar encerradas ({count})",
+    "hideClosedSubtasks": "Ocultar encerradas ({count})",
+    "showClosedFronts": "Mostrar frentes encerradas ({count})",
+    "hideClosedFronts": "Ocultar frentes encerradas ({count})",
+    "fitView": "Ajustar à tela",
+    "minimap": "Minimapa"
+  },
   "bulk": {
     "selected": "{count} selecionadas",
     "status": "Status",

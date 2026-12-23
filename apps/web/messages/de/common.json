@@ -87,7 +87,8 @@
         "kanban": "Board-Ansicht",
         "table": "Tabellenansicht",
         "timeline": "Zeitleistenansicht",
-        "calendar": "Kalenderansicht"
+        "calendar": "Kalenderansicht",
+        "map": "Kartenansicht"
       },
       "board": {
         "select-all": "Alle Vorgänge auf dem Board auswählen"

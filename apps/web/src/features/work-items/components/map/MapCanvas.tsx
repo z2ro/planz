@@ -1,0 +1,69 @@
+import { useMemo } from 'react';
+import { Background, Controls, MiniMap, ReactFlow, type Node } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { useTranslations } from 'next-intl';
+import type { MapEdge, MapKind, MapNode } from '../../utils/issueMap';
+import { toFlowEdges, toFlowNodes } from '../../utils/mapFlow';
+import { MAP_KINDS } from '../../utils/mapKinds';
+import MapIssueNode from './MapIssueNode';
+import MapProofNode from './MapProofNode';
+import MapWaitingNode from './MapWaitingNode';
+
+const NODE_TYPES = {
+  front: MapIssueNode,
+  item: MapIssueNode,
+  proof: MapProofNode,
+  waiting: MapWaitingNode,
+  waitingOnYou: MapWaitingNode,
+} satisfies Record<MapKind, unknown>;
+
+const minimapColor = (node: Node) => MAP_KINDS[node.type as MapKind].color;
+
+// The canvas is only read: the positions are computed, never stored.
+export default function MapCanvas({
+  map,
+  onToggleClosed,
+  onOpenIssue,
+}: {
+  map: { nodes: MapNode[]; edges: MapEdge[] };
+  onToggleClosed: (issueId: number) => void;
+  onOpenIssue: (issueId: number) => void;
+}) {
+  const t = useTranslations('workItems.map');
+  const tZoom = useTranslations('common.documentViewer');
+  const nodes = useMemo(() => toFlowNodes(map.nodes, onToggleClosed), [map, onToggleClosed]);
+  const edges = useMemo(() => toFlowEdges(map.edges), [map]);
+
+  return (
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      nodeTypes={NODE_TYPES}
+      onNodeClick={(_, node) => onOpenIssue(node.data.issueId as number)}
+      nodesDraggable={false}
+      nodesConnectable={false}
+      nodesFocusable={false}
+      edgesFocusable={false}
+      elementsSelectable={false}
+      deleteKeyCode={null}
+      selectionKeyCode={null}
+      onlyRenderVisibleElements
+      // Opens on the first fronts, the ones that wait on the viewer, at a readable size.
+      defaultViewport={{ x: 24, y: 24, zoom: 1 }}
+      minZoom={0.1}
+      // globals.css sets the canvas colors (see NoteCanvas).
+      colorMode="light"
+      proOptions={{ hideAttribution: true }}
+      ariaLabelConfig={{
+        'controls.zoomIn.ariaLabel': tZoom('zoomIn'),
+        'controls.zoomOut.ariaLabel': tZoom('zoomOut'),
+        'controls.fitView.ariaLabel': t('fitView'),
+        'minimap.ariaLabel': t('minimap'),
+      }}
+    >
+      <Background />
+      <Controls showInteractive={false} />
+      <MiniMap pannable zoomable nodeColor={minimapColor} />
+    </ReactFlow>
+  );
+}

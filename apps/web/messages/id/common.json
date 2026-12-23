@@ -87,7 +87,8 @@
         "kanban": "Tata letak papan",
         "table": "Tata letak tabel",
         "timeline": "Tata letak linimasa",
-        "calendar": "Tata letak kalender"
+        "calendar": "Tata letak kalender",
+        "map": "Tata letak peta"
       },
       "board": {
         "select-all": "Pilih semua issue di papan"
