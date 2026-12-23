@@ -6,6 +6,7 @@ import {
   type MapItemNode,
   type MapNode,
   type MapProofNode,
+  type MapSide,
   type MapWaitingNode,
 } from './issueMap';
 import { BLOCKS_COLOR, MAP_KINDS } from './mapKinds';
@@ -16,6 +17,8 @@ export type MapIssueFlowNode = FlowNode<
 >;
 export type MapProofFlowNode = FlowNode<MapProofNode>;
 export type MapWaitingFlowNode = FlowNode<MapWaitingNode>;
+
+export const handleId = (type: 'source' | 'target', side: MapSide) => `${type}-${side}`;
 
 export function toFlowNodes(nodes: MapNode[], onToggleClosed: (issueId: number) => void): Node[] {
   return nodes.map((node) => {
@@ -38,15 +41,21 @@ function edgeColor(kind: MapEdge['kind']): string {
 }
 
 export function toFlowEdges(edges: MapEdge[]): Edge[] {
-  return edges.map(({ id, kind, source, target }) => {
+  return edges.map(({ id, kind, source, target, sourceSide, targetSide }) => {
     const color = edgeColor(kind);
     return {
       id,
       source,
       target,
+      sourceHandle: handleId('source', sourceSide),
+      targetHandle: handleId('target', targetSide),
+      // A bezier between two handles of one side and one x is a straight line on the cards' edge.
+      ...(sourceSide === targetSide && {
+        type: 'smoothstep',
+        pathOptions: { offset: 32, borderRadius: 16 },
+      }),
       style: { stroke: color },
       markerEnd: { type: MarkerType.ArrowClosed, color },
-      zIndex: kind === 'blocks' ? 1 : 0,
     };
   });
 }

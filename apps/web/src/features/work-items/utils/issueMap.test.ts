@@ -233,6 +233,56 @@ describe('buildIssueMap', () => {
     );
   });
 
+  it('runs a block beside a column, and between columns on the sides that face each other', () => {
+    const { edges } = build([
+      issue(1, { links: [{ id: 1, relation: 'blocks', issueId: 2 }] }),
+      issue(2, { links: [{ id: 2, relation: 'blocks', issueId: 4 }] }),
+      issue(3),
+      issue(4, { parentId: 3, links: [{ id: 3, relation: 'blocks', issueId: 1 }] }),
+    ]);
+    const sides = (id: string) => {
+      const edge = edges.find((each) => each.id === id);
+      return [edge?.sourceSide, edge?.targetSide];
+    };
+    assert.deepEqual(sides('blocks:1-2'), ['right', 'right']);
+    assert.deepEqual(sides('blocks:2-4'), ['right', 'left']);
+    assert.deepEqual(sides('blocks:4-1'), ['left', 'right']);
+    assert.deepEqual(sides('contains:4'), ['right', 'left']);
+  });
+
+  it('puts a blocker ahead of the siblings it blocks and keeps the board order elsewhere', () => {
+    const { nodes } = build([
+      issue(1),
+      issue(2, { parentId: 1 }),
+      issue(3, { parentId: 1, links: [{ id: 1, relation: 'blocked_by', issueId: 5 }] }),
+      issue(4, { parentId: 1 }),
+      issue(5, { parentId: 1, links: [{ id: 2, relation: 'blocked_by', issueId: 6 }] }),
+      issue(6, { parentId: 1 }),
+    ]);
+    assert.deepEqual(
+      nodes.map((node) => node.issueId),
+      [1, 2, 6, 5, 3, 4],
+    );
+  });
+
+  it('keeps every sibling of a loop of blocks', () => {
+    const { nodes, edges } = build([
+      issue(1),
+      issue(2, { parentId: 1, links: [{ id: 1, relation: 'blocks', issueId: 3 }] }),
+      issue(3, { parentId: 1, links: [{ id: 2, relation: 'blocks', issueId: 4 }] }),
+      issue(4, { parentId: 1, links: [{ id: 3, relation: 'blocks', issueId: 2 }] }),
+      issue(5, { parentId: 1 }),
+    ]);
+    assert.deepEqual(nodes.map((node) => node.issueId).sort(), [1, 2, 3, 4, 5]);
+    assert.equal(nodes.at(-1)?.issueId, 5);
+    assert.equal(edges.filter((edge) => edge.kind === 'blocks').length, 3);
+  });
+
+  it('gives a front room for the closed count only when it has one', () => {
+    const { nodes } = build([issue(1), issue(2), issue(3, { parentId: 2, columnId: DONE })]);
+    assert.ok(frontOf(nodes, 1).height < frontOf(nodes, 2).height);
+  });
+
   it('folds the closed subtasks into a count until the front is expanded', () => {
     const issues = [
       issue(1),
@@ -265,6 +315,22 @@ describe('buildIssueMap', () => {
     const all = build(issues, { showClosedFronts: true }).nodes;
     assert.deepEqual(fronts(all), [1, 2, 3]);
     assert.equal(all.length, 3);
+  });
+
+  it('keeps a closed front that holds an open subtask, and does not count it as closed', () => {
+    const issues = [
+      issue(1, { columnId: DONE }),
+      issue(2, { parentId: 1, columnId: DONE }),
+      issue(3, { parentId: 2 }),
+      issue(4, { columnId: CANCELED }),
+      issue(5, { parentId: 4, columnId: DONE }),
+    ];
+    const { nodes, closedFronts } = build(issues);
+    assert.deepEqual(
+      nodes.map((node) => node.issueId),
+      [1, 2, 3],
+    );
+    assert.equal(closedFronts, 1);
   });
 
   it('makes a subtask whose parent is filtered out a front', () => {

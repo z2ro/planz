@@ -11,7 +11,8 @@ export const CARD_WIDTH = 260;
 const COLUMN_WIDTH = 340;
 const ROW_GAP = 16;
 const FRONT_GAP = 24;
-const FRONT_HEIGHT = 136;
+const FRONT_HEIGHT = 110;
+const CLOSED_TOGGLE_HEIGHT = 26;
 const ITEM_HEIGHT = 92;
 const PROOF_HEIGHT = 48;
 const PROOF_LINE_HEIGHT = 20;
@@ -67,11 +68,15 @@ export interface MapWaitingNode extends MapNodeBase {
 
 export type MapNode = MapFrontNode | MapItemNode | MapProofNode | MapWaitingNode;
 
+export type MapSide = 'left' | 'right';
+
 export interface MapEdge {
   id: string;
   kind: 'contains' | 'proof' | MapWaitingKind | 'blocks';
   source: string;
   target: string;
+  sourceSide: MapSide;
+  targetSide: MapSide;
 }
 
 interface MapViewer {
@@ -89,11 +94,13 @@ interface Branch {
   issue: BoardIssue;
   children: Branch[];
   waiting: Waiting | null;
-  closed: boolean;
-  // Whether the issue or one under it is open. A closed subtask above an open one stays on
-  // the map, or the open one would have nothing to hang from.
+  // Whether the issue or one under it is open. A closed issue above an open one stays on the
+  // map, or the open one would have nothing to hang from.
   holdsOpen: boolean;
 }
+
+// What every arrow but a block runs between: a card and one in a later column.
+const FORWARD = { sourceSide: 'right', targetSide: 'left' } as const;
 
 const issueNodeId = (issueId: number) => `issue:${issueId}`;
 
@@ -160,6 +167,38 @@ function groupByParent(issues: BoardIssue[]): Map<number, BoardIssue[]> {
   return byParent;
 }
 
+// Each pair of a blocker and what it blocks, once: both ends of the relation carry it.
+function blockPairs(issues: BoardIssue[]): { blocker: number; blocked: number }[] {
+  const pairs = new Map<string, { blocker: number; blocked: number }>();
+  for (const issue of issues) {
+    for (const { relation, issueId } of issue.links) {
+      if (relation !== 'blocks' && relation !== 'blocked_by') continue;
+      const pair =
+        relation === 'blocks'
+          ? { blocker: issue.id, blocked: issueId }
+          : { blocker: issueId, blocked: issue.id };
+      pairs.set(`${pair.blocker}-${pair.blocked}`, pair);
+    }
+  }
+  return [...pairs.values()];
+}
+
+// The siblings in their given order, with each blocker moved ahead of what it blocks. A loop
+// of blocks breaks at the sibling it is entered from.
+function blockersFirst(siblings: BoardIssue[], blockersOf: Map<number, Set<number>>): BoardIssue[] {
+  const visited = new Set<number>();
+  const ordered: BoardIssue[] = [];
+  const visit = (issue: BoardIssue) => {
+    if (visited.has(issue.id)) return;
+    visited.add(issue.id);
+    const blockers = blockersOf.get(issue.id);
+    if (blockers) siblings.filter((other) => blockers.has(other.id)).forEach(visit);
+    ordered.push(issue);
+  };
+  siblings.forEach(visit);
+  return ordered;
+}
+
 // The issues as trees, in the given order. An issue whose parent is not among them is a root,
 // and so is the first issue of a parent loop, which has no root of its own.
 function buildBranches(
@@ -175,10 +214,15 @@ function buildBranches(
     !projectOfIssue(project, issue.projectId).project.subtasksEnabled;
   const childrenOf = groupByParent(issues.filter((issue) => !isRoot(issue)));
 
+  const blockersOf = new Map<number, Set<number>>();
+  for (const { blocker, blocked } of blockPairs(issues)) {
+    blockersOf.set(blocked, (blockersOf.get(blocked) ?? new Set()).add(blocker));
+  }
+
   const placed = new Set<number>();
   const grow = (issue: BoardIssue): Branch => {
     placed.add(issue.id);
-    const children = (childrenOf.get(issue.id) ?? [])
+    const children = blockersFirst(childrenOf.get(issue.id) ?? [], blockersOf)
       .filter((child) => !placed.has(child.id))
       .map(grow);
     const closed = openSubtasks([issue], columnById).length === 0;
@@ -188,7 +232,6 @@ function buildBranches(
       children,
       // A closed issue waits on no one, whatever its field still says.
       waiting: closed ? null : waitingOf(issue, customFields, viewer),
-      closed,
       holdsOpen: !closed || children.some((child) => child.holdsOpen),
     };
   };
@@ -200,25 +243,16 @@ function buildBranches(
   return branches;
 }
 
-// Both ends of a relation carry it, so each pair is keyed by its blocker.
-function blockEdges(issues: BoardIssue[]): MapEdge[] {
-  const shown = new Set(issues.map((issue) => issue.id));
-  const edges = new Map<string, MapEdge>();
-  for (const issue of issues) {
-    for (const { relation, issueId } of issue.links) {
-      if (relation !== 'blocks' && relation !== 'blocked_by') continue;
-      if (!shown.has(issueId)) continue;
-      const [blocker, blocked] = relation === 'blocks' ? [issue.id, issueId] : [issueId, issue.id];
-      const id = `blocks:${blocker}-${blocked}`;
-      edges.set(id, {
-        id,
-        kind: 'blocks',
-        source: issueNodeId(blocker),
-        target: issueNodeId(blocked),
-      });
-    }
-  }
-  return [...edges.values()];
+// The arrow leaves and enters on the sides that face each other. Two cards of one column both
+// use the right one, so the arrow runs beside the column.
+function blockSides(
+  blocker: MapNode,
+  blocked: MapNode,
+): Pick<MapEdge, 'sourceSide' | 'targetSide'> {
+  return {
+    sourceSide: blocker.x > blocked.x ? 'left' : 'right',
+    targetSide: blocker.x < blocked.x ? 'left' : 'right',
+  };
 }
 
 // Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof and
@@ -247,7 +281,7 @@ export function buildIssueMap({
     viewer,
   );
   const fronts = branches
-    .filter((branch) => showClosedFronts || !branch.closed)
+    .filter((branch) => showClosedFronts || branch.holdsOpen)
     .sort((a, b) => waitingRank(a) - waitingRank(b));
 
   const subtasksOf = groupByParent(allIssues);
@@ -267,19 +301,22 @@ export function buildIssueMap({
       x: depth * COLUMN_WIDTH,
       y,
     };
+    let height = ITEM_HEIGHT;
     if (depth === 0) {
+      const closedCount = closedBelow(branch);
+      height = FRONT_HEIGHT + (closedCount > 0 ? CLOSED_TOGGLE_HEIGHT : 0);
       const subtasks = own.subtasksEnabled ? (subtasksOf.get(issue.id) ?? []) : [];
       nodes.push({
         ...base,
         kind: 'front',
-        height: FRONT_HEIGHT,
+        height,
         progress: subtaskProgress(subtasks, columnById),
-        closedCount: closedBelow(branch),
+        closedCount,
         expanded,
         projectName: project.merged ? own.name : null,
       });
     } else {
-      nodes.push({ ...base, kind: 'item', height: ITEM_HEIGHT });
+      nodes.push({ ...base, kind: 'item', height });
     }
     shownIssues.push(issue);
     deepest = Math.max(deepest, depth);
@@ -289,7 +326,7 @@ export function buildIssueMap({
     let nextY = y;
     const addDetail = (node: MapProofNode | MapWaitingNode) => {
       nodes.push(node);
-      edges.push({ id: node.id, kind: node.kind, source: base.id, target: node.id });
+      edges.push({ id: node.id, kind: node.kind, source: base.id, target: node.id, ...FORWARD });
       nextY += node.height + ROW_GAP;
     };
     const items = own.checklistsEnabled ? issue.checklists.flatMap((list) => list.items) : [];
@@ -322,10 +359,16 @@ export function buildIssueMap({
     for (const child of branch.children) {
       if (!expanded && !child.holdsOpen) continue;
       const target = issueNodeId(child.issue.id);
-      edges.push({ id: `contains:${child.issue.id}`, kind: 'contains', source: base.id, target });
+      edges.push({
+        id: `contains:${child.issue.id}`,
+        kind: 'contains',
+        source: base.id,
+        target,
+        ...FORWARD,
+      });
       nextY = addIssue(child, depth + 1, nextY, expanded);
     }
-    return Math.max(nextY, y + (depth === 0 ? FRONT_HEIGHT : ITEM_HEIGHT) + ROW_GAP);
+    return Math.max(nextY, y + height + ROW_GAP);
   };
 
   let y = 0;
@@ -336,9 +379,23 @@ export function buildIssueMap({
     if (node.kind !== 'front' && node.kind !== 'item') node.x = (deepest + 1) * COLUMN_WIDTH;
   }
 
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  for (const { blocker, blocked } of blockPairs(shownIssues)) {
+    const source = nodeById.get(issueNodeId(blocker));
+    const target = nodeById.get(issueNodeId(blocked));
+    if (!source || !target) continue;
+    edges.push({
+      id: `blocks:${blocker}-${blocked}`,
+      kind: 'blocks',
+      source: source.id,
+      target: target.id,
+      ...blockSides(source, target),
+    });
+  }
+
   return {
     nodes,
-    edges: [...edges, ...blockEdges(shownIssues)],
-    closedFronts: branches.filter((branch) => branch.closed).length,
+    edges,
+    closedFronts: branches.filter((branch) => !branch.holdsOpen).length,
   };
 }
