@@ -1,4 +1,4 @@
-import { MarkerType, type Edge, type Node } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import type { IssueSession } from '@/utils/issueSessions';
 import {
   CARD_WIDTH,
@@ -11,6 +11,7 @@ import {
   type MapSide,
   type MapWaitingNode,
 } from './issueMap';
+import { placeArrows, type MapArrow } from './mapArrows';
 import { BLOCKS_COLOR, MAP_KINDS } from './mapKinds';
 
 export interface MapAnswerRequest {
@@ -34,6 +35,8 @@ export type MapProofFlowNode = FlowNode<MapProofNode>;
 export type MapSessionFlowNode = FlowNode<MapSessionNode & Pick<MapNodeActions, 'onOpenSession'>>;
 export type MapWaitingFlowNode = FlowNode<MapWaitingNode & Pick<MapNodeActions, 'onAnswer'>>;
 
+export type MapArrowFlowEdge = Edge<MapArrow & Pick<MapEdge, 'kind'> & Record<string, unknown>>;
+
 export const handleId = (type: 'source' | 'target', side: MapSide) => `${type}-${side}`;
 
 export function toFlowNodes(nodes: MapNode[], actions: MapNodeActions): Node[] {
@@ -52,26 +55,24 @@ export function toFlowNodes(nodes: MapNode[], actions: MapNodeActions): Node[] {
 }
 
 function edgeColor(kind: MapEdge['kind']): string {
-  if (kind === 'contains') return 'var(--muted-foreground)';
+  if (kind === 'contains') return MAP_KINDS.front.color;
   return kind === 'blocks' ? BLOCKS_COLOR : MAP_KINDS[kind].color;
 }
 
-export function toFlowEdges(edges: MapEdge[]): Edge[] {
-  return edges.map(({ id, kind, source, target, sourceSide, targetSide }) => {
-    const color = edgeColor(kind);
-    return {
-      id,
-      source,
-      target,
-      sourceHandle: handleId('source', sourceSide),
-      targetHandle: handleId('target', targetSide),
-      // A bezier between two handles of one side and one x is a straight line on the cards' edge.
-      ...(sourceSide === targetSide && {
-        type: 'smoothstep',
-        pathOptions: { offset: 32, borderRadius: 16 },
-      }),
-      style: { stroke: color },
-      markerEnd: { type: MarkerType.ArrowClosed, color },
-    };
-  });
+export function toFlowEdges(nodes: MapNode[], edges: MapEdge[]): MapArrowFlowEdge[] {
+  const arrows = placeArrows(nodes, edges);
+  return edges.map(({ id, kind, source, target, sourceSide, targetSide }, index) => ({
+    id,
+    type: 'arrow',
+    source,
+    target,
+    sourceHandle: handleId('source', sourceSide),
+    targetHandle: handleId('target', targetSide),
+    data: { kind, ...arrows[index] },
+    style: {
+      stroke: edgeColor(kind),
+      strokeWidth: 2,
+      strokeDasharray: kind === 'contains' || kind === 'blocks' ? undefined : '6 5',
+    },
+  }));
 }

@@ -1964,6 +1964,17 @@ span.issue-ref {
 .map-node-session-running:hover {
   background-color: color-mix(in oklab, var(--map-session) 12%, var(--card));
 }
+/* The outline keeps the lines under a name from its letters. */
+.map-arrow-name {
+  font-size: 12px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--xy-background-color);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
 /* A note's own color over the theme's card color. The lightness is bounded, so the theme's
    text reads on any stored hex. */
 .sticker-tint {
