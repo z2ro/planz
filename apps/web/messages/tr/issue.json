@@ -456,6 +456,20 @@
       "skipped": "Atlandı"
     }
   },
+  "sessions": {
+    "title": "Oturumlar",
+    "kinds": {
+      "main": "Ana oturum",
+      "implement": "Geliştirme oturumu",
+      "review": "İnceleme oturumu"
+    },
+    "states": {
+      "running": "Çalışıyor",
+      "queued": "Sırada",
+      "idle": "Boşta"
+    },
+    "opensInNewTab": "(yeni sekmede açılır)"
+  },
   "documents": {
     "title": "Belgeler",
     "add": "Belge sayfası bağla",

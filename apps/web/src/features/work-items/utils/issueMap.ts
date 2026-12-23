@@ -1,7 +1,9 @@
 import type { Column } from '@/lib/api/endpoints/columns';
-import type { CustomField, CustomFieldType } from '@/lib/api/endpoints/customFields';
+import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { namedFieldText } from '@/utils/fieldValues';
+import { issueSessions, type IssueSession } from '@/utils/issueSessions';
 import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
 import { sortIssues } from '@/utils/project';
 import { openSubtasks, subtaskProgress } from '@/utils/subtasks';
@@ -20,13 +22,15 @@ const PROOF_LINES = 3;
 const WAITING_HEIGHT = 44;
 const QUESTION_HEIGHT = 36;
 const ANSWER_HEIGHT = 36;
+const SESSION_HEIGHT = 88;
+const SESSION_PLACE_HEIGHT = 20;
 
 // The custom fields the map reads are found by name, in English or in Portuguese.
 const WAITING_FIELDS = ['waiting on', 'esperando'];
 const QUESTION_FIELDS = ['question', 'pergunta'];
 
 type MapWaitingKind = 'waiting' | 'waitingOnYou';
-export type MapKind = 'front' | 'item' | 'proof' | MapWaitingKind;
+export type MapKind = 'front' | 'item' | 'proof' | MapWaitingKind | 'session';
 
 interface MapNodeBase {
   id: string;
@@ -68,13 +72,18 @@ export interface MapWaitingNode extends MapNodeBase {
   canAnswer: boolean;
 }
 
-export type MapNode = MapFrontNode | MapItemNode | MapProofNode | MapWaitingNode;
+export interface MapSessionNode extends MapNodeBase {
+  kind: 'session';
+  session: IssueSession;
+}
+
+export type MapNode = MapFrontNode | MapItemNode | MapProofNode | MapWaitingNode | MapSessionNode;
 
 export type MapSide = 'left' | 'right';
 
 export interface MapEdge {
   id: string;
-  kind: 'contains' | 'proof' | MapWaitingKind | 'blocks';
+  kind: 'contains' | 'proof' | MapWaitingKind | 'session' | 'blocks';
   source: string;
   target: string;
   sourceSide: MapSide;
@@ -96,6 +105,7 @@ interface Branch {
   issue: BoardIssue;
   children: Branch[];
   waiting: Waiting | null;
+  sessions: IssueSession[];
   // Whether the issue or one under it is open. A closed issue above an open one stays on the
   // map, or the open one would have nothing to hang from.
   holdsOpen: boolean;
@@ -105,25 +115,6 @@ interface Branch {
 const FORWARD = { sourceSide: 'right', targetSide: 'left' } as const;
 
 const issueNodeId = (issueId: number) => `issue:${issueId}`;
-
-function fieldText(
-  issue: BoardIssue,
-  fields: CustomField[],
-  names: string[],
-  types: CustomFieldType[],
-): string | null {
-  for (const field of fields) {
-    if (!types.includes(field.fieldType)) continue;
-    if (!names.includes(field.name.trim().toLowerCase())) continue;
-    const entry = issue.fieldValues.find((value) => value.fieldId === field.id);
-    const text =
-      field.fieldType === 'select'
-        ? field.options.find((option) => option.id === entry?.optionIds[0])?.value
-        : entry?.value;
-    if (typeof text === 'string' && text.trim()) return text.trim();
-  }
-  return null;
-}
 
 function isViewer(name: string, viewer: MapViewer | null): boolean {
   const wanted = name.toLowerCase();
@@ -135,12 +126,12 @@ function waitingOf(
   fields: CustomField[],
   viewer: MapViewer | null,
 ): Waiting | null {
-  const name = fieldText(issue, fields, WAITING_FIELDS, ['select', 'text']);
+  const name = namedFieldText(issue.fieldValues, fields, WAITING_FIELDS, ['select', 'text']);
   if (name === null) return null;
   return {
     kind: isViewer(name, viewer) ? 'waitingOnYou' : 'waiting',
     name,
-    question: fieldText(issue, fields, QUESTION_FIELDS, ['text']),
+    question: namedFieldText(issue.fieldValues, fields, QUESTION_FIELDS, ['text']),
   };
 }
 
@@ -234,6 +225,7 @@ function buildBranches(
       children,
       // A closed issue waits on no one, whatever its field still says.
       waiting: closed ? null : waitingOf(issue, customFields, viewer),
+      sessions: issueSessions(issue, issue.fieldValues, customFields, columnById),
       holdsOpen: !closed || children.some((child) => child.holdsOpen),
     };
   };
@@ -257,9 +249,9 @@ function blockSides(
   };
 }
 
-// Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof and
-// the waiting card of each. `project` holds the filtered issues; `allIssues` the unfiltered
-// ones, which a front's progress counts.
+// Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof,
+// the waiting card and the sessions of each. `project` holds the filtered issues; `allIssues`
+// the unfiltered ones, which a front's progress counts.
 export function buildIssueMap({
   project,
   allIssues,
@@ -325,10 +317,10 @@ export function buildIssueMap({
     shownIssues.push(issue);
     deepest = Math.max(deepest, depth);
 
-    // The subtasks start below the proof and the waiting card, which share the last column
-    // with theirs.
+    // The subtasks start below the proof, the waiting card and the sessions, which share the
+    // last column with theirs.
     let nextY = y;
-    const addDetail = (node: MapProofNode | MapWaitingNode) => {
+    const addDetail = (node: MapProofNode | MapWaitingNode | MapSessionNode) => {
       nodes.push(node);
       edges.push({ id: node.id, kind: node.kind, source: base.id, target: node.id, ...FORWARD });
       nextY += node.height + ROW_GAP;
@@ -365,6 +357,17 @@ export function buildIssueMap({
           (canAnswer ? ANSWER_HEIGHT : 0),
       });
     }
+    branch.sessions.forEach((session, index) => {
+      addDetail({
+        id: `session:${issue.id}:${index}`,
+        issueId: issue.id,
+        kind: 'session',
+        x: 0,
+        y: nextY,
+        height: SESSION_HEIGHT + (session.repository || session.branch ? SESSION_PLACE_HEIGHT : 0),
+        session,
+      });
+    });
 
     for (const child of branch.children) {
       if (!expanded && !child.holdsOpen) continue;

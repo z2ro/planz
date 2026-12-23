@@ -1,5 +1,5 @@
 import type { SharedIssueBundle } from '@/lib/api/endpoints/share';
-import { toPublicProjectDetail } from '@/utils/publicProject';
+import { toPublicFeed, toPublicProjectDetail } from '@/utils/publicProject';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { fieldDefsForType } from '@/utils/fieldDefs';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
@@ -39,7 +39,7 @@ export default function ReadOnlyIssueDetail({
   const project = toPublicProjectDetail(scaffold);
   const imageByUserId = new Map(scaffold.assignees.map((a) => [a.userId, a.image]));
 
-  const fieldDefs = fieldDefsForType(scaffold.customFields, issue.typeId);
+  const fieldDefs = fieldDefsForType(project.customFields, issue.typeId);
 
   const renderProperties = (className?: string) => (
     <IssueProperties
@@ -102,7 +102,9 @@ export default function ReadOnlyIssueDetail({
         )}
         <IssueLinksPanel project={project} issue={issue} readOnly onOpenIssue={onOpenIssue} />
 
-        {extended && <ReadOnlyActivityFeed feed={feed} imageByUserId={imageByUserId} />}
+        {extended && (
+          <ReadOnlyActivityFeed feed={toPublicFeed(scaffold, feed)} imageByUserId={imageByUserId} />
+        )}
       </div>
 
       <aside className="hidden w-[340px] shrink-0 md:block">

@@ -95,7 +95,8 @@
       "item": "Элемент",
       "proof": "Подтверждение",
       "waiting": "Ожидание",
-      "waitingOnYou": "Ждёт вас"
+      "waitingOnYou": "Ждёт вас",
+      "session": "Сессия"
     },
     "waitingOn": "Ожидается: {name}",
     "proofCount": "{done} из {total}",

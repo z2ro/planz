@@ -456,6 +456,20 @@
       "skipped": "Übersprungen"
     }
   },
+  "sessions": {
+    "title": "Sitzungen",
+    "kinds": {
+      "main": "Hauptsitzung",
+      "implement": "Implementierungssitzung",
+      "review": "Review-Sitzung"
+    },
+    "states": {
+      "running": "Läuft",
+      "queued": "In Warteschlange",
+      "idle": "Inaktiv"
+    },
+    "opensInNewTab": "(öffnet in neuem Tab)"
+  },
   "documents": {
     "title": "Dokumente",
     "add": "Dokumentseite verknüpfen",

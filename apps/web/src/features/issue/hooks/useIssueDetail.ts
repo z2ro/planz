@@ -20,6 +20,7 @@ import { useActivityFeedView } from './useActivityFeedView';
 import { useIssueEdits } from '@/hooks/useIssueEdits';
 import { attachmentMarkdown, isImage } from '@/components/common/editor/attachmentEmbed';
 import { fieldDefsForType } from '@/utils/fieldDefs';
+import { isSessionField } from '@/utils/issueSessions';
 
 // Loads one issue and exposes the edit operations for the detail surfaces.
 // onIssueLoaded surfaces the loaded issue to the surrounding chrome.
@@ -31,7 +32,9 @@ export function useIssueDetail(
   const t = useTranslations('issue.attachments');
   const issueQuery = useIssueQuery(issueId);
   const issue = issueQuery.data ?? null;
-  const fieldDefs = fieldDefsForType(project.customFields, issue?.typeId ?? null);
+  const fieldDefs = fieldDefsForType(project.customFields, issue?.typeId ?? null).filter(
+    (field) => !isSessionField(field),
+  );
 
   // Started here, not in the components that read them: those mount only after the
   // issue arrives, which would put these reads in a second wave after it. Only the

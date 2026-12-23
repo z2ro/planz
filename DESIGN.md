@@ -57,9 +57,11 @@ popover, so a divider shows on every surface.
   and low-opacity tint only; there is no warning button, so it is tuned for the page and board
   backgrounds alone. An amber rather than a bright yellow — yellow at a legible chroma has to
   drop this far in lightness to hold contrast against the light page.
-- `map-front` / `map-proof` — the blue and the green that tell a front and a proof apart on the
-  map view: an icon, an arrow and the minimap. A waiting card uses `warning`, a blocking arrow
-  `destructive-text`. One pair per theme serves every palette.
+- `map-front` / `map-proof` / `map-session` — the blue, the green and the violet that tell a
+  front, a proof and a Claude Code session apart on the map view: an icon, an arrow and the
+  minimap. `map-session` also tints the card of a running session, and colors the session icons
+  in the issue. A waiting card uses `warning`, a blocking arrow `destructive-text`. One set per
+  theme serves every palette.
 - `pro` / `pro-foreground` — the yellow fill and dark label of the Upgrade to Pro button. One
   pair serves both themes; the label is Lc 78 on the fill.
 - `kanban-column-wip-*`, `kanban-card-blocked`, `row-blocked` — state tints. A tint keeps the

@@ -456,6 +456,20 @@
       "skipped": "건너뜀"
     }
   },
+  "sessions": {
+    "title": "세션",
+    "kinds": {
+      "main": "메인 세션",
+      "implement": "구현 세션",
+      "review": "리뷰 세션"
+    },
+    "states": {
+      "running": "실행 중",
+      "queued": "대기열에 있음",
+      "idle": "유휴"
+    },
+    "opensInNewTab": "(새 탭에서 열림)"
+  },
   "documents": {
     "title": "문서",
     "add": "문서 페이지 연결",

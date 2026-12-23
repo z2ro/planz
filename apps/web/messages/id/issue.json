@@ -456,6 +456,20 @@
       "skipped": "Dilewati"
     }
   },
+  "sessions": {
+    "title": "Sesi",
+    "kinds": {
+      "main": "Sesi utama",
+      "implement": "Sesi implementasi",
+      "review": "Sesi peninjauan"
+    },
+    "states": {
+      "running": "Berjalan",
+      "queued": "Dalam antrean",
+      "idle": "Tidak aktif"
+    },
+    "opensInNewTab": "(terbuka di tab baru)"
+  },
   "documents": {
     "title": "Dokumen",
     "add": "Tautkan halaman Dokumen",

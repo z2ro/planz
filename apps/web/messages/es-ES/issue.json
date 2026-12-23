@@ -456,6 +456,20 @@
       "skipped": "Saltada"
     }
   },
+  "sessions": {
+    "title": "Sesiones",
+    "kinds": {
+      "main": "Sesión principal",
+      "implement": "Sesión de implementación",
+      "review": "Sesión de revisión"
+    },
+    "states": {
+      "running": "En ejecución",
+      "queued": "En cola",
+      "idle": "Inactiva"
+    },
+    "opensInNewTab": "(se abre en una pestaña nueva)"
+  },
   "documents": {
     "title": "Documentos",
     "add": "Enlazar una página de documentos",

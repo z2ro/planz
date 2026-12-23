@@ -6,6 +6,7 @@ import {
   type MapItemNode,
   type MapNode,
   type MapProofNode,
+  type MapSessionNode,
   type MapSide,
   type MapWaitingNode,
 } from './issueMap';
@@ -27,6 +28,7 @@ export type MapIssueFlowNode = FlowNode<
   (MapFrontNode | MapItemNode) & Pick<MapNodeActions, 'onToggleClosed'>
 >;
 export type MapProofFlowNode = FlowNode<MapProofNode>;
+export type MapSessionFlowNode = FlowNode<MapSessionNode>;
 export type MapWaitingFlowNode = FlowNode<MapWaitingNode & Pick<MapNodeActions, 'onAnswer'>>;
 
 export const handleId = (type: 'source' | 'target', side: MapSide) => `${type}-${side}`;

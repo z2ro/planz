@@ -7,21 +7,24 @@ import MapKindIcon from './MapKindIcon';
 
 const KINDS = Object.keys(MAP_KINDS) as MapKind[];
 
-// The legend, and the switch for the closed fronts when there are any.
+// The legend, and the switch for the closed fronts when there are any. A public map, which is
+// the read-only one, shows no session, so its legend names none.
 export default function MapToolbar({
   closedFronts,
   showClosedFronts,
   onToggleClosedFronts,
+  readOnly,
 }: {
   closedFronts: number;
   showClosedFronts: boolean;
   onToggleClosedFronts: () => void;
+  readOnly: boolean;
 }) {
   const t = useTranslations('workItems.map');
   const tRelation = useTranslations('issueLinks.relations');
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-divider px-3 py-1.5 text-xs text-muted-foreground">
-      {KINDS.map((kind) => (
+      {KINDS.filter((kind) => !(readOnly && kind === 'session')).map((kind) => (
         <span key={kind} className="flex items-center gap-1.5">
           <MapKindIcon kind={kind} />
           {t(`kinds.${kind}`)}

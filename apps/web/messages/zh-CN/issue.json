@@ -456,6 +456,20 @@
       "skipped": "已跳过"
     }
   },
+  "sessions": {
+    "title": "会话",
+    "kinds": {
+      "main": "主会话",
+      "implement": "实现会话",
+      "review": "评审会话"
+    },
+    "states": {
+      "running": "运行中",
+      "queued": "排队中",
+      "idle": "空闲"
+    },
+    "opensInNewTab": "（在新标签页中打开）"
+  },
   "documents": {
     "title": "文档",
     "add": "关联文档",

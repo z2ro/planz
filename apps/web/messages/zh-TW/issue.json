@@ -456,6 +456,20 @@
       "skipped": "已跳過"
     }
   },
+  "sessions": {
+    "title": "工作階段",
+    "kinds": {
+      "main": "主要工作階段",
+      "implement": "實作工作階段",
+      "review": "審查工作階段"
+    },
+    "states": {
+      "running": "執行中",
+      "queued": "排隊中",
+      "idle": "閒置"
+    },
+    "opensInNewTab": "（在新標籤頁中開啟）"
+  },
   "documents": {
     "title": "文件",
     "add": "關聯文件",

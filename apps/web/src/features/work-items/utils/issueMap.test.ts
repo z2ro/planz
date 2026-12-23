@@ -14,6 +14,7 @@ const CANCELED = 3;
 const WAITING_SELECT = 10;
 const QUESTION = 11;
 const WAITING_TEXT = 12;
+const SESSIONS = 13;
 
 const columns = (
   [
@@ -36,6 +37,7 @@ const customFields = [
   field(WAITING_SELECT, 'WAITING ON', 'select', ['Ada Example', 'Bob Example']),
   field(QUESTION, 'Pergunta', 'text'),
   field(WAITING_TEXT, 'esperando', 'text'),
+  field(SESSIONS, 'Sessions', 'text'),
 ];
 
 const viewer = { name: 'Ada Example', username: 'ada' };
@@ -57,6 +59,16 @@ const issue = (id: number, patch: Partial<BoardIssue> = {}): BoardIssue =>
 
 const waitingOn = (value: string) => ({
   fieldValues: [{ fieldId: WAITING_TEXT, value, valueEnd: null, optionIds: [] }],
+});
+
+const IDLE = 'main | idle | 2026-01-01T09:00:00Z | demo-laptop | | |';
+const RUNNING =
+  'implement | running | 2026-01-01T10:00:00Z | demo-laptop | demo-shop | feat/demo-cart |';
+const inSessions = (...lines: string[]) => ({
+  fieldId: SESSIONS,
+  value: lines.join('\n'),
+  valueEnd: null,
+  optionIds: [],
 });
 
 const checklist = (...done: boolean[]) => ({
@@ -153,6 +165,47 @@ describe('buildIssueMap', () => {
       ],
     );
     assert.equal(new Set(edges.map((edge) => edge.id)).size, edges.length);
+  });
+
+  it('gives each session a card and an arrow from its issue, clear of every other card', () => {
+    const { nodes, edges } = build([
+      issue(1, {
+        checklists: [checklist(true, true)],
+        fieldValues: [...waitingOn('Ada Example').fieldValues, inSessions(IDLE, RUNNING, RUNNING)],
+      }),
+      issue(2, { parentId: 1, fieldValues: [inSessions(RUNNING, IDLE)] }),
+      issue(3, { parentId: 2, checklists: [checklist(false)] }),
+      issue(4, { fieldValues: [inSessions(IDLE)] }),
+    ]);
+    const ids = ['session:1:0', 'session:1:1', 'session:1:2', 'session:2:0', 'session:2:1'];
+    ids.push('session:4:0');
+    assert.deepEqual(
+      nodes.filter((node) => node.kind === 'session').map((node) => node.id),
+      ids,
+    );
+    assert.deepEqual(
+      edges.filter((edge) => edge.kind === 'session').map((edge) => [edge.source, edge.target]),
+      ids.map((id) => [`issue:${id.split(':')[1]}`, id]),
+    );
+    assert.equal(byId(nodes, 'session:1:0').x, byId(nodes, 'proof:1').x);
+    assert.ok(byId(nodes, 'session:1:0').height < byId(nodes, 'session:1:1').height);
+    assertNoOverlap(nodes);
+  });
+
+  it('gives a closed issue no session, and leaves the fronts in their order', () => {
+    const issues = [
+      issue(1),
+      issue(2, waitingOn('Bob Example')),
+      issue(3, { fieldValues: [inSessions(RUNNING)] }),
+      issue(4, { columnId: DONE, fieldValues: [inSessions(RUNNING)] }),
+      issue(5, { columnId: CANCELED, fieldValues: [inSessions(RUNNING)] }),
+    ];
+    const { nodes } = build(issues, { showClosedFronts: true });
+    assert.deepEqual(fronts(nodes), [2, 1, 3, 4, 5]);
+    assert.deepEqual(
+      nodes.filter((node) => node.kind === 'session').map((node) => node.issueId),
+      [3],
+    );
   });
 
   it('orders fronts by who they wait on, then by the board order', () => {

@@ -95,7 +95,8 @@
       "item": "مورد",
       "proof": "مدرک",
       "waiting": "در انتظار",
-      "waitingOnYou": "منتظر شما"
+      "waitingOnYou": "منتظر شما",
+      "session": "نشست"
     },
     "waitingOn": "منتظر {name}",
     "proofCount": "{done} از {total}",

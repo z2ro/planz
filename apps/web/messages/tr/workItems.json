@@ -95,7 +95,8 @@
       "item": "Öğe",
       "proof": "Kanıt",
       "waiting": "Bekliyor",
-      "waitingOnYou": "Sizi bekliyor"
+      "waitingOnYou": "Sizi bekliyor",
+      "session": "Oturum"
     },
     "waitingOn": "Beklenen: {name}",
     "proofCount": "{done}/{total}",
