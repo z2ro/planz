@@ -20,22 +20,26 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // does not replace the view the reader was on. A ```chart fence is drawn as a chart
 // where it sits in the text (see markdownSegments).
 // `agentBlocks` false is for text people write: its fences stay code (see markdownSegments).
+// `untrusted` is for text nobody here wrote (see MarkdownOptions). A bare link then shows no preview,
+// which would be loaded without a click.
 export default function Markdown({
   children,
   complete = true,
   agentBlocks = true,
+  untrusted = false,
 }: {
   children: string;
   complete?: boolean;
   agentBlocks?: boolean;
+  untrusted?: boolean;
 }) {
   const segments = useMemo(
-    () => markdownSegments(children, { newTabLinks: true, agentBlocks }),
-    [children, agentBlocks],
+    () => markdownSegments(children, { newTabLinks: true, agentBlocks, untrusted }),
+    [children, agentBlocks, untrusted],
   );
   const bareUrls = useMemo(
-    () => (complete ? bareMarkdownUrls(children) : new Set<string>()),
-    [children, complete],
+    () => (complete && !untrusted ? bareMarkdownUrls(children) : new Set<string>()),
+    [children, complete, untrusted],
   );
   // `dir="auto"` reads the direction from the text itself, so an Arabic comment in
   // an English interface — and the reverse — is laid out the way it was written.

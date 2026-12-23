@@ -5,7 +5,7 @@ import { isNamedField, namedFieldText } from '@/utils/fieldValues';
 import { openSubtasks } from '@/utils/subtasks';
 
 const SESSION_FIELDS = ['sessions', 'sessões'];
-const KINDS = ['main', 'implement', 'review'] as const;
+export const SESSION_KINDS = ['main', 'implement', 'review'] as const;
 const STATES = ['running', 'queued', 'idle'] as const;
 const CELLS = 7;
 const UTC_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|\+00:00)$/;
@@ -13,7 +13,7 @@ const UTC_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|\+00:00)$/;
 const LINK_PREFIX = 'https://claude.ai/';
 
 export interface IssueSession {
-  kind: (typeof KINDS)[number];
+  kind: (typeof SESSION_KINDS)[number];
   state: (typeof STATES)[number];
   since: string;
   machine: string;
@@ -40,7 +40,7 @@ function parseLine(line: string): IssueSession | null {
   const cells = line.split('|').map((cell) => cell.trim());
   if (cells.length !== CELLS) return null;
   const [kindCell, stateCell, since, machine, repository, branch, link] = cells;
-  const kind = KINDS.find((each) => each === kindCell);
+  const kind = SESSION_KINDS.find((each) => each === kindCell);
   const state = STATES.find((each) => each === stateCell);
   if (!kind || !state || !machine) return null;
   if (!isUtcTime(since)) return null;

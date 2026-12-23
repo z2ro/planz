@@ -26,6 +26,10 @@ const OPEN_PATHS = ['/invite', '/forgot-password', '/reset-password', '/share', 
 // here it would replace the api's.
 const MEDIA_PATHS = ['/media', '/protected-media'];
 
+// Read by a script of the page, which needs a 401 and not the login page: the route checks the
+// session itself.
+const SESSION_TALK_PATH = /^\/protected-media\/issues\/[^/]+\/session-talk$/;
+
 // The public pages a site the instance owner trusts may show in a frame, and the app itself,
 // which previews them that way. next.config.ts refuses a frame to every other page.
 const EMBEDDABLE_PATHS = ['/share', '/p'];
@@ -78,7 +82,7 @@ function gate(request: NextRequest): NextResponse {
       getSessionCookie(request, { cookiePrefix: '__Host-better-auth' })) != null;
   const matches = matcher(pathname);
 
-  if (OPEN_PATHS.some(matches)) return NextResponse.next();
+  if (OPEN_PATHS.some(matches) || SESSION_TALK_PATH.test(pathname)) return NextResponse.next();
 
   const isPublic = PUBLIC_PATHS.some(matches);
 
