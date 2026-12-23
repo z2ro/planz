@@ -22,7 +22,9 @@ export default function MapAnswerQuestion({
       {ending === 'conversation' && <p className="text-sm text-warning">{t('inConversation')}</p>}
       {answer && (
         <>
-          <p className="text-sm text-muted-foreground">{t('answered')}</p>
+          {ending !== 'conversation' && (
+            <p className="text-sm text-muted-foreground">{t('answered')}</p>
+          )}
           <CommentItem item={answer} image={imageOf(answer.actorUserId)} />
         </>
       )}

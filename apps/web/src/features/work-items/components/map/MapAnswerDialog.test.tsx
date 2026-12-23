@@ -325,6 +325,18 @@ describe('answering from the map', () => {
     assert.deepEqual(opened, [1]);
   });
 
+  it('shows the answer to a question for the conversation without offering another', async () => {
+    pages = [
+      [
+        comment(10, 'Which plan, @zero?\nAnswer in the conversation'),
+        comment(12, 'The small one', { actorUserId: 'u-zero', replyToId: 10 }),
+      ],
+    ];
+    await open(text.reply);
+    assert.ok(shows(text.inConversation) && shows('The small one'));
+    assert.ok(!shows(text.answered));
+  });
+
   it('sends the typed text, and takes no approval beside it nor an empty reply', async () => {
     await open(text.reply);
     assert.equal(button(text.reply).disabled, true);
