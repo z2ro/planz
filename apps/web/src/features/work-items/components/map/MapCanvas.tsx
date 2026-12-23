@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { MapEdge, MapKind, MapNode } from '../../utils/issueMap';
 import { toFlowEdges, toFlowNodes, type MapAnswerRequest } from '../../utils/mapFlow';
 import { MAP_KINDS } from '../../utils/mapKinds';
+import MapArrow from './MapArrow';
 import MapIssueNode from './MapIssueNode';
 import MapProofNode from './MapProofNode';
 import MapSessionNode from './MapSessionNode';
@@ -18,6 +19,8 @@ const NODE_TYPES = {
   waitingOnYou: MapWaitingNode,
   session: MapSessionNode,
 } satisfies Record<MapKind, unknown>;
+
+const EDGE_TYPES = { arrow: MapArrow };
 
 const minimapColor = (node: Node) => MAP_KINDS[node.type as MapKind].color;
 
@@ -39,13 +42,14 @@ export default function MapCanvas({
     () => toFlowNodes(map.nodes, { onToggleClosed, onAnswer }),
     [map, onToggleClosed, onAnswer],
   );
-  const edges = useMemo(() => toFlowEdges(map.edges), [map]);
+  const edges = useMemo(() => toFlowEdges(map.nodes, map.edges), [map]);
 
   return (
     <ReactFlow
       nodes={nodes}
       edges={edges}
       nodeTypes={NODE_TYPES}
+      edgeTypes={EDGE_TYPES}
       onNodeClick={(_, node) => onOpenIssue(node.data.issueId as number)}
       nodesDraggable={false}
       nodesConnectable={false}

@@ -10,7 +10,9 @@ import { openSubtasks, subtaskProgress } from '@/utils/subtasks';
 import type { Sort } from '@/utils/viewTypes';
 
 export const CARD_WIDTH = 260;
-const COLUMN_WIDTH = 340;
+// Holds the longest name of an arrow in any language, with a head at each side of it.
+export const COLUMN_GAP = 180;
+const COLUMN_WIDTH = CARD_WIDTH + COLUMN_GAP;
 const ROW_GAP = 16;
 const FRONT_GAP = 24;
 const FRONT_HEIGHT = 110;

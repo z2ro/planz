@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -7,6 +8,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import * as auth from '@/lib/auth-client';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
 import common from '../../../../../messages/en/common.json';
@@ -14,6 +16,13 @@ import issueMessages from '../../../../../messages/en/issue.json';
 import issueLinks from '../../../../../messages/en/issueLinks.json';
 import workItems from '../../../../../messages/en/workItems.json';
 import MapView from './MapView';
+
+const { spyOn } = createRequire(import.meta.url)('bun:test') as {
+  spyOn: <T extends object, K extends keyof T>(
+    target: T,
+    key: K,
+  ) => { mockImplementation: (run: T[K]) => { mockRestore: () => void } };
+};
 
 const replacedGlobals = [
   'window',
@@ -49,7 +58,10 @@ async function show(issues: BoardIssue[]) {
       { id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' },
       { id: 2, name: 'Done', stateType: 'completed', color: '#888888' },
     ],
-    customFields: [{ id: 5, name: 'Sessões', fieldType: 'text', options: [] }],
+    customFields: [
+      { id: 5, name: 'Sessões', fieldType: 'text', options: [] },
+      { id: 6, name: 'Esperando', fieldType: 'text', options: [] },
+    ],
     issues,
   } as unknown as ProjectDetail;
   await act(async () =>
@@ -87,6 +99,25 @@ const button = (text: string) => {
 const inSession = (line: string) => ({
   fieldValues: [{ fieldId: 5, value: line, valueEnd: null, optionIds: [] }],
 });
+// jsdom lays nothing out, and xyflow draws an arrow only between cards it has measured.
+function measureCards() {
+  const size = { offsetWidth: { value: 2000 }, offsetHeight: { value: 2000 } };
+  Object.defineProperties(window.HTMLElement.prototype, size);
+  Object.assign(window, {
+    DOMMatrixReadOnly: class {
+      m22 = 1;
+    },
+  });
+  globalThis.ResizeObserver = class {
+    constructor(private report: ResizeObserverCallback) {}
+    observe(target: Element) {
+      const entry = { target, contentRect: { width: 500, height: 500 } } as ResizeObserverEntry;
+      queueMicrotask(() => this.report([entry], this));
+    }
+    unobserve() {}
+    disconnect() {}
+  };
+}
 const click = (text: string) => act(async () => button(text).click());
 
 describe('MapView', () => {
@@ -165,6 +196,55 @@ describe('MapView', () => {
     assert.doesNotMatch(textContent, /new tab/);
     await click('Review session');
     assert.deepEqual(opened, [1]);
+  });
+
+  it('names each arrow with the text of the legend, for the eye only', async () => {
+    measureCards();
+    const session = { data: { user: { name: 'Ada Example' } } };
+    const signedIn = spyOn(auth, 'useSession').mockImplementation(
+      () => session as unknown as ReturnType<typeof auth.useSession>,
+    );
+    await show([
+      issue(1, {
+        checklists: [{ id: 1, items: [{ id: 1, content: 'Step', done: false }] }],
+        fieldValues: [
+          ...inSession('main | idle | 2026-01-01T09:00:00Z | demo-laptop | | |').fieldValues,
+          { fieldId: 6, value: 'Bob Example', valueEnd: null, optionIds: [] },
+        ],
+      }),
+      issue(2, {
+        parentId: 1,
+        links: [{ id: 1, relation: 'blocks', issueId: 1 }],
+        fieldValues: [{ fieldId: 6, value: 'Ada Example', valueEnd: null, optionIds: [] }],
+      }),
+    ]);
+    signedIn.mockRestore();
+    const { kinds } = workItems.map;
+    const names = [...document.querySelectorAll('.map-arrow-name')];
+    assert.deepEqual(
+      names.map((name) => name.textContent),
+      [
+        kinds.proof,
+        kinds.waiting,
+        kinds.session,
+        kinds.item,
+        kinds.waitingOnYou,
+        issueLinks.relations.blocks,
+      ],
+    );
+    for (const name of names) {
+      assert.ok(name.closest('[aria-hidden="true"]'));
+      assert.ok(name.closest('.react-flow__edgelabel-renderer'));
+    }
+    const arrows = [...document.querySelectorAll('.react-flow__edge')];
+    assert.equal(arrows.length, names.length);
+    for (const [index, arrow] of arrows.entries()) {
+      assert.equal(arrow.getAttribute('role'), 'img');
+      assert.match(arrow.getAttribute('aria-label') ?? '', /^Edge from issue:/);
+      const [line, head] = arrow.querySelectorAll('path');
+      assert.equal(head.getAttribute('fill'), names[index].getAttribute('fill'));
+      assert.match(line.getAttribute('style') ?? '', /stroke-width: 2/);
+    }
   });
 
   it('shows the empty state for no issues, and keeps the switch when every front is closed', async () => {
