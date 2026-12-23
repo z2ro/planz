@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { Parser } from 'marked';
+import { spyOn } from '../../test/sessionTalk';
 import { markdownNodes, markdownSegments, renderMarkdown, sanitizeHtml } from './markdown';
 
 const spec =
@@ -116,6 +118,23 @@ describe('markdownNodes of an untrusted text', () => {
         [],
         source,
       );
+    }
+  });
+
+  it('keeps only the tags of markdown when HTML gets past the parser', () => {
+    const past =
+      '<p>a <b>b</b> <img alt="x"></p><style>@import "https://example.test/a.css";</style>' +
+      '<form><button>go</button></form><svg></svg><div>c</div>';
+    const parser = spyOn(Parser, 'parse').mockImplementation((() => past) as never);
+    try {
+      const box = html('any');
+      assert.deepEqual(
+        [...box.querySelectorAll('*')].map((each) => each.tagName),
+        ['P'],
+      );
+      assert.ok(!box.textContent?.includes('@import'));
+    } finally {
+      parser.mockRestore();
     }
   });
 
