@@ -456,6 +456,20 @@
       "skipped": "تم تخطيه"
     }
   },
+  "pause": {
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "pauseFront": "إيقاف مؤقت للجبهة {front}",
+    "resumeFront": "استئناف الجبهة {front}",
+    "paused": "متوقفة مؤقتًا",
+    "confirmTitle": "إيقاف {front} مؤقتًا؟",
+    "confirmText": "ستُنهى جلسات العمل الخاصة بهذه الجبهة وتبدأ من جديد عند الاستئناف.",
+    "pausedDone": "تم إيقاف {front} مؤقتًا.",
+    "resumedDone": "تم استئناف {front}."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "الجلسات",
     "kinds": {

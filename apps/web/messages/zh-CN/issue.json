@@ -456,6 +456,20 @@
       "skipped": "已跳过"
     }
   },
+  "pause": {
+    "pause": "暂停",
+    "resume": "继续",
+    "pauseFront": "暂停主线 {front}",
+    "resumeFront": "继续主线 {front}",
+    "paused": "已暂停",
+    "confirmTitle": "暂停 {front}？",
+    "confirmText": "此主线的工作会话将被结束，继续后会重新开始。",
+    "pausedDone": "{front} 已暂停。",
+    "resumedDone": "{front} 已继续。"
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "会话",
     "kinds": {

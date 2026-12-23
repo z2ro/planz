@@ -32,7 +32,7 @@ export function isSessionField(field: Pick<CustomField, 'name' | 'fieldType'>): 
 }
 
 // Date.parse takes 30 February as a day of March.
-function isUtcTime(text: string): boolean {
+export function isUtcTime(text: string): boolean {
   if (!UTC_TIME.test(text) || Number.isNaN(Date.parse(text))) return false;
   const day = text.slice(0, 10);
   return new Date(day).toISOString().startsWith(day);

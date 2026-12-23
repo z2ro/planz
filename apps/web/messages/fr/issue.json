@@ -456,6 +456,20 @@
       "skipped": "Ignoré"
     }
   },
+  "pause": {
+    "pause": "Suspendre",
+    "resume": "Reprendre",
+    "pauseFront": "Suspendre le front {front}",
+    "resumeFront": "Reprendre le front {front}",
+    "paused": "En pause",
+    "confirmTitle": "Suspendre {front} ?",
+    "confirmText": "Les sessions de travail de ce front seront arrêtées et redémarreront à la reprise.",
+    "pausedDone": "{front} est en pause.",
+    "resumedDone": "{front} a repris."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "Sessions",
     "kinds": {

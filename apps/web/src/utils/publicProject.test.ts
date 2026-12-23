@@ -9,6 +9,10 @@ const scaffold = {
     { id: 1, name: 'Sessões', fieldType: 'text' },
     { id: 2, name: 'Notes', fieldType: 'text' },
     { id: 3, name: 'Sessions', fieldType: 'number' },
+    { id: 4, name: 'Pausado', fieldType: 'boolean' },
+    { id: 5, name: 'mrs', fieldType: 'text' },
+    { id: 6, name: 'Urgent', fieldType: 'boolean' },
+    { id: 7, name: 'Paused', fieldType: 'text' },
   ],
 } as unknown as PublicScaffold;
 
@@ -22,6 +26,18 @@ describe('toPublicFeed', () => {
     assert.equal(kept('field', 1, 'Log'), false, 'named Log before');
     assert.equal(kept('field', 2, ' SESSIONS '), false, 'named Sessions before');
     assert.equal(kept('field', 9, 'Sessions'), false, 'deleted');
+  });
+
+  it('leaves out the changes of the pause and of the merge requests in the same way', () => {
+    assert.equal(kept('field', 4, 'Pausado'), false);
+    assert.equal(kept('field', 4, 'Urgent'), false, 'named Urgent before');
+    assert.equal(kept('field', 6, ' PAUSED '), false, 'named Paused before');
+    assert.equal(kept('field', 9, 'Paused'), false, 'deleted');
+    assert.equal(kept('field', 5, 'MRs'), false);
+    assert.equal(kept('field', 2, 'MRs'), false, 'named MRs before');
+    assert.equal(kept('field', 9, 'MRs'), false, 'deleted');
+    assert.equal(kept('field', 6, 'Urgent'), true);
+    assert.equal(kept('field', 7, 'Paused'), true, 'of another type');
   });
 
   it('keeps every other entry', () => {

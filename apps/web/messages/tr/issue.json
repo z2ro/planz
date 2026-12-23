@@ -456,6 +456,20 @@
       "skipped": "Atlandı"
     }
   },
+  "pause": {
+    "pause": "Duraklat",
+    "resume": "Sürdür",
+    "pauseFront": "Duraklat: {front} cephesi",
+    "resumeFront": "Sürdür: {front} cephesi",
+    "paused": "Duraklatıldı",
+    "confirmTitle": "{front} duraklatılsın mı?",
+    "confirmText": "Bu cephenin çalışma oturumları sonlandırılacak ve sürdürdüğünüzde yeniden başlayacak.",
+    "pausedDone": "{front} duraklatıldı.",
+    "resumedDone": "{front} sürdürülüyor."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "Oturumlar",
     "kinds": {

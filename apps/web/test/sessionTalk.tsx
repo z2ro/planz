@@ -147,6 +147,8 @@ export interface Browser {
   // The answers of the route and of the comment the box sends; each can be replaced.
   route: () => Response | Promise<Response>;
   comment: () => Response | Promise<Response>;
+  // The answer to a field value the page writes.
+  write: () => Response | Promise<Response>;
   // Any other answer of the api, by path.
   api: Record<string, unknown>;
   // The addresses asked for.
@@ -187,6 +189,7 @@ export async function openBrowser({ sessionTalk = true } = {}): Promise<Browser>
   const browser = {
     route: () => Response.json(null, { status: 404 }),
     comment: () => Response.json({ id: 9 }, { status: 201 }),
+    write: () => Response.json({ ok: true }),
     api: {},
     asked: [],
     posted: [],
@@ -200,6 +203,10 @@ export async function openBrowser({ sessionTalk = true } = {}): Promise<Browser>
       if (init?.method === 'POST' && url.pathname.endsWith('/comments')) {
         browser.posted.push({ path: url.pathname, ...JSON.parse(String(init.body)) });
         return browser.comment();
+      }
+      if (init?.method === 'PUT') {
+        browser.posted.push({ path: url.pathname, ...JSON.parse(String(init.body)) });
+        return browser.write();
       }
       return Response.json(browser.api[url.pathname] ?? null);
     },

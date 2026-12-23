@@ -20,6 +20,8 @@ import { useActivityFeedView } from './useActivityFeedView';
 import { useIssueEdits } from '@/hooks/useIssueEdits';
 import { attachmentMarkdown, isImage } from '@/components/common/editor/attachmentEmbed';
 import { fieldDefsForType } from '@/utils/fieldDefs';
+import { isMergeRequestField } from '@/utils/frontMergeRequests';
+import { frontPause } from '@/utils/frontPause';
 import { isSessionField } from '@/utils/issueSessions';
 
 // Loads one issue and exposes the edit operations for the detail surfaces.
@@ -32,8 +34,12 @@ export function useIssueDetail(
   const t = useTranslations('issue.attachments');
   const issueQuery = useIssueQuery(issueId);
   const issue = issueQuery.data ?? null;
+  const pause = issue && frontPause(project, issue, issue.fields);
   const fieldDefs = fieldDefsForType(project.customFields, issue?.typeId ?? null).filter(
-    (field) => !isSessionField(field),
+    (field) =>
+      !isSessionField(field) &&
+      !isMergeRequestField(field) &&
+      !(pause?.canEdit && field.id === pause.fieldId),
   );
 
   // Started here, not in the components that read them: those mount only after the
@@ -103,6 +109,7 @@ export function useIssueDetail(
 
   return {
     issue,
+    pause,
     fieldDefs,
     patch,
     setField,

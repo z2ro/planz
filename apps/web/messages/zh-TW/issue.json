@@ -456,6 +456,20 @@
       "skipped": "已跳過"
     }
   },
+  "pause": {
+    "pause": "暫停",
+    "resume": "繼續",
+    "pauseFront": "暫停主線 {front}",
+    "resumeFront": "繼續主線 {front}",
+    "paused": "已暫停",
+    "confirmTitle": "暫停 {front}？",
+    "confirmText": "這條主線的工作階段將會結束，繼續後會重新開始。",
+    "pausedDone": "{front} 已暫停。",
+    "resumedDone": "{front} 已繼續。"
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "工作階段",
     "kinds": {

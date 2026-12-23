@@ -456,6 +456,20 @@
       "skipped": "Übersprungen"
     }
   },
+  "pause": {
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "pauseFront": "Pausieren: Front {front}",
+    "resumeFront": "Fortsetzen: Front {front}",
+    "paused": "Pausiert",
+    "confirmTitle": "{front} pausieren?",
+    "confirmText": "Die Arbeitssitzungen dieser Front werden beendet und beginnen beim Fortsetzen erneut.",
+    "pausedDone": "{front} ist pausiert.",
+    "resumedDone": "{front} wird fortgesetzt."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "Sitzungen",
     "kinds": {

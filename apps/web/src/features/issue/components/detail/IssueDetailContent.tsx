@@ -14,6 +14,7 @@ import { fieldSaveKey } from '@/utils/fieldValues';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
 import IssueDetailSections from './IssueDetailSections';
+import IssueFrontPause from './IssueFrontPause';
 import IssueRepositoryIssueLink from './IssueRepositoryIssueLink';
 import IssueActivityFeed from './IssueActivityFeed';
 import IssueAttachmentViewer from './IssueAttachmentViewer';
@@ -73,6 +74,7 @@ export default function IssueDetailContent({
   const direction = Direction.useDirection();
   const {
     issue,
+    pause,
     fieldDefs,
     patch,
     setField,
@@ -166,6 +168,7 @@ export default function IssueDetailContent({
       {issue.repositoryIssue && (
         <IssueRepositoryIssueLink issue={issue.repositoryIssue} className="mt-1" />
       )}
+      {pause && <IssueFrontPause key={issue.id} issue={issue} pause={pause} />}
       <IssueTitleExtras project={project} issue={issue} />
     </>
   );

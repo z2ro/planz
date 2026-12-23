@@ -2,6 +2,8 @@ import type { NodeProps } from '@xyflow/react';
 import { ListTree } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import FrontPauseButton from '@/components/common/front-pause/FrontPauseButton';
+import FrontPausedBadge from '@/components/common/front-pause/FrontPausedBadge';
 import StateIcon from '@/components/common/StateIcon';
 import type { MapIssueFlowNode } from '../../utils/mapFlow';
 import MapClosedToggle from './MapClosedToggle';
@@ -16,13 +18,27 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
   return (
     <MapNodeShell
       action={
-        front && front.closedCount > 0 ? (
-          <MapClosedToggle
-            count={front.closedCount}
-            expanded={front.expanded}
-            onToggle={() => data.onToggleClosed(issue.id)}
-          />
-        ) : undefined
+        front && (
+          <>
+            {front.pause?.canEdit && (
+              // A click that reaches the canvas opens the issue, also one in the dialog, whose
+              // events go up the React tree. A press on a card drags the map without `nopan`.
+              <div
+                className="nopan mx-3 mb-2 flex shrink-0 self-start"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <FrontPauseButton issue={issue} pause={front.pause} className="h-6 px-2" />
+              </div>
+            )}
+            {front.closedCount > 0 && (
+              <MapClosedToggle
+                count={front.closedCount}
+                expanded={front.expanded}
+                onToggle={() => data.onToggleClosed(issue.id)}
+              />
+            )}
+          </>
+        )
       }
     >
       <span className="flex w-full items-center gap-1.5 text-subtle-foreground">
@@ -57,6 +73,7 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
             </span>
           </>
         )}
+        {front?.pause?.paused && <FrontPausedBadge />}
         {front && front.progress.total > 0 && (
           <span
             title={t('subtasksDone', front.progress)}

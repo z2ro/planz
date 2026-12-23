@@ -162,6 +162,15 @@ describe('built-in palettes', () => {
       }
   });
 
+  it('keep the badge of a paused front readable', () => {
+    for (const palette of BUILT_IN)
+      for (const dark of [false, true]) {
+        const tokens = tokensOf(palette, dark);
+        const ratio = contrastRatio(tokens['--secondary-foreground'], tokens['--secondary']);
+        assert.ok(ratio >= 4.5, `${palette} ${dark ? 'dark' : 'light'}: ${ratio.toFixed(2)}`);
+      }
+  });
+
   it('lift a board card off its column', () => {
     for (const palette of BUILT_IN)
       for (const dark of [false, true]) {

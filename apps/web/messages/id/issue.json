@@ -456,6 +456,20 @@
       "skipped": "Dilewati"
     }
   },
+  "pause": {
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "pauseFront": "Jeda front {front}",
+    "resumeFront": "Lanjutkan front {front}",
+    "paused": "Dijeda",
+    "confirmTitle": "Jeda {front}?",
+    "confirmText": "Sesi kerja front ini akan diakhiri dan dimulai lagi saat Anda melanjutkannya.",
+    "pausedDone": "{front} dijeda.",
+    "resumedDone": "{front} dilanjutkan."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "Sesi",
     "kinds": {
