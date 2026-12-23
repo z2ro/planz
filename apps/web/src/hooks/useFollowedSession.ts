@@ -1,42 +1,91 @@
 import { useState } from 'react';
-import { findSession, isSameSession, type SessionKey } from '@/utils/sessionTalk';
+import type { IssueSession } from '@/utils/issueSessions';
+import { isAlike, isSameSession, type SessionKey, type TalkSession } from '@/utils/sessionTalk';
 
-interface Followed<T> {
-  list: T[] | undefined;
-  // The session in the newest list, and in the last list that had it.
-  current: T | null;
-  last: T | null;
-  // The other sessions the last list with ours had.
-  others: SessionKey[];
+interface Followed {
+  sessions: IssueSession[] | undefined;
+  talks: TalkSession[] | undefined;
+  // The session as the issue last had it, and the ones of its kind and branch it was among.
+  session: IssueSession;
+  seen: IssueSession[];
+  // `unsure` is for an issue with sessions that may be ours or not.
+  state: 'open' | 'unsure' | 'ended';
+  // What was last read of it, and whether the newest file still has it.
+  talk: TalkSession | null;
+  updating: boolean;
+  // Whether it was the only one of its kind and branch, in the issue and in the file.
+  alone: boolean;
 }
 
-// Keeps to one session through the lists that are read after `opened` was picked, while its
-// `since` changes. `elsewhere` is what the other source of sessions tells: the key ours has
-// there, and the sessions that are not ours.
-export function useFollowedSession<T extends SessionKey>(
-  opened: SessionKey,
-  list: T[] | undefined,
-  elsewhere: { own: SessionKey | null; others: SessionKey[] } = { own: null, others: [] },
-): Followed<T> {
-  const [followed, setFollowed] = useState<Followed<T>>({
-    list: undefined,
-    current: null,
-    last: null,
-    others: [],
-  });
-  if (!list || list === followed.list) return followed;
+const findExact = <T extends SessionKey>(list: T[], ...keys: (SessionKey | null)[]) => {
+  for (const key of keys) {
+    const exact = key && list.find((each) => isSameSession(each, key));
+    if (exact) return exact;
+  }
+  return null;
+};
 
-  const current = findSession(
-    list,
-    [followed.last ?? opened, ...(elsewhere.own ? [elsewhere.own] : [])],
-    [...followed.others, ...elsewhere.others],
-  );
-  const next = {
-    list,
-    current,
-    last: current ?? followed.last,
-    others: current ? list.filter((each) => !isSameSession(each, current)) : followed.others,
+function follow(
+  last: Followed,
+  sessions: IssueSession[],
+  talks: TalkSession[] | undefined,
+): Followed {
+  const onIssue = sessions.filter((each) => isAlike(each, last.session));
+  const inFile = (talks ?? []).filter((each) => isAlike(each, last.session));
+  // A file that lost the session may next have a new one in its place.
+  const alone =
+    last.alone &&
+    onIssue.length === 1 &&
+    (inFile.length === 1 || (inFile.length === 0 && !last.talk));
+
+  const hadEnded = last.state === 'ended';
+  const found = hadEnded
+    ? null
+    : (findExact(onIssue, last.session, last.talk) ?? (alone ? onIssue[0] : null));
+  const session = found ?? last.session;
+  // The issue can show later that the conversation taken for ours is of another session.
+  const talkOwner = last.talk && findExact(onIssue, last.talk);
+  const known = talkOwner && !isSameSession(talkOwner, session) ? null : last.talk;
+  const exact = findExact(inFile, session, known);
+  const read = exact ?? (alone ? (inFile[0] ?? null) : null);
+
+  let state: Followed['state'] = 'unsure';
+  if (found) state = 'open';
+  // What is left are the others it was seen among.
+  else if (hadEnded || onIssue.every((each) => findExact(last.seen, each))) state = 'ended';
+  return {
+    sessions,
+    talks,
+    session,
+    seen: found ? onIssue : last.seen,
+    state,
+    talk: read ?? known,
+    updating: read !== null,
+    alone:
+      alone || (found !== null && exact !== null && onIssue.length === 1 && inFile.length === 1),
   };
+}
+
+// Keeps to the session that was picked while its `since` changes, which happens with its state
+// and not in the issue and the file at once. Another `since` is taken for the same session only
+// while no other one of its kind and branch is known. An ended session stays ended.
+export function useFollowedSession(
+  opened: IssueSession,
+  sessions: IssueSession[],
+  talks: TalkSession[] | undefined,
+): Followed {
+  const [followed, setFollowed] = useState<Followed>(() => ({
+    sessions: undefined,
+    talks: undefined,
+    session: opened,
+    seen: [],
+    state: 'open',
+    talk: null,
+    updating: false,
+    alone: findExact(sessions, opened) !== null,
+  }));
+  if (sessions === followed.sessions && talks === followed.talks) return followed;
+  const next = follow(followed, sessions, talks);
   setFollowed(next);
   return next;
 }

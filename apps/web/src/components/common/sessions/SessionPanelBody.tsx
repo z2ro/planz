@@ -27,23 +27,24 @@ export default function SessionPanelBody({
   const t = useTranslations('issue.sessions.talk');
   const viewer = useSession().data?.user ?? null;
   const query = useSessionTalkQuery(issueId);
-  const onIssue = useFollowedSession(opened, sessions);
-  const inFile = useFollowedSession(opened, query.data?.sessions, {
-    own: onIssue.current,
-    others: sessions.filter((session) => session !== onIssue.current),
-  });
-
-  const session = onIssue.last ?? opened;
-  const ended = onIssue.current === null;
-  const stale = inFile.last !== null && (query.isError || inFile.current === null);
+  const { session, state, talk, updating } = useFollowedSession(
+    opened,
+    sessions,
+    query.data?.sessions,
+  );
+  const ended = state === 'ended';
+  const stale = state === 'unsure' || (talk !== null && (query.isError || !updating));
   const agent =
-    session.kind === 'main' && viewer && viewerCan(project, 'work_items', 'edit')
+    state === 'open' &&
+    session.kind === 'main' &&
+    viewer &&
+    viewerCan(project, 'work_items', 'edit')
       ? talkAgent(project.assignees, viewer.id)
       : null;
 
   // What stands in the place of the conversation while there is none.
   function nothingToShow() {
-    if (inFile.last) return t('empty');
+    if (talk) return t('empty');
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return query.isError && !missing ? t('loadFailed') : t('missing');
   }
@@ -51,8 +52,8 @@ export default function SessionPanelBody({
   return (
     <>
       <SessionPanelHeader session={session} ended={ended} />
-      {inFile.last && inFile.last.items.length > 0 ? (
-        <SessionTalkList items={inFile.last.items} />
+      {talk && talk.items.length > 0 ? (
+        <SessionTalkList items={talk.items} />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm text-muted-foreground">
           {query.isPending ? (

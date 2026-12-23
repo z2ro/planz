@@ -86,26 +86,8 @@ export function parseSessionTalk(text: string): SessionTalk | null {
   };
 }
 
-const alike = (a: SessionKey, b: SessionKey) => a.kind === b.kind && a.branch === b.branch;
-export const isSameSession = (a: SessionKey, b: SessionKey) => alike(a, b) && a.since === b.since;
-
-// The session in `list` that one of the `known` keys names. `since` changes with the state of a
-// session, and the issue and the file are not written at once: without an exact match it is the
-// only session of that kind and branch, `others` aside, which are known to be other sessions.
-export function findSession<T extends SessionKey>(
-  list: T[],
-  known: [SessionKey, ...SessionKey[]],
-  others: SessionKey[],
-): T | null {
-  for (const key of known) {
-    const exact = list.find((session) => isSameSession(session, key));
-    if (exact) return exact;
-  }
-  const left = list.filter(
-    (session) => alike(session, known[0]) && !others.some((other) => isSameSession(other, session)),
-  );
-  return left.length === 1 ? left[0] : null;
-}
+export const isAlike = (a: SessionKey, b: SessionKey) => a.kind === b.kind && a.branch === b.branch;
+export const isSameSession = (a: SessionKey, b: SessionKey) => isAlike(a, b) && a.since === b.since;
 
 // The agent a message to the main session mentions: the only one of the project that a mention
 // by this person starts. Null when there is none, or more than one.
