@@ -384,6 +384,8 @@ export const qk = {
   // The question an issue's agent asked the viewer. Outside the feed key: the text on screen
   // must not change while the viewer approves it.
   issueQuestion: (id: number) => ['issueQuestion', id] as const,
+  // The conversations of an issue's Claude Code sessions, read from the web server.
+  sessionTalk: (id: number) => ['sessionTalk', id] as const,
   // Initiatives: the lists of a project or a Home scope (params narrow, group and page them),
   // under one prefix that a change to an initiative is written through, one initiative, and one
   // initiative's activity feed.

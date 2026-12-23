@@ -1,15 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { useSession } from '@/lib/auth-client';
 import type { WorkItemsViewProps } from '@/utils/project';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
+import { issueSessions, type IssueSession } from '@/utils/issueSessions';
 import { projectOfIssue } from '@/utils/mergedProjects';
+import { runtimeEnv } from '@/utils/runtimeEnv';
 import { buildIssueMap } from '../../utils/issueMap';
 import type { MapAnswerRequest } from '../../utils/mapFlow';
 import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
 import MapAnswerDialog from './MapAnswerDialog';
 import MapCanvas from './MapCanvas';
 import MapToolbar from './MapToolbar';
+
+const SessionPanel = dynamic(() => import('@/components/common/sessions/SessionPanel'));
 
 export default function MapView({
   project,
@@ -26,6 +31,32 @@ export default function MapView({
   const answeredIssue = allIssues.find((issue) => issue.id === answering?.issueId);
   // Or the dialog reopens when the card returns.
   if (answering && !answeredIssue) setAnswering(null);
+
+  const [talk, setTalk] = useState<{ issue: BoardIssue; session: IssueSession } | null>(null);
+  const canOpenSession = !readOnly && runtimeEnv().sessionTalk === true;
+  const openSession = useCallback(
+    (issueId: number, session: IssueSession) => {
+      const issue = allIssues.find((each) => each.id === issueId);
+      if (issue) setTalk({ issue, session });
+    },
+    [allIssues],
+  );
+  const talkProject = talk && projectOfIssue(project, talk.issue.projectId);
+  // The issue as it is now: one that left the board has no session, and its panel stays.
+  const talkIssue = allIssues.find((issue) => issue.id === talk?.issue.id);
+  const talkSessions = useMemo(() => {
+    if (!talkIssue || !talkProject) return [];
+    const columnById = new Map(project.columns.map((column) => [column.id, column]));
+    return issueSessions(talkIssue, talkIssue.fieldValues, talkProject.customFields, columnById);
+  }, [project.columns, talkIssue, talkProject]);
+  // The issue opens on the same edge, under the panel.
+  const openIssue = useCallback(
+    (issueId: number) => {
+      setTalk(null);
+      onOpenIssue(issueId);
+    },
+    [onOpenIssue],
+  );
 
   const toggleClosed = useCallback((issueId: number) => {
     setExpandedFronts((current) => {
@@ -72,7 +103,8 @@ export default function MapView({
             map={map}
             onToggleClosed={toggleClosed}
             onAnswer={setAnswering}
-            onOpenIssue={onOpenIssue}
+            onOpenSession={canOpenSession ? openSession : undefined}
+            onOpenIssue={openIssue}
           />
         )}
       </div>
@@ -82,8 +114,17 @@ export default function MapView({
           assignees={projectOfIssue(project, answeredIssue.projectId).assignees}
           viewer={viewer}
           focusReply={answering.reply}
-          onOpenIssue={onOpenIssue}
+          onOpenIssue={openIssue}
           onClose={() => setAnswering(null)}
+        />
+      )}
+      {talk && talkProject?.project.id === talk.issue.projectId && (
+        <SessionPanel
+          project={talkProject}
+          issueId={talk.issue.id}
+          sessions={talkSessions}
+          opened={talk.session}
+          onClose={() => setTalk(null)}
         />
       )}
     </div>

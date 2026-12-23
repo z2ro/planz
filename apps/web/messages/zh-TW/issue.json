@@ -468,7 +468,30 @@
       "queued": "排隊中",
       "idle": "閒置"
     },
-    "opensInNewTab": "（在新標籤頁中開啟）"
+    "opensInNewTab": "（在新標籤頁中開啟）",
+    "talk": {
+      "openSite": "在 Claude 網站上開啟",
+      "conversation": "對話",
+      "from": {
+        "user": "使用者",
+        "agent": "代理"
+      },
+      "failed": "失敗",
+      "input": "輸入",
+      "output": "輸出",
+      "noOutput": "沒有輸出",
+      "cut": "這段文字有一部分已被截斷。",
+      "empty": "這個工作階段還沒有任何內容。",
+      "missing": "這個工作階段還沒有可顯示的對話。",
+      "loadFailed": "無法載入對話。幾秒後會再試一次。",
+      "ended": "這個工作階段已結束。",
+      "endedState": "已結束",
+      "stale": "對話目前沒有更新，你看到的內容可能已過時。",
+      "message": "傳送給工作階段的訊息",
+      "messagePlaceholder": "傳送給 {agent} 的訊息…",
+      "send": "傳送",
+      "sent": "已以留言形式傳送到卡片"
+    }
   },
   "documents": {
     "title": "文件",

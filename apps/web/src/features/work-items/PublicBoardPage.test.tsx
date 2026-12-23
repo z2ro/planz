@@ -86,6 +86,7 @@ let issueBundle: object;
 let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
+let asked: string[];
 let saved: Map<string, PropertyDescriptor | undefined>;
 
 beforeEach(async () => {
@@ -104,7 +105,13 @@ beforeEach(async () => {
   dom.window.matchMedia = () =>
     ({ matches: false, addEventListener() {}, removeEventListener() {} }) as never;
   dom.window.Element.prototype.scrollIntoView = () => {};
-  dom.window.__ITSAPLAN_ENV__ = { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' };
+  dom.window.__ITSAPLAN_ENV__ = {
+    apiUrl: 'https://api.test',
+    privacyUrl: '',
+    termsUrl: '',
+    sessionTalk: true,
+  };
+  asked = [];
   class Observer {
     observe() {}
     unobserve() {}
@@ -112,7 +119,8 @@ beforeEach(async () => {
   }
   const values: Record<string, unknown> = {
     fetch: async (input: RequestInfo | URL) => {
-      const { pathname } = new URL(String(input));
+      const { pathname } = new URL(String(input), dom.window.location.href);
+      asked.push(pathname);
       return Response.json(
         pathname === '/share/view/demo'
           ? viewBundle
@@ -237,6 +245,7 @@ function assertNoSession() {
   assert.ok(text().includes('Demo issue'));
   assert.equal(document.querySelector(`a[href="${LINK}"]`), null);
   assert.doesNotMatch(document.body.innerHTML, /demo-laptop|Main session/);
+  assert.ok(!asked.some((path) => path.includes('session-talk')));
 }
 
 // The issue page keeps the other fields and the other changes.

@@ -1,4 +1,5 @@
 import { MarkerType, type Edge, type Node } from '@xyflow/react';
+import type { IssueSession } from '@/utils/issueSessions';
 import {
   CARD_WIDTH,
   type MapEdge,
@@ -21,6 +22,8 @@ export interface MapAnswerRequest {
 interface MapNodeActions {
   onToggleClosed: (issueId: number) => void;
   onAnswer: (request: MapAnswerRequest) => void;
+  // Absent where a session opens as its link or its issue.
+  onOpenSession?: (issueId: number, session: IssueSession) => void;
 }
 
 type FlowNode<T> = Node<T & Record<string, unknown>>;
@@ -28,7 +31,7 @@ export type MapIssueFlowNode = FlowNode<
   (MapFrontNode | MapItemNode) & Pick<MapNodeActions, 'onToggleClosed'>
 >;
 export type MapProofFlowNode = FlowNode<MapProofNode>;
-export type MapSessionFlowNode = FlowNode<MapSessionNode>;
+export type MapSessionFlowNode = FlowNode<MapSessionNode & Pick<MapNodeActions, 'onOpenSession'>>;
 export type MapWaitingFlowNode = FlowNode<MapWaitingNode & Pick<MapNodeActions, 'onAnswer'>>;
 
 export const handleId = (type: 'source' | 'target', side: MapSide) => `${type}-${side}`;
