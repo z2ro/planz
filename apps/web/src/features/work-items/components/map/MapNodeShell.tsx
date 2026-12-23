@@ -25,6 +25,39 @@ export default function MapNodeShell({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  let body = (
+    <button type="button" className={BODY_CLASS}>
+      {children}
+    </button>
+  );
+  if (onOpen) {
+    body = (
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen();
+        }}
+        className={BODY_CLASS}
+      >
+        {children}
+      </button>
+    );
+  } else if (href) {
+    body = (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={BODY_CLASS}
+      >
+        {children}
+      </a>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -44,33 +77,7 @@ export default function MapNodeShell({
           />
         )),
       )}
-      {onOpen ? (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpen();
-          }}
-          className={BODY_CLASS}
-        >
-          {children}
-        </button>
-      ) : href ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className={BODY_CLASS}
-        >
-          {children}
-        </a>
-      ) : (
-        <button type="button" className={BODY_CLASS}>
-          {children}
-        </button>
-      )}
+      {body}
       {action}
     </div>
   );

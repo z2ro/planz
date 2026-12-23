@@ -35,12 +35,18 @@ export default function SessionPanelBody({
 
   const session = onIssue.last ?? opened;
   const ended = onIssue.current === null;
-  const missing = query.error instanceof ApiError && query.error.status === 404;
   const stale = inFile.last !== null && (query.isError || inFile.current === null);
   const agent =
     session.kind === 'main' && viewer && viewerCan(project, 'work_items', 'edit')
       ? talkAgent(project.assignees, viewer.id)
       : null;
+
+  // What stands in the place of the conversation while there is none.
+  function nothingToShow() {
+    if (inFile.last) return t('empty');
+    const missing = query.error instanceof ApiError && query.error.status === 404;
+    return query.isError && !missing ? t('loadFailed') : t('missing');
+  }
 
   return (
     <>
@@ -52,13 +58,7 @@ export default function SessionPanelBody({
           {query.isPending ? (
             <ListSkeleton rows={4} rowClassName="h-8" />
           ) : (
-            <p>
-              {inFile.last
-                ? t('empty')
-                : query.isError && !missing
-                  ? t('loadFailed')
-                  : t('missing')}
-            </p>
+            <p>{nothingToShow()}</p>
           )}
         </div>
       )}

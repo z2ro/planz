@@ -258,6 +258,8 @@ describe('the conversation', () => {
       panel.querySelector('script, img, style, iframe, video, audio, object, [src], [onerror]'),
       null,
     );
+    // The row of a bare link, which loads its preview and its image.
+    assert.equal(panel.querySelector('[data-link-row]'), null);
     assert.ok(![...panel.querySelectorAll('a')].some((a) => /script/i.test(a.href)));
     assert.equal(panel.querySelectorAll('.language-chart, [data-code-bar]').length, 4);
     assert.ok(panelText().includes(chart));

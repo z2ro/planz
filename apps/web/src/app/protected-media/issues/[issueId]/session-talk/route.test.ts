@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, truncate, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -181,19 +181,18 @@ describe('session talk route', () => {
       await save('DEMO-1.json', content);
       await assertRefused(await get(), 500);
     }
-    // A sparse file: valid at the start, and past the limit.
-    await save('DEMO-1.json', TALK);
-    await truncate(path.join(folder, 'DEMO-1.json'), 32 * 1024 * 1024 + 1);
-    await assertRefused(await get(), 500);
     await rm(path.join(folder, 'DEMO-1.json'));
     await mkdir(path.join(folder, 'DEMO-1.json'));
     await assertRefused(await get(), 500);
   });
 
-  it('reads a file at the limit', async () => {
+  it('reads a file up to 32 MB, and none that is larger', async () => {
     const text = JSON.stringify(TALK);
-    await save('DEMO-1.json', text + ' '.repeat(32 * 1024 * 1024 - text.length));
+    const padded = text + ' '.repeat(32 * 1024 * 1024 - text.length);
+    await save('DEMO-1.json', padded);
     assert.equal((await get()).status, 200);
+    await save('DEMO-1.json', `${padded} `);
+    await assertRefused(await get(), 500);
   });
 
   it('leaves out what has another format', async () => {

@@ -125,6 +125,8 @@ describe('markdownNodes of an untrusted text', () => {
     assert.equal(box.querySelector('img, [src]'), null);
     assert.ok(box.textContent?.includes(`see ${source}`));
     assert.ok(box.textContent?.includes('![ref]'));
+    const tagged = '![<b>a</b>](https://example.test/a.png)';
+    assert.equal(html(tagged).textContent?.trim(), tagged);
   });
 
   it('keeps the address of web and mail links only', () => {
