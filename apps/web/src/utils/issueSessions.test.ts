@@ -68,6 +68,12 @@ describe('issueSessions', () => {
     ['an unknown state', GOOD.replace('idle', 'paused')],
     ['no date', GOOD.replace('2026-01-01T09:00:00Z', '')],
     ['a date that does not exist', GOOD.replace('2026-01-01', '2026-13-01')],
+    ['a day that February does not have', GOOD.replace('2026-01-01', '2026-02-30')],
+    ['29 February of a common year', GOOD.replace('2026-01-01', '2026-02-29')],
+    [
+      'a day that April does not have, with a fraction',
+      GOOD.replace('2026-01-01T09:00:00', '2026-04-31T09:00:00.5'),
+    ],
     ['a date that is not a UTC ISO time', GOOD.replace('2026-01-01T09:00:00Z', '1')],
     ['no machine', GOOD.replace('demo-laptop', '')],
     ['nothing in it', ''],
@@ -76,6 +82,17 @@ describe('issueSessions', () => {
       assert.equal(read(`${line}\n${GOOD}\n${line}`).length, 1);
     });
   }
+
+  it('reads a real date, with and without seconds and fractions', () => {
+    for (const since of [
+      '2028-02-29T09:00Z',
+      '2028-02-29T09:00:00Z',
+      '2028-02-29T23:59:59.999+00:00',
+      '2026-12-31T23:59Z',
+      '2026-04-30T00:00:00.5Z',
+    ])
+      assert.equal(read(GOOD.replace('2026-01-01T09:00:00Z', since))[0]?.since, since);
+  });
 
   it('keeps a session without its link when the link is to another address', () => {
     for (const link of [

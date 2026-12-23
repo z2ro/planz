@@ -1,5 +1,5 @@
 import type { SharedIssueBundle } from '@/lib/api/endpoints/share';
-import { toPublicProjectDetail } from '@/utils/publicProject';
+import { toPublicFeed, toPublicProjectDetail } from '@/utils/publicProject';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { fieldDefsForType } from '@/utils/fieldDefs';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
@@ -8,15 +8,14 @@ import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBod
 import IssueProperties from './IssueProperties';
 import IssueSubtasksPanel from './IssueSubtasksPanel';
 import IssueLinksPanel from './IssueLinksPanel';
-import IssueSessionsPanel from './IssueSessionsPanel';
 import ReadOnlyActivityFeed from './ReadOnlyActivityFeed';
 import { useTranslations } from 'next-intl';
 
 const noop = () => {};
 
 // The full read-only body of a shared issue: title, description, markdown custom
-// fields, the Properties grid, the subtask hierarchy, the relations, the sessions and
-// the activity feed. Reuses the authenticated detail components in read-only mode (no
+// fields, the Properties grid, the subtask hierarchy, the relations and the
+// activity feed. Reuses the authenticated detail components in read-only mode (no
 // editing, no composer, no actions), fed from a self-contained public bundle. Used
 // by the shared-issue page and by a card opened from a shared board.
 export default function ReadOnlyIssueDetail({
@@ -40,7 +39,7 @@ export default function ReadOnlyIssueDetail({
   const project = toPublicProjectDetail(scaffold);
   const imageByUserId = new Map(scaffold.assignees.map((a) => [a.userId, a.image]));
 
-  const fieldDefs = fieldDefsForType(scaffold.customFields, issue.typeId);
+  const fieldDefs = fieldDefsForType(project.customFields, issue.typeId);
 
   const renderProperties = (className?: string) => (
     <IssueProperties
@@ -102,9 +101,10 @@ export default function ReadOnlyIssueDetail({
           <IssueSubtasksPanel project={project} issue={issue} readOnly onOpenIssue={onOpenIssue} />
         )}
         <IssueLinksPanel project={project} issue={issue} readOnly onOpenIssue={onOpenIssue} />
-        <IssueSessionsPanel project={project} issue={issue} />
 
-        {extended && <ReadOnlyActivityFeed feed={feed} imageByUserId={imageByUserId} />}
+        {extended && (
+          <ReadOnlyActivityFeed feed={toPublicFeed(scaffold, feed)} imageByUserId={imageByUserId} />
+        )}
       </div>
 
       <aside className="hidden w-[340px] shrink-0 md:block">

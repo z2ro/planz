@@ -61,6 +61,7 @@ export default function MapView({
           closedFronts={map.closedFronts}
           showClosedFronts={showClosedFronts}
           onToggleClosedFronts={() => setShowClosedFronts((shown) => !shown)}
+          readOnly={readOnly}
         />
       )}
       <div className="min-h-0 flex-1">

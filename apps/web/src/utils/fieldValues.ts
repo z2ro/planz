@@ -25,6 +25,15 @@ export function fieldSaveKey(fieldId: number, current: IssueFieldValue | undefin
   return `${fieldId}-${JSON.stringify(current ?? null)}`;
 }
 
+// Whether a field has one of the given names, which are in lower case, and one of the types.
+export function isNamedField(
+  field: Pick<CustomField, 'name' | 'fieldType'>,
+  names: string[],
+  types: CustomFieldType[],
+): boolean {
+  return types.includes(field.fieldType) && names.includes(field.name.trim().toLowerCase());
+}
+
 // The first text an issue holds in a field of one of the given names, which are in lower case.
 export function namedFieldText(
   values: IssueFieldValueEntry[],
@@ -33,8 +42,7 @@ export function namedFieldText(
   types: CustomFieldType[],
 ): string | null {
   for (const field of fields) {
-    if (!types.includes(field.fieldType)) continue;
-    if (!names.includes(field.name.trim().toLowerCase())) continue;
+    if (!isNamedField(field, names, types)) continue;
     const entry = values.find((value) => value.fieldId === field.id);
     const text =
       field.fieldType === 'select'

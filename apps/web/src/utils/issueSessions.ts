@@ -1,7 +1,7 @@
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueFieldValueEntry } from '@/lib/api/endpoints/issues';
-import { namedFieldText } from '@/utils/fieldValues';
+import { isNamedField, namedFieldText } from '@/utils/fieldValues';
 import { openSubtasks } from '@/utils/subtasks';
 
 const SESSION_FIELDS = ['sessions', 'sessões'];
@@ -23,6 +23,19 @@ export interface IssueSession {
   link: string | null;
 }
 
+// The field whose lines are the sessions. An open issue shows them in a panel in its place, and
+// a public page leaves them out.
+export function isSessionField(field: Pick<CustomField, 'name' | 'fieldType'>): boolean {
+  return isNamedField(field, SESSION_FIELDS, ['text']);
+}
+
+// Date.parse takes 30 February as a day of March.
+function isUtcTime(text: string): boolean {
+  if (!UTC_TIME.test(text) || Number.isNaN(Date.parse(text))) return false;
+  const day = text.slice(0, 10);
+  return new Date(day).toISOString().startsWith(day);
+}
+
 function parseLine(line: string): IssueSession | null {
   const cells = line.split('|').map((cell) => cell.trim());
   if (cells.length !== CELLS) return null;
@@ -30,7 +43,7 @@ function parseLine(line: string): IssueSession | null {
   const kind = KINDS.find((each) => each === kindCell);
   const state = STATES.find((each) => each === stateCell);
   if (!kind || !state || !machine) return null;
-  if (!UTC_TIME.test(since) || Number.isNaN(Date.parse(since))) return null;
+  if (!isUtcTime(since)) return null;
   return {
     kind,
     state,
