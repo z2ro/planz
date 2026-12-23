@@ -54,6 +54,12 @@ export default function MapAnswerDialog({
       scope={issue.identifier}
       title={issue.title}
       wide
+      className="outline-none"
+      // The first control is Open issue: Enter right after opening would leave the map.
+      onOpenAutoFocus={(e) => {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).focus();
+      }}
       onClose={() => {
         if (!sending.current) onClose();
       }}

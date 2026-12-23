@@ -68,7 +68,7 @@ const comment = (id: number, body: string, patch: Partial<FeedItem> = {}) =>
     repositoryComment: null,
     ...patch,
   }) as FeedItem;
-const QUESTION = comment(10, 'Deploy the **demo** build, @zero?\n\nApproved = deploy to staging');
+const QUESTION = comment(10, 'Deploy the **demo** build, @ada?\n\nApproved = deploy to staging');
 
 let dom: JSDOM;
 let root: Root;
@@ -137,7 +137,7 @@ beforeEach(async () => {
   });
   const auth = await import('@/lib/auth-client');
   const session = {
-    data: { user: { id: 'u-zero', name: 'Zero Example', username: 'zero' } },
+    data: { user: { id: 'u-ada', name: 'Ada Example', username: 'ada' } },
   } as unknown as ReturnType<typeof auth.useSession>;
   const sessionSpy = spyOn(auth, 'useSession').mockImplementation(() => session);
   const toastSpy = spyOn(toast, 'success').mockImplementation(((message: string) =>
@@ -171,7 +171,7 @@ async function show({ readOnly = false, canEdit = true, messages = workItems } =
       parentId: null,
       links: [],
       checklists: [],
-      fieldValues: [{ fieldId: 5, value: 'zero', valueEnd: null, optionIds: [] }],
+      fieldValues: [{ fieldId: 5, value: 'ada', valueEnd: null, optionIds: [] }],
     },
   ] as unknown as BoardIssue[];
   const project = {
@@ -179,7 +179,7 @@ async function show({ readOnly = false, canEdit = true, messages = workItems } =
     columns: [{ id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' }],
     customFields: [{ id: 5, name: 'Waiting on', fieldType: 'text', options: [] }],
     assignees: [
-      { userId: 'u-zero', name: 'Zero Example', kind: 'member', image: null },
+      { userId: 'u-ada', name: 'Ada Example', kind: 'member', image: null },
       { userId: 'a-build', name: 'Build agent', kind: 'agent', image: null },
     ],
     viewer: { role: 'member' },
@@ -274,6 +274,12 @@ describe('answering from the map', () => {
     assert.deepEqual(opened, [1]);
   });
 
+  it('keeps the focus on the dialog itself for Approve', async () => {
+    await open(text.approve);
+    assert.ok(findButton(dialog(), text.approve));
+    assert.equal(document.activeElement, dialog());
+  });
+
   it('puts the caret in the box for Reply', async () => {
     await open(text.reply);
     assert.equal(document.activeElement, box());
@@ -296,7 +302,7 @@ describe('answering from the map', () => {
       ['Approved', germanWorkItems, german],
       ['Aprovado', germanWorkItems, german],
     ] as const) {
-      pages = [[comment(10, `Deploy, @zero?\n**${word.toLowerCase()} = deploy to staging**`)]];
+      pages = [[comment(10, `Deploy, @ada?\n**${word.toLowerCase()} = deploy to staging**`)]];
       await open(labels.approve, messages);
       assert.ok(shows(`${labels.approvingMeans} deploy to staging`));
       await click(button(labels.approve));
@@ -305,7 +311,7 @@ describe('answering from the map', () => {
   });
 
   it('takes only a reply when no comment has a known ending', async () => {
-    pages = [[comment(10, 'Done, @zero')]];
+    pages = [[comment(10, 'Done, @ada')]];
     await open(text.approve);
     assert.equal(findButton(dialog(), text.approve), undefined);
     assert.ok(!shows(text.approvingMeans));
@@ -315,7 +321,7 @@ describe('answering from the map', () => {
   });
 
   it('sends the viewer to the conversation for a question that asks for it', async () => {
-    pages = [[comment(10, 'Which plan, @zero?\n`Answer in the conversation`')]];
+    pages = [[comment(10, 'Which plan, @ada?\n`Answer in the conversation`')]];
     await open(text.reply);
     assert.ok(shows('Which plan') && shows(text.inConversation));
     assert.equal(findButton(dialog(), text.approve), undefined);
@@ -328,8 +334,8 @@ describe('answering from the map', () => {
   it('shows the answer to a question for the conversation without offering another', async () => {
     pages = [
       [
-        comment(10, 'Which plan, @zero?\nAnswer in the conversation'),
-        comment(12, 'The small one', { actorUserId: 'u-zero', replyToId: 10 }),
+        comment(10, 'Which plan, @ada?\nAnswer in the conversation'),
+        comment(12, 'The small one', { actorUserId: 'u-ada', replyToId: 10 }),
       ],
     ];
     await open(text.reply);
@@ -352,14 +358,14 @@ describe('answering from the map', () => {
   });
 
   it('reads every page for the question, and for a newer mention among the replies', async () => {
-    pages = [[comment(30, 'Done, @zero')], [comment(5, '@zero older?\nApproved = go')]];
+    pages = [[comment(30, 'Done, @ada')], [comment(5, '@ada older?\nApproved = go')]];
     await open(text.approve);
     assert.ok(shows('older?') && !shows('Done'));
     await click(button(text.approve));
     assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 5 });
     pages = [
-      [comment(20, '@zero first')],
-      [comment(1, 'Started'), comment(31, '@zero newest', { replyToId: 1 })],
+      [comment(20, '@ada first')],
+      [comment(1, 'Started'), comment(31, '@ada newest', { replyToId: 1 })],
     ];
     await open(text.reply);
     assert.ok(shows('newest') && !shows('first'));
@@ -376,7 +382,7 @@ describe('answering from the map', () => {
 
   it('sends nothing when a newer question arrived, and shows it', async () => {
     await open(text.approve);
-    pages = [[comment(11, 'Delete the demo, @zero?\nApproved = delete it'), QUESTION]];
+    pages = [[comment(11, 'Delete the demo, @ada?\nApproved = delete it'), QUESTION]];
     await click(button(text.approve));
     assert.equal(posted.length, 0);
     assert.ok(shows(text.changed) && shows('Delete the demo') && !shows('Deploy the'));
@@ -392,7 +398,7 @@ describe('answering from the map', () => {
       [
         {
           ...QUESTION,
-          body: 'Drop it, @zero?\nApproved = drop',
+          body: 'Drop it, @ada?\nApproved = drop',
           editedAt: '2026-01-02T00:00:00.000Z',
         },
       ],
@@ -408,7 +414,7 @@ describe('answering from the map', () => {
   });
 
   it('says there is no question and offers the issue', async () => {
-    pages = [[comment(1, '@zero look', { actorUserId: 'u-bob' })]];
+    pages = [[comment(1, '@ada look', { actorUserId: 'u-bob' })]];
     await open(text.approve);
     assert.ok(shows(text.noQuestion));
     assert.equal(findButton(dialog(), text.approve), undefined);
@@ -419,7 +425,7 @@ describe('answering from the map', () => {
   });
 
   it('shows the answer already given and takes another', async () => {
-    pages = [[QUESTION, comment(12, 'Go ahead', { actorUserId: 'u-zero', replyToId: 10 })]];
+    pages = [[QUESTION, comment(12, 'Go ahead', { actorUserId: 'u-ada', replyToId: 10 })]];
     await open(text.approve);
     assert.ok(shows(text.answered) && shows('Go ahead'));
     await click(button(text.approve));
