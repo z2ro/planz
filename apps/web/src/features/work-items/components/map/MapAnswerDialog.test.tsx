@@ -69,6 +69,18 @@ const comment = (id: number, body: string, patch: Partial<FeedItem> = {}) =>
     ...patch,
   }) as FeedItem;
 const QUESTION = comment(10, 'Deploy the **demo** build, @ada?\n\nApproved = deploy to staging');
+const CARD = {
+  id: 1,
+  projectId: 1,
+  identifier: 'DEMO-1',
+  title: 'Release the demo',
+  columnId: 1,
+  parentId: null,
+  links: [],
+  checklists: [],
+  fieldValues: [{ fieldId: 5, value: 'ada', valueEnd: null, optionIds: [] }],
+} as unknown as BoardIssue;
+const OTHER_CARD = { ...CARD, id: 2, identifier: 'DEMO-2', fieldValues: [] };
 
 let dom: JSDOM;
 let root: Root;
@@ -159,21 +171,13 @@ afterEach(async () => {
   }
 });
 
-async function show({ readOnly = false, canEdit = true, messages = workItems } = {}) {
+async function show({
+  readOnly = false,
+  canEdit = true,
+  messages = workItems,
+  issues = [CARD],
+} = {}) {
   const { default: MapView } = await import('./MapView');
-  const issues = [
-    {
-      id: 1,
-      projectId: 1,
-      identifier: 'DEMO-1',
-      title: 'Release the demo',
-      columnId: 1,
-      parentId: null,
-      links: [],
-      checklists: [],
-      fieldValues: [{ fieldId: 5, value: 'ada', valueEnd: null, optionIds: [] }],
-    },
-  ] as unknown as BoardIssue[];
   const project = {
     project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
     columns: [{ id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' }],
@@ -272,6 +276,30 @@ describe('answering from the map', () => {
     assert.equal(dialog()!.querySelector('strong')?.textContent, 'demo');
     await act(async () => findButton(document, workItems.map.kinds.waitingOnYou)!.click());
     assert.deepEqual(opened, [1]);
+  });
+
+  for (const [board, others] of [
+    ['keeps other cards', [OTHER_CARD]],
+    ['is left empty', []],
+  ] as const)
+    it(`stays closed when the card leaves and comes back, on a board that ${board}`, async () => {
+      await open(text.reply);
+      await show({ issues: [...others] });
+      await wait();
+      assert.ok(!dialog(), 'the dialog outlived its card');
+      await show({ issues: [CARD, ...others] });
+      await wait();
+      assert.ok(!dialog(), 'the dialog opened by itself');
+      await click(findButton(document.getElementById('root'), text.reply)!);
+      assert.ok(dialog());
+    });
+
+  it('keeps the dialog and the typed text when a refresh keeps the card', async () => {
+    await open(text.reply);
+    await type('Wait for Monday');
+    await show({ issues: [{ ...CARD }, OTHER_CARD] });
+    await wait();
+    assert.equal(box()?.value, 'Wait for Monday');
   });
 
   it('keeps the focus on the dialog itself for Approve', async () => {

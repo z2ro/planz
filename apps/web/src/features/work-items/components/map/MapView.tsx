@@ -24,6 +24,8 @@ export default function MapView({
   const [showClosedFronts, setShowClosedFronts] = useState(false);
   const [answering, setAnswering] = useState<MapAnswerRequest | null>(null);
   const answeredIssue = allIssues.find((issue) => issue.id === answering?.issueId);
+  // Or the dialog reopens when the card returns.
+  if (answering && !answeredIssue) setAnswering(null);
 
   const toggleClosed = useCallback((issueId: number) => {
     setExpandedFronts((current) => {
