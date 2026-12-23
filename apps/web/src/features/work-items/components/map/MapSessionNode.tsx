@@ -5,7 +5,8 @@ import type { MapSessionFlowNode } from '../../utils/mapFlow';
 import MapNodeShell from './MapNodeShell';
 
 export default function MapSessionNode({ data }: NodeProps<MapSessionFlowNode>) {
-  const { session, issueId, onOpenSession } = data;
+  const { session, issueId } = data;
+  const onOpenSession = session.key ? data.onOpenSession : undefined;
   const place = [session.repository, session.branch].filter(Boolean).join(' · ');
   return (
     <MapNodeShell

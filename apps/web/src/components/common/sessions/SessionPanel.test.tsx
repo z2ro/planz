@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueSession } from '@/utils/issueSessions';
-import type { TalkMessage } from '@/utils/sessionTalk';
+import type { TalkMessage, TalkSession } from '@/utils/sessionTalk';
 import {
   agent,
   command,
@@ -11,9 +11,11 @@ import {
   demoProject,
   dialog,
   escape,
+  KEY,
   LINK,
   message,
   openBrowser,
+  OTHER_KEY,
   panelText,
   press,
   serve,
@@ -25,7 +27,6 @@ import {
 } from '../../../../test/sessionTalk';
 
 const LATER = '2026-01-01T11:00:00Z';
-const OTHER = '2026-01-01T07:00:00Z';
 
 const session = (patch: Partial<IssueSession> = {}): IssueSession => ({
   kind: 'main',
@@ -35,6 +36,7 @@ const session = (patch: Partial<IssueSession> = {}): IssueSession => ({
   repository: '',
   branch: '',
   link: null,
+  key: KEY,
   ...patch,
 });
 
@@ -116,7 +118,7 @@ describe('the states', () => {
     browser.route = down;
     await reload();
     assert.ok(panelText().includes(text.loadFailed));
-    browser.route = serve(talk([message('a', 'other')], { kind: 'review' }));
+    browser.route = serve(talk([message('a', 'other')], { key: OTHER_KEY }));
     await reload();
     assert.ok(panelText().includes(text.missing));
     browser.route = serve(talk([]));
@@ -380,218 +382,85 @@ describe('the update', () => {
 });
 
 describe('the session it follows', () => {
-  const NEWER = '2026-01-01T12:00:00Z';
-  const mine = (since = SINCE, words = 'my words') => talk([message('a', words)], { since });
-  const theirs = (since = OTHER, patch = {}) =>
-    talk([message('b', 'other words')], { since, ...patch });
-  const A = session();
-  const B = session({ since: OTHER });
+  const A = session({ link: LINK });
+  // As the other place has it: only the key is the same.
+  const elsewhere = { kind: 'review', branch: 'feat/demo', since: LATER } as const;
+  const mine = (words = 'my words', patch = {}) => talk([message('a', words)], patch);
+  // Alike in all but the key.
+  const B = session({ key: OTHER_KEY });
+  const theirs = talk([message('b', 'other words')], { key: OTHER_KEY });
 
-  // The next state of the issue, of the file, or of both between two reads.
   const issueHas = (...sessions: IssueSession[]) => show({ opened: A, sessions });
-  const fileHas = async (...sessions: ReturnType<typeof talk>[]) => {
+  const fileHas = async (...sessions: TalkSession[]) => {
     browser.route = serve(...sessions);
     await reload();
   };
-  const openBoth = async () => {
-    browser.route = serve(theirs(), mine());
-    await issueHas(B, A);
-    assert.ok(panelText().includes('my words'));
-    assert.ok(box());
-  };
-  // Never the other conversation, and one that is not updating says so.
-  function assertKept(notice: string, words = 'my words') {
-    assert.ok(panelText().includes(words));
-    assert.ok(!panelText().includes('other words'));
-    assert.ok(panelText().includes(notice));
-    assert.equal(box(), null);
-  }
-  function assertFollowed(words: string) {
-    assert.ok(panelText().includes(words));
-    assert.ok(!panelText().includes(text.stale));
-    assert.ok(!panelText().includes(text.ended));
-    assert.ok(box());
+  function assertPanel(shown: string[], hasBox: boolean) {
+    const known = ['my words', 'later words', 'other words', text.missing, text.stale, text.ended];
+    assert.deepEqual(
+      known.filter((each) => panelText().includes(each)),
+      shown,
+    );
+    assert.equal(box() !== null, hasBox);
   }
 
-  it('stays ended when the other one changes in the file first', async () => {
-    await openBoth();
-    await issueHas(B);
-    assertKept(text.ended);
-    await fileHas(theirs(LATER));
-    assertKept(text.ended);
-    await issueHas(session({ since: LATER }));
-    assertKept(text.ended);
-  });
-
-  it('stays ended when the other one changes in the issue first', async () => {
-    await openBoth();
-    await issueHas(B);
-    await fileHas(theirs());
-    assertKept(text.ended);
-    await issueHas(session({ since: LATER }));
-    assertKept(text.ended);
-    await fileHas(theirs(LATER));
-    assertKept(text.ended);
-  });
-
-  it('shows nothing of a file older than the issue that has only the other one', async () => {
-    browser.route = serve(theirs('2026-01-01T06:00:00Z'));
+  it('is found by its key when kind, branch and time differ in the file', async () => {
+    browser.route = serve(theirs, mine('my words', elsewhere));
     await issueHas(B, A);
-    assert.ok(panelText().includes(text.missing));
-    assert.ok(!panelText().includes('other words'));
-    // The other one ends, and the file is still the old one.
-    await issueHas(A);
-    await reload();
-    assert.ok(panelText().includes(text.missing));
-    await fileHas(mine());
-    assertFollowed('my words');
+    assertPanel(['my words'], true);
   });
 
-  it('is not sure when it ends and the other one changes between two reads', async () => {
-    await openBoth();
-    browser.route = serve(theirs(LATER));
-    await issueHas(session({ since: LATER }));
-    await reload();
-    assertKept(text.stale);
-    await fileHas(theirs(NEWER));
-    await issueHas(session({ since: NEWER }));
-    assertKept(text.stale);
-    await issueHas();
-    assertKept(text.ended);
-  });
-
-  it('is not sure which of two it is when one changes', async () => {
-    await openBoth();
-    await issueHas(B, session({ since: LATER, state: 'idle' }));
-    await fileHas(theirs(), mine(LATER, 'later words'));
-    assertKept(text.stale);
-    assert.ok(!panelText().includes('later words'));
-  });
-
-  it('stays ended when it was the only one and a new one starts', async () => {
-    browser.route = serve(mine());
-    await issueHas(A);
-    await issueHas();
-    assertKept(text.ended);
-    // Its last words can reach the file after its end.
-    await fileHas(mine(SINCE, 'last words'));
-    assertKept(text.ended, 'last words');
-    await issueHas(session({ since: LATER }));
-    await fileHas(theirs(LATER));
-    assertKept(text.ended, 'last words');
-    await issueHas(A);
-    assertKept(text.ended, 'last words');
-  });
-
-  it('follows the only one when its time changes in the issue first', async () => {
-    browser.route = serve(mine());
-    await issueHas(A);
-    await issueHas(session({ since: LATER, state: 'idle' }));
-    assert.match(panelText(), /Idle/);
-    assertFollowed('my words');
-    await fileHas(mine(LATER, 'later words'));
-    assertFollowed('later words');
-    await issueHas(session({ since: NEWER }));
-    await fileHas(mine(NEWER, 'newer words'));
-    assertFollowed('newer words');
-  });
-
-  it('follows the only one when its time changes in the file first', async () => {
-    browser.route = serve(mine());
-    await issueHas(A);
-    await fileHas(mine(LATER, 'later words'));
-    assertFollowed('later words');
-    await issueHas(session({ since: LATER, state: 'idle' }));
-    assert.match(panelText(), /Idle/);
-    assertFollowed('later words');
-  });
-
-  it('stays on it when a new one starts after its time changed in the file', async () => {
-    browser.route = serve(mine());
-    await issueHas(A);
-    await fileHas(mine(LATER, 'later words'));
-    await fileHas(mine(LATER, 'more words'), theirs(NEWER));
-    assertFollowed('more words');
-    await issueHas(session({ since: NEWER }), session({ since: LATER }));
-    assertFollowed('more words');
-  });
-
-  it('takes the only one of its kind and branch when the times differ, and none of two', async () => {
-    browser.route = serve(mine(LATER), talk([message('c', 'review words')], { kind: 'review' }));
-    await issueHas(A);
-    assertFollowed('my words');
-    await browser.show(<p>closed</p>);
-    browser.route = serve(mine(LATER), theirs());
-    await issueHas(A);
-    assert.ok(panelText().includes(text.missing));
-  });
-
-  it('follows it again once the other one is gone from the issue and the file', async () => {
-    await openBoth();
-    await issueHas(A);
-    await fileHas(mine());
-    await issueHas(session({ since: LATER }));
-    await fileHas(mine(LATER, 'later words'));
-    assertFollowed('later words');
-  });
-
-  it('takes no new one after the file showed two, or none', async () => {
-    for (const between of [[mine(), theirs(LATER)], [mine(NEWER), theirs(LATER)], []]) {
-      browser.route = serve(mine());
-      await issueHas(A);
-      await fileHas(...between);
-      await fileHas(theirs(LATER));
-      assert.ok(panelText().includes('my words'));
-      assert.ok(!panelText().includes('other words'));
-      assert.ok(panelText().includes(text.stale));
-      await issueHas(session({ since: LATER }));
-      assertKept(text.stale);
-      await browser.show(<p>closed</p>);
-    }
-  });
-
-  it('drops a conversation the issue shows to be of another one', async () => {
-    browser.route = serve(mine());
-    await issueHas(A);
-    await fileHas(theirs(LATER));
-    await issueHas(A, session({ since: LATER }));
-    assert.ok(!panelText().includes('other words'));
-    assert.ok(panelText().includes(text.missing));
-    await browser.show(<p>closed</p>);
-
-    browser.route = serve(theirs(LATER));
-    await issueHas(A);
-    await issueHas();
-    await issueHas(session({ since: LATER }));
-    assert.ok(!panelText().includes('other words'));
-    assert.ok(panelText().includes(text.ended));
-  });
-
-  it('is not sure when it left the issue before the panel was there', async () => {
-    browser.route = serve(theirs());
+  it('is never another one of the same kind, branch and time', async () => {
+    browser.route = serve(theirs);
+    await issueHas(B, A);
+    assertPanel([text.missing], true);
+    await fileHas(theirs, mine());
+    assertPanel(['my words'], true);
+    await fileHas(theirs);
+    assertPanel(['my words', text.stale], true);
     await issueHas(B);
-    assert.ok(!panelText().includes('other words'));
-    assert.ok(panelText().includes(text.stale));
-    assert.equal(box(), null);
+    assertPanel(['my words', text.ended], false);
   });
 
-  it('tells sessions of one kind apart by their branch', async () => {
-    const opened = session({ kind: 'implement', branch: 'feat/demo-a' });
-    const other = session({ kind: 'implement', branch: 'feat/demo-b', since: OTHER });
-    const own = { kind: 'implement', branch: 'feat/demo-a' } as const;
-    const others = theirs(OTHER, { kind: 'implement', branch: 'feat/demo-b' });
-    browser.route = serve(others);
-    await show({ opened, sessions: [other, opened] });
-    assert.ok(panelText().includes(text.missing));
-    await fileHas(others, talk([message('a', 'my words')], own));
-    assert.ok(panelText().includes('my words'));
-    // The only one of its branch, so its time may change.
-    await show({ opened, sessions: [other, { ...opened, since: LATER }] });
-    await fileHas(others, talk([message('a', 'later words')], { ...own, since: LATER }));
-    assert.ok(panelText().includes('later words'));
-    assert.ok(!panelText().includes(text.stale));
-    await show({ opened, sessions: [other] });
-    assert.ok(panelText().includes(text.ended));
+  it('shows no conversation for a key that two have, in the issue or in the file', async () => {
+    browser.route = serve(mine());
+    await issueHas(A, { ...B, key: KEY });
+    assertPanel([text.missing], true);
+    await issueHas(A);
+    assertPanel(['my words'], true);
+    await fileHas(mine(), mine('other words', elsewhere));
+    assertPanel([text.missing], true);
+    // What was read of either is not kept.
+    await fileHas();
+    assertPanel([text.missing], true);
+  });
+
+  it('keeps nothing of the one that was picked before', async () => {
+    browser.route = serve(mine());
+    await issueHas(A, B);
+    assertPanel(['my words'], true);
+    await show({ opened: B, sessions: [A, B] });
+    assertPanel([text.missing], true);
+  });
+
+  it('ends and comes back with its key, and shows its newest line', async () => {
+    browser.route = serve(mine());
+    await issueHas(A);
+    await issueHas({ ...A, ...elsewhere, state: 'idle', machine: 'demo-desktop' });
+    assert.match(panelText(), /^Review session.*Idle.*demo-desktop/);
+    assertPanel(['my words'], false);
+    await issueHas();
+    assert.match(panelText(), /^Review session.*Ended.*demo-desktop/);
+    assertPanel(['my words', text.ended], false);
+    // A new one of the same kind and branch is not followed.
+    await issueHas(B);
+    await fileHas(theirs);
+    assertPanel(['my words', text.ended], false);
+    await issueHas(B, session({ since: LATER }));
+    assert.match(panelText(), /^Main session.*Running.*demo-laptop/);
+    assertPanel(['my words', text.stale], true);
+    await fileHas(theirs, mine('later words'));
+    assertPanel(['later words'], true);
   });
 });
 

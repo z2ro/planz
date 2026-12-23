@@ -8,9 +8,11 @@ import {
   demoProject,
   dialog,
   escape,
+  KEY,
   LINK,
   message,
   openBrowser,
+  OTHER_KEY,
   panelText,
   press,
   serve,
@@ -22,9 +24,8 @@ import {
   type Browser,
 } from '../../../../../test/sessionTalk';
 
-const line = (cells: string, link = '') => `${cells.replace('SINCE', SINCE)} | ${link}`;
-const MAIN = line('main | running | SINCE | demo-laptop | | ', LINK);
-const REVIEW = line('review | idle | SINCE | demo-desktop | demo-shop | feat/demo');
+const MAIN = `main | running | ${SINCE} | demo-laptop | | | ${LINK} | ${KEY}`;
+const REVIEW = `review | idle | ${SINCE} | demo-desktop | demo-shop | feat/demo | | ${OTHER_KEY}`;
 
 let browser: Browser;
 let openedIssues: number[];
@@ -48,7 +49,7 @@ async function start(options?: { sessionTalk?: boolean }) {
   browser = await openBrowser(options);
   browser.route = serve(
     talk([message('a', 'main words')]),
-    talk([message('b', 'review words')], { kind: 'review', branch: 'feat/demo' }),
+    talk([message('b', 'review words')], { key: OTHER_KEY }),
   );
   openedIssues = [];
 }
@@ -125,21 +126,27 @@ describe('a session on the map', () => {
     }
   });
 
-  it('opens as before without the feature, and on a read-only map', async () => {
-    for (const { sessionTalk, readOnly } of [
-      { sessionTalk: false, readOnly: false },
-      { sessionTalk: true, readOnly: true },
+  it('opens as before without a key, without the feature, and on a read-only map', async () => {
+    const keyed = [MAIN, REVIEW];
+    const keyless = [MAIN.replace(KEY, 'not a key'), REVIEW.replace(OTHER_KEY, '')];
+    for (const { sessionTalk, readOnly, lines } of [
+      { sessionTalk: true, readOnly: false, lines: keyless },
+      { sessionTalk: true, readOnly: true, lines: keyed },
+      { sessionTalk: false, readOnly: false, lines: keyed },
     ]) {
       await start({ sessionTalk });
-      await show([issueWith(`${MAIN}\n${REVIEW}`)], { readOnly });
+      await show([issueWith(lines.join('\n'))], { readOnly });
       const link = document.querySelector<HTMLAnchorElement>(`a[href="${LINK}"]`);
       assert.equal(link?.target, '_blank');
       assert.match(link.textContent ?? '', /\(opens in a new tab\)/);
+      assert.equal(document.querySelector('[aria-haspopup="dialog"]'), null);
+      await press(link);
+      assert.deepEqual(openedIssues, []);
       await press(control('Review session'));
       assert.deepEqual(openedIssues, [1]);
       assert.equal(dialog(), null);
       assert.ok(!browser.asked.includes(TALK_PATH));
-      if (!sessionTalk) await browser.close();
+      if (sessionTalk) await browser.close();
     }
   });
 });

@@ -9,7 +9,7 @@ import SessionPanelBody from './SessionPanelBody';
 
 // The conversation of one session, at the end edge over the page, which stays in use beside it.
 // It is a dialog, so Escape closes it before what is behind it. `sessions` are the ones the issue
-// has now; `opened` is the one that was picked.
+// has now; `opened` is the one that was picked, which has a key.
 export default function SessionPanel({
   project,
   issueId,
@@ -54,7 +54,7 @@ export default function SessionPanel({
           className="fixed inset-y-0 end-0 z-50 flex w-full flex-col bg-card text-card-foreground shadow-[var(--side-panel-shadow)] outline-none motion-safe:animate-in motion-safe:fade-in-0 md:w-[min(32rem,50vw)]"
         >
           <SessionPanelBody
-            key={[issueId, opened.kind, opened.branch, opened.since].join('|')}
+            key={`${issueId}|${opened.key}`}
             project={project}
             issueId={issueId}
             sessions={sessions}

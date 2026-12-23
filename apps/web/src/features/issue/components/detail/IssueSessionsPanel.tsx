@@ -44,7 +44,9 @@ export default function IssueSessionsPanel({
             <li key={index}>
               <IssueSessionRow
                 session={session}
-                onOpen={canOpen ? () => setTalk({ issueId: issue.id, session }) : undefined}
+                onOpen={
+                  canOpen && session.key ? () => setTalk({ issueId: issue.id, session }) : undefined
+                }
               />
             </li>
           ))}

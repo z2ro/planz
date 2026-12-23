@@ -62,6 +62,8 @@ const replacedGlobals = [
 
 export const text = issue.sessions.talk;
 export const LINK = 'https://claude.ai/code/session_demo';
+export const KEY = 'demo-key-1';
+export const OTHER_KEY = 'demo-key-2';
 export const SINCE = '2026-01-01T09:00:00Z';
 export const TALK_PATH = '/protected-media/issues/1/session-talk';
 
@@ -89,6 +91,7 @@ export const command = (id: string, patch: Partial<TalkCommand> = {}): TalkComma
   ...patch,
 });
 export const talk = (items: TalkItem[], patch: Partial<TalkSession> = {}): TalkSession => ({
+  key: KEY,
   kind: 'main',
   branch: '',
   since: SINCE,

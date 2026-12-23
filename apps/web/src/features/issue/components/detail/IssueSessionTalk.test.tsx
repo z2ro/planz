@@ -5,9 +5,11 @@ import {
   demoProject,
   dialog,
   escape,
+  KEY,
   LINK,
   message,
   openBrowser,
+  OTHER_KEY,
   panelText,
   press,
   serve,
@@ -20,8 +22,8 @@ import {
   type Browser,
 } from '../../../../../test/sessionTalk';
 
-const MAIN = `main | running | ${SINCE} | demo-laptop | | | ${LINK}`;
-const REVIEW = `review | idle | ${SINCE} | demo-desktop | demo-shop | feat/demo |`;
+const MAIN = `main | running | ${SINCE} | demo-laptop | | | ${LINK} | ${KEY}`;
+const REVIEW = `review | idle | ${SINCE} | demo-desktop | demo-shop | feat/demo | | ${OTHER_KEY}`;
 
 let browser: Browser;
 let closedIssue: number;
@@ -54,7 +56,7 @@ async function start(options?: { sessionTalk?: boolean }) {
   browser = await openBrowser(options);
   browser.route = serve(
     talk([message('a', 'main words')]),
-    talk([message('b', 'review words')], { kind: 'review', branch: 'feat/demo' }),
+    talk([message('b', 'review words')], { key: OTHER_KEY }),
   );
   closedIssue = 0;
 }
@@ -132,13 +134,24 @@ describe('a session in the section of an issue', () => {
     assert.equal(closedIssue, 1);
   });
 
-  it('opens as before without the feature', async () => {
-    await start({ sessionTalk: false });
-    await showSection(`${MAIN}\n${REVIEW}`);
-    const [main, review] = document.querySelectorAll('li');
-    assert.equal(main.querySelector('a')?.target, '_blank');
-    assert.match(main.textContent ?? '', /\(opens in a new tab\)/);
-    assert.equal(review.querySelector('a, button'), null);
-    assert.ok(!browser.asked.includes(TALK_PATH));
+  it('opens as before without a key, and without the feature', async () => {
+    for (const { sessionTalk, lines } of [
+      { sessionTalk: true, lines: [MAIN.replace(KEY, 'not a key'), REVIEW.replace(OTHER_KEY, '')] },
+      { sessionTalk: false, lines: [MAIN, REVIEW] },
+    ]) {
+      await start({ sessionTalk });
+      await showSection(lines.join('\n'));
+      const [main, review] = document.querySelectorAll('li');
+      const link = main.querySelector('a')!;
+      assert.equal(link.getAttribute('href'), LINK);
+      assert.equal(link.target, '_blank');
+      assert.match(link.textContent ?? '', /\(opens in a new tab\)/);
+      assert.equal(main.querySelector('button'), null);
+      assert.equal(review.querySelector('a, button'), null);
+      await press(link);
+      assert.equal(dialog(), null);
+      assert.ok(!browser.asked.includes(TALK_PATH));
+      if (sessionTalk) await browser.close();
+    }
   });
 });

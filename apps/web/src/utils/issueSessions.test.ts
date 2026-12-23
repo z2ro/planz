@@ -25,8 +25,8 @@ const GOOD = 'main | idle | 2026-01-01T09:00:00Z | demo-laptop | | |';
 describe('issueSessions', () => {
   it('reads every kind and state, with any spaces and either line ending', () => {
     const text = [
-      `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${LINK}`,
-      'implement|running|2026-01-01T10:00:00.500Z|demo-laptop|demo-shop|feat/demo-cart|',
+      `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${LINK} | demo-key-1`,
+      'implement|running|2026-01-01T10:00:00.500Z|demo-laptop|demo-shop|feat/demo-cart||Demo-Key-2',
       '  review  |  queued | 2026-01-01T10:05:00+00:00 |  demo-laptop | demo-shop |  | ',
     ].join('\r\n');
     const machine = 'demo-laptop';
@@ -39,6 +39,7 @@ describe('issueSessions', () => {
         repository: '',
         branch: '',
         link: LINK,
+        key: 'demo-key-1',
       },
       {
         kind: 'implement',
@@ -48,6 +49,7 @@ describe('issueSessions', () => {
         repository: 'demo-shop',
         branch: 'feat/demo-cart',
         link: null,
+        key: 'Demo-Key-2',
       },
       {
         kind: 'review',
@@ -57,13 +59,14 @@ describe('issueSessions', () => {
         repository: 'demo-shop',
         branch: '',
         link: null,
+        key: null,
       },
     ]);
   });
 
   for (const [what, line] of [
     ['too few cells', 'main | idle | 2026-01-01T09:00:00Z | demo-laptop | |'],
-    ['too many cells', `${GOOD} |`],
+    ['too many cells', `${GOOD} | demo-key-1 |`],
     ['an unknown kind', GOOD.replace('main', 'deploy')],
     ['an unknown state', GOOD.replace('idle', 'paused')],
     ['no date', GOOD.replace('2026-01-01T09:00:00Z', '')],
@@ -106,6 +109,16 @@ describe('issueSessions', () => {
       const [session] = read(`${GOOD} ${link}`);
       assert.equal(session.machine, 'demo-laptop');
       assert.equal(session.link, null, link);
+    }
+  });
+
+  it('keeps a session without its key when the key is not one', () => {
+    const key = 'k'.repeat(64);
+    assert.equal(read(`${GOOD} | ${key}`)[0].key, key);
+    for (const bad of ['', 'demo key', 'demo/key', 'demo_key', 'démo', `${key}k`]) {
+      const [session] = read(`${GOOD} | ${bad}`);
+      assert.equal(session.machine, 'demo-laptop');
+      assert.equal(session.key, null, bad);
     }
   });
 

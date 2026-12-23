@@ -17,6 +17,7 @@ const TALK = {
   updatedAt: '2026-01-01T10:00:00Z',
   sessions: [
     {
+      key: 'demo-key-1',
       kind: 'main',
       branch: '',
       since: '2026-01-01T09:00:00Z',
@@ -208,6 +209,12 @@ describe('session talk route', () => {
           items: [...session.items, { id: 'c' }, null, { ...session.items[0], text: 1 }],
         },
         { ...session, kind: 'other' },
+        ...[undefined, 1, '', 'demo key', 'demo/key', 'démo', ' demo', 'k'.repeat(65)].map(
+          (key) => ({
+            ...session,
+            key,
+          }),
+        ),
         { ...session, items: null },
         null,
       ],

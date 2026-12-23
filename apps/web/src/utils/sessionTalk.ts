@@ -1,6 +1,6 @@
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import { isForeignAgent } from '@/utils/foreignAgent';
-import { SESSION_KINDS, type IssueSession } from '@/utils/issueSessions';
+import { SESSION_KEY, SESSION_KINDS, type IssueSession } from '@/utils/issueSessions';
 
 // The conversations of an issue's Claude Code sessions, as a script outside this repository
 // writes them: one JSON file per issue.
@@ -28,9 +28,8 @@ export interface TalkCommand extends TalkItemBase {
 
 export type TalkItem = TalkMessage | TalkCommand;
 
-export type SessionKey = Pick<IssueSession, 'kind' | 'branch' | 'since'>;
-
-export interface TalkSession extends SessionKey {
+export interface TalkSession extends Pick<IssueSession, 'kind' | 'branch' | 'since'> {
+  key: string;
   items: TalkItem[];
 }
 
@@ -61,11 +60,12 @@ function parseItem(value: unknown): TalkItem | null {
 }
 
 function parseSession(value: unknown): TalkSession | null {
-  if (!isObject(value) || !hasText(value, 'kind', 'branch', 'since')) return null;
+  if (!isObject(value) || !hasText(value, 'key', 'kind', 'branch', 'since')) return null;
+  if (!SESSION_KEY.test(value.key)) return null;
   const kind = SESSION_KINDS.find((each) => each === value.kind);
   if (!kind || !Array.isArray(value.items)) return null;
   const items = value.items.flatMap((item) => parseItem(item) ?? []);
-  return { kind, branch: value.branch, since: value.since, items };
+  return { key: value.key, kind, branch: value.branch, since: value.since, items };
 }
 
 // Null for a text that is not a conversation file of this version. A session or an item in
@@ -85,9 +85,6 @@ export function parseSessionTalk(text: string): SessionTalk | null {
     sessions: value.sessions.flatMap((session) => parseSession(session) ?? []),
   };
 }
-
-export const isAlike = (a: SessionKey, b: SessionKey) => a.kind === b.kind && a.branch === b.branch;
-export const isSameSession = (a: SessionKey, b: SessionKey) => isAlike(a, b) && a.since === b.since;
 
 // The agent a message to the main session mentions: the only one of the project that a mention
 // by this person starts. Null when there is none, or more than one.

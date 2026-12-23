@@ -44,7 +44,7 @@ const replacedGlobals = [
 ];
 
 const LINK = 'https://claude.ai/code/session_demo';
-const LINE = `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${LINK}`;
+const LINE = `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${LINK} | demo-key-1`;
 
 const FIELDS = [
   { id: 1, name: 'Sessions', fieldType: 'text' },
@@ -244,7 +244,7 @@ async function showBoard() {
 function assertNoSession() {
   assert.ok(text().includes('Demo issue'));
   assert.equal(document.querySelector(`a[href="${LINK}"]`), null);
-  assert.doesNotMatch(document.body.innerHTML, /demo-laptop|Main session/);
+  assert.doesNotMatch(document.body.innerHTML, /demo-laptop|demo-key-1|Main session/);
   assert.ok(!asked.some((path) => path.includes('session-talk')));
 }
 
