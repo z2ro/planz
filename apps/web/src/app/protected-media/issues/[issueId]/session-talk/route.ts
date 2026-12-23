@@ -8,8 +8,8 @@ const HEADERS = { 'cache-control': 'private, no-store' };
 const refuse = (status: number) => new Response(null, { status, headers: HEADERS });
 
 // The conversations of an issue's Claude Code sessions. The api decides who may read them: it is
-// asked for the issue with the caller's own cookie, and its answer names the file. No access, no
-// issue and no file give the same 404, and no failure says more than its status.
+// asked for the issue with the caller's own cookie, and the id in its answer names the file. No
+// access, no issue and no file give the same 404, and no failure says more than its status.
 export async function GET(request: Request, { params }: { params: Promise<{ issueId: string }> }) {
   const folder = process.env.SESSION_TALK_DIR;
   if (!folder) return refuse(404);
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ issu
   const { issueId } = await params;
   if (!ISSUE_ID.test(issueId)) return refuse(404);
 
-  let identifier: unknown;
+  let id: unknown;
   try {
     const origin = process.env.SERVICE_URL_API || serverRuntimeEnv().apiUrl;
     const issue = await fetch(`${origin}/issues/${issueId}`, {
@@ -30,13 +30,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ issu
     if (issue.status === 401) return refuse(401);
     if (issue.status === 403 || issue.status === 404) return refuse(404);
     if (!issue.ok) return refuse(502);
-    identifier = ((await issue.json()) as { identifier?: unknown } | null)?.identifier;
+    id = ((await issue.json()) as { id?: unknown } | null)?.id;
   } catch {
     return refuse(502);
   }
 
   try {
-    const talk = await readSessionTalk(folder, identifier);
+    const talk = await readSessionTalk(folder, id);
     return talk ? Response.json(talk, { headers: HEADERS }) : refuse(404);
   } catch {
     return refuse(500);

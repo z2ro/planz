@@ -88,7 +88,7 @@ async function assertRefused(response: Response, status: number) {
 
 describe('session talk route', () => {
   it('answers the file of the issue the api names, uncached', async () => {
-    await save('DEMO-1.json', TALK);
+    await save('7.json', TALK);
     const response = await get('7', {
       cookie: 'session=value',
       authorization: 'drop-me',
@@ -101,10 +101,12 @@ describe('session talk route', () => {
     assert.equal(asked[0].url, 'http://api:3000/issues/7');
     assert.deepEqual(asked[0].init?.headers, { cookie: 'session=value' });
     assert.equal(asked[0].init?.cache, 'no-store');
+    // Followed, a redirect would let another address answer for the api.
+    assert.equal(asked[0].init?.redirect, 'error');
   });
 
   it('is off without the folder, and asks the api nothing', async () => {
-    await save('DEMO-1.json', TALK);
+    await save('7.json', TALK);
     delete process.env.SESSION_TALK_DIR;
     await assertRefused(await get(), 404);
     process.env.SESSION_TALK_DIR = '';
@@ -113,61 +115,61 @@ describe('session talk route', () => {
   });
 
   it('answers 401 without a cookie, and with one the api refuses', async () => {
-    await save('DEMO-1.json', TALK);
+    await save('7.json', TALK);
     await assertRefused(await get('7', {}), 401);
     assert.deepEqual(asked, []);
-    answer = () => Response.json({ identifier: 'DEMO-1' }, { status: 401 });
+    answer = () => Response.json({ id: 7 }, { status: 401 });
     await assertRefused(await get(), 401);
   });
 
   it('answers the same 404 for no access, no issue and no file', async () => {
     await assertRefused(await get(), 404);
-    await save('DEMO-1.json', TALK);
+    await save('7.json', TALK);
     for (const status of [403, 404]) {
-      answer = () => Response.json({ identifier: 'DEMO-1' }, { status });
+      answer = () => Response.json({ id: 7 }, { status });
       await assertRefused(await get(), 404);
     }
   });
 
   it('takes the name of the file from the api, and not from the request', async () => {
-    await save('DEMO-1.json', TALK);
-    await save('DEMO-2.json', { ...TALK, updatedAt: 'moved' });
     await save('7.json', { ...TALK, updatedAt: 'asked' });
-    answer = () => Response.json({ identifier: 'DEMO-2' });
-    assert.equal(((await (await get()).json()) as typeof TALK).updatedAt, 'moved');
+    await save('8.json', { ...TALK, updatedAt: 'answered' });
+    await save('DEMO-1.json', { ...TALK, updatedAt: 'key' });
+    answer = () => Response.json({ id: 8, identifier: 'DEMO-1' });
+    assert.equal(((await (await get('7')).json()) as typeof TALK).updatedAt, 'answered');
+    await rm(path.join(folder, '8.json'));
+    await assertRefused(await get('7'), 404);
     asked = [];
     for (const id of ['DEMO-1', '7/../8', '..%2F8', '0', '-1', '7?x=1', ''])
       await assertRefused(await get(id), 404);
     assert.deepEqual(asked, []);
   });
 
-  it('opens nothing for an identifier of another form', async () => {
-    await writeFile(path.join(root, 'DEMO-1.json'), JSON.stringify(TALK));
-    await mkdir(path.join(folder, 'sub'));
-    await writeFile(path.join(folder, 'sub', 'DEMO-1.json'), JSON.stringify(TALK));
-    for (const name of ['demo-1', 'DEMO', 'DEMO-01', 'DEMO-1.json', 'DEMO-1 '])
-      await save(`${name}.json`, TALK);
-    for (const identifier of [
-      '../DEMO-1',
-      'sub/DEMO-1',
-      `${root}/DEMO-1`,
-      '..\\DEMO-1',
-      'demo-1',
-      'DEMO',
-      'DEMO-01',
-      'DEMO-1.json',
-      'DEMO-1 ',
-      'DEMO-1\n',
-      'DEMO-1\0',
-      '',
-      1,
-      null,
-      ['DEMO-1'],
-      undefined,
-    ]) {
-      answer = () => Response.json({ identifier });
+  it('opens nothing for an id that is not a positive whole number', async () => {
+    await writeFile(path.join(root, '7.json'), JSON.stringify(TALK));
+    const bad = [undefined, null, '7', '../7', '', 0, -7, 7.5, 2 ** 53, 1e21, true, [7]];
+    // A file waits under each name, so only the check of the id refuses.
+    for (const id of bad) if (id !== '../7') await save(`${id}.json`, TALK);
+    for (const id of bad) {
+      answer = () => Response.json({ id, identifier: 'DEMO-1' });
       await assertRefused(await get(), 404);
     }
+  });
+
+  it('reads whether a message was cut, and one without the field as whole', async () => {
+    const [session] = TALK.sessions;
+    const at = '2026-01-01T09:00:00Z';
+    const items = (['user', 'agent'] as const).flatMap((type) => [
+      { id: `${type}-cut`, at, type, text: 'demo', cut: true },
+      { id: `${type}-whole`, at, type, text: 'demo', cut: false },
+      { id: `${type}-old`, at, type, text: 'demo' },
+    ]);
+    await save('7.json', { ...TALK, sessions: [{ ...session, items }] });
+    const read = (await (await get()).json()) as typeof TALK;
+    assert.deepEqual(
+      read.sessions[0].items.map((item) => [item.id, item.cut]),
+      items.map((item) => [item.id, item.cut ?? false]),
+    );
   });
 
   it('tells nothing about a file it cannot use', async () => {
@@ -178,26 +180,26 @@ describe('session talk route', () => {
       [TALK],
       'null',
     ]) {
-      await save('DEMO-1.json', content);
+      await save('7.json', content);
       await assertRefused(await get(), 500);
     }
-    await rm(path.join(folder, 'DEMO-1.json'));
-    await mkdir(path.join(folder, 'DEMO-1.json'));
+    await rm(path.join(folder, '7.json'));
+    await mkdir(path.join(folder, '7.json'));
     await assertRefused(await get(), 500);
   });
 
   it('reads a file up to 32 MB, and none that is larger', async () => {
     const text = JSON.stringify(TALK);
     const padded = text + ' '.repeat(32 * 1024 * 1024 - text.length);
-    await save('DEMO-1.json', padded);
+    await save('7.json', padded);
     assert.equal((await get()).status, 200);
-    await save('DEMO-1.json', `${padded} `);
+    await save('7.json', `${padded} `);
     await assertRefused(await get(), 500);
   });
 
   it('leaves out what has another format', async () => {
     const [session] = TALK.sessions;
-    await save('DEMO-1.json', {
+    await save('7.json', {
       ...TALK,
       folder: SECRET,
       sessions: [
@@ -214,12 +216,12 @@ describe('session talk route', () => {
   });
 
   it('answers 502 when the api is down or answers something else', async () => {
-    await save('DEMO-1.json', TALK);
+    await save('7.json', TALK);
     answer = () => {
       throw new Error(`connect ${SECRET}`);
     };
     await assertRefused(await get(), 502);
-    answer = () => Response.json({ identifier: 'DEMO-1' }, { status: 500 });
+    answer = () => Response.json({ id: 7 }, { status: 500 });
     await assertRefused(await get(), 502);
     answer = () => new Response('<html>');
     await assertRefused(await get(), 502);
