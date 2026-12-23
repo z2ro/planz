@@ -107,7 +107,8 @@
     "minimap": "Peta mini",
     "answer": {
       "approve": "Setujui",
-      "approved": "Disetujui",
+      "approvingMeans": "Menyetujui berarti:",
+      "inConversation": "Jawab pertanyaan ini dalam percakapan dengan agen. Pertanyaan ini tidak dapat dijawab di sini.",
       "reply": "Balas",
       "replyPlaceholder": "Tulis balasan…",
       "openIssue": "Buka issue",

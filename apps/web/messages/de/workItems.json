@@ -107,7 +107,8 @@
     "minimap": "Übersichtskarte",
     "answer": {
       "approve": "Genehmigen",
-      "approved": "Genehmigt",
+      "approvingMeans": "Genehmigen bedeutet:",
+      "inConversation": "Beantworten Sie diese Frage in der Unterhaltung mit dem Agenten. Hier kann sie nicht beantwortet werden.",
       "reply": "Antworten",
       "replyPlaceholder": "Antwort schreiben…",
       "openIssue": "Vorgang öffnen",

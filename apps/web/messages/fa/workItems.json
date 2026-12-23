@@ -107,7 +107,8 @@
     "minimap": "نقشهٔ کوچک",
     "answer": {
       "approve": "تأیید",
-      "approved": "تأیید شد",
+      "approvingMeans": "تأیید یعنی:",
+      "inConversation": "به این پرسش در گفتگو با ایجنت پاسخ دهید. اینجا نمی‌توان به آن پاسخ داد.",
       "reply": "پاسخ",
       "replyPlaceholder": "یک پاسخ بنویسید…",
       "openIssue": "باز کردن تسک",

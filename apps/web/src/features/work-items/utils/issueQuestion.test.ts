@@ -56,12 +56,56 @@ describe('findIssueQuestion', () => {
     );
   });
 
-  it("reports the viewer's last reply as the answer only when it is to the question", () => {
+  it('prefers a top-level comment with a known ending to a newer one without', () => {
+    const asked = comment(1, 'a-build', '@zero ok?\n\nApproved = deploy');
+    const done = comment(2, 'a-build', 'Done, @zero');
+    const reply = comment(3, 'a-build', '@zero ok?\nApproved = delete', { replyToId: 1 });
+    const person = comment(4, 'u-bob', '@zero\nApproved = delete');
+    assert.equal(find([asked, done, reply, person]).question?.id, 1);
+    const later = comment(5, 'a-build', '@zero which?\nAnswer in the conversation');
+    assert.equal(find([asked, done, later]).question?.id, 5);
+    assert.equal(find([asked, done, later]).ending, 'conversation');
+    // Without one, the newest mention stands and cannot be approved, whatever a reply says.
+    const fallback = find([done, reply]);
+    assert.equal(fallback.question?.id, 3);
+    assert.equal(fallback.ending, null);
+  });
+
+  it('reads the last line that is not empty', () => {
+    const ending = (lines: string) => find([comment(1, 'a-build', `@zero?\n${lines}`)]).ending;
+    const approved = (meaning: string) => ({ word: 'Approved', meaning });
+    for (const [line, expected] of [
+      ['Approved = deploy it', approved('deploy it')],
+      ['  APPROVED=deploy it  \r\n\n', approved('deploy it')],
+      ['aprovado = publicar', { word: 'Aprovado', meaning: 'publicar' }],
+      ['**Approved = deploy it**', approved('deploy it')],
+      ['`Approved = deploy it`', approved('deploy it')],
+      ['**`Approved = deploy it`**', approved('deploy it')],
+      ['**Approved** = `deploy it`', approved('deploy it')],
+      ['**Approved =** deploy it', approved('deploy it')],
+      ['Approved = run `make`', approved('run `make`')],
+      ['Approved = delete *.log', approved('delete *.log')],
+      ['Approved = a = b', approved('a = b')],
+      ['Responda na conversa', 'conversation'],
+      ['** answer in the CONVERSATION **', 'conversation'],
+      ['Approved = deploy\nThanks', null],
+      ['Approved =', null],
+      ['Approved = **', null],
+      ['Not approved = deploy', null],
+      ['Please answer in the conversation', null],
+    ] as const)
+      assert.deepEqual(ending(line), expected, line);
+  });
+
+  it("reports the viewer's newest reply to the question, whatever they answered elsewhere", () => {
     const question = comment(1, 'a-build', '@zero ok?');
     const answer = comment(2, 'u-zero', 'Approved', { replyToId: 1 });
     assert.equal(find([question, answer]).answer?.id, 2);
     assert.equal(find([question, comment(3, 'u-bob', 'Yes', { replyToId: 1 })]).answer, null);
     const newer = comment(4, 'a-build', '@zero and now?', { replyToId: 1 });
     assert.equal(find([question, answer, newer]).answer, null);
+    const elsewhere = comment(6, 'u-zero', 'Thanks', { replyToId: 5 });
+    const second = comment(3, 'u-zero', 'Wait', { replyToId: 1 });
+    assert.equal(find([question, second, answer, elsewhere]).answer?.id, 3);
   });
 });

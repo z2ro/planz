@@ -18,6 +18,7 @@ import common from '../../../../../messages/en/common.json';
 import issueMessages from '../../../../../messages/en/issue.json';
 import issueLinks from '../../../../../messages/en/issueLinks.json';
 import workItems from '../../../../../messages/en/workItems.json';
+import germanWorkItems from '../../../../../messages/de/workItems.json';
 
 const { spyOn } = createRequire(import.meta.url)('bun:test') as {
   spyOn: <T extends object, K extends keyof T>(
@@ -67,7 +68,7 @@ const comment = (id: number, body: string, patch: Partial<FeedItem> = {}) =>
     repositoryComment: null,
     ...patch,
   }) as FeedItem;
-const QUESTION = comment(10, 'Deploy the **demo** build, @zero?');
+const QUESTION = comment(10, 'Deploy the **demo** build, @zero?\n\nApproved = deploy to staging');
 
 let dom: JSDOM;
 let root: Root;
@@ -158,7 +159,7 @@ afterEach(async () => {
   }
 });
 
-async function show({ readOnly = false, canEdit = true } = {}) {
+async function show({ readOnly = false, canEdit = true, messages = workItems } = {}) {
   const { default: MapView } = await import('./MapView');
   const issues = [
     {
@@ -192,7 +193,7 @@ async function show({ readOnly = false, canEdit = true } = {}) {
           <NextIntlClientProvider
             locale="en"
             timeZone="UTC"
-            messages={{ common, issue: issueMessages, issueLinks, workItems }}
+            messages={{ common, issue: issueMessages, issueLinks, workItems: messages }}
           >
             <RelativeTimeProvider>
               <MapView
@@ -232,8 +233,8 @@ async function click(element: HTMLElement) {
   await wait();
 }
 
-async function open(label: string) {
-  await show();
+async function open(label: string, messages = workItems) {
+  await show({ messages });
   const card = findButton(document.getElementById('root'), label);
   assert.ok(card, `no button "${label}" on the card`);
   await click(card);
@@ -288,6 +289,42 @@ describe('answering from the map', () => {
     assert.deepEqual(toasts, [text.sent]);
   });
 
+  it('says what approving means, and sends the word of the line in any interface language', async () => {
+    const german = germanWorkItems.map.answer;
+    for (const [word, messages, labels] of [
+      ['Aprovado', workItems, text],
+      ['Approved', germanWorkItems, german],
+      ['Aprovado', germanWorkItems, german],
+    ] as const) {
+      pages = [[comment(10, `Deploy, @zero?\n**${word.toLowerCase()} = deploy to staging**`)]];
+      await open(labels.approve, messages);
+      assert.ok(shows(`${labels.approvingMeans} deploy to staging`));
+      await click(button(labels.approve));
+      assert.deepEqual(posted.at(-1)?.body, { body: word, replyToId: 10 });
+    }
+  });
+
+  it('takes only a reply when no comment has a known ending', async () => {
+    pages = [[comment(10, 'Done, @zero')]];
+    await open(text.approve);
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    assert.ok(!shows(text.approvingMeans));
+    await type('Thanks');
+    await click(button(text.reply));
+    assert.deepEqual(posted[0].body, { body: 'Thanks', replyToId: 10 });
+  });
+
+  it('sends the viewer to the conversation for a question that asks for it', async () => {
+    pages = [[comment(10, 'Which plan, @zero?\n`Answer in the conversation`')]];
+    await open(text.reply);
+    assert.ok(shows('Which plan') && shows(text.inConversation));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    assert.equal(findButton(dialog(), text.reply), undefined);
+    assert.equal(box(), null);
+    await click(button(text.openIssue));
+    assert.deepEqual(opened, [1]);
+  });
+
   it('sends the typed text, and takes no approval beside it nor an empty reply', async () => {
     await open(text.reply);
     assert.equal(button(text.reply).disabled, true);
@@ -302,21 +339,24 @@ describe('answering from the map', () => {
     assert.deepEqual(posted[0].body, { body: 'Wait for Monday', replyToId: 10 });
   });
 
-  it('finds a newer question among the replies of a later page', async () => {
-    pages = [
-      [comment(20, '@zero older?')],
-      [comment(1, 'Started'), comment(30, '@zero newest?', { replyToId: 1 })],
-    ];
+  it('reads every page for the question, and for a newer mention among the replies', async () => {
+    pages = [[comment(30, 'Done, @zero')], [comment(5, '@zero older?\nApproved = go')]];
     await open(text.approve);
-    assert.ok(shows('newest?') && !shows('older?'));
+    assert.ok(shows('older?') && !shows('Done'));
     await click(button(text.approve));
-    assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 30 });
+    assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 5 });
+    pages = [
+      [comment(20, '@zero first')],
+      [comment(1, 'Started'), comment(31, '@zero newest', { replyToId: 1 })],
+    ];
+    await open(text.reply);
+    assert.ok(shows('newest') && !shows('first'));
   });
 
   it('shows an edited question without Approve', async () => {
     pages = [[{ ...QUESTION, editedAt: '2026-01-02T00:00:00.000Z' }]];
     await open(text.approve);
-    assert.ok(shows('Deploy the') && shows(text.edited));
+    assert.ok(shows('Deploy the') && shows(text.edited) && !shows(text.approvingMeans));
     assert.equal(findButton(dialog(), text.approve), undefined);
     await type('Ask again');
     assert.equal(button(text.reply).disabled, false);
@@ -324,10 +364,11 @@ describe('answering from the map', () => {
 
   it('sends nothing when a newer question arrived, and shows it', async () => {
     await open(text.approve);
-    pages = [[comment(11, 'Delete the demo, @zero?'), QUESTION]];
+    pages = [[comment(11, 'Delete the demo, @zero?\nApproved = delete it'), QUESTION]];
     await click(button(text.approve));
     assert.equal(posted.length, 0);
     assert.ok(shows(text.changed) && shows('Delete the demo') && !shows('Deploy the'));
+    assert.ok(shows(`${text.approvingMeans} delete it`));
     await click(button(text.approve));
     assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 11 });
   });
@@ -335,7 +376,15 @@ describe('answering from the map', () => {
   it('sends nothing when the question was edited or deleted meanwhile, and keeps the text', async () => {
     await open(text.reply);
     await type('Yes');
-    pages = [[{ ...QUESTION, body: 'Drop it, @zero?', editedAt: '2026-01-02T00:00:00.000Z' }]];
+    pages = [
+      [
+        {
+          ...QUESTION,
+          body: 'Drop it, @zero?\nApproved = drop',
+          editedAt: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+    ];
     await click(button(text.reply));
     assert.ok(shows(text.changed) && shows('Drop it') && shows(text.edited));
     assert.equal(findButton(dialog(), text.approve), undefined);

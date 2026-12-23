@@ -107,7 +107,8 @@
     "minimap": "Mini harita",
     "answer": {
       "approve": "Onayla",
-      "approved": "Onaylandı",
+      "approvingMeans": "Onaylamanın anlamı:",
+      "inConversation": "Bu soruyu ajanla olan sohbette yanıtlayın. Burada yanıtlanamaz.",
       "reply": "Yanıtla",
       "replyPlaceholder": "Bir yanıt yazın…",
       "openIssue": "İşi aç",

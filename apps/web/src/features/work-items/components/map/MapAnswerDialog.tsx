@@ -31,6 +31,7 @@ export default function MapAnswerDialog({
   // Set at the click: `isPending` arrives a render later, after a second click could.
   const sending = useRef(false);
   const question = query.data?.question ?? null;
+  const ending = query.data?.ending ?? null;
   const refused = send.data === false;
 
   async function answer(body: string) {
@@ -69,7 +70,8 @@ export default function MapAnswerDialog({
           </p>
         )}
         <MapAnswerForm
-          question={question}
+          canReply={question !== null && ending !== 'conversation'}
+          approval={ending === 'conversation' || question?.editedAt ? null : ending}
           focusReply={focusReply}
           pending={send.isPending}
           onAnswer={(body) => void answer(body)}

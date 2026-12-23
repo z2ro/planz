@@ -5,6 +5,7 @@ import type { IssueQuestion } from '../../utils/issueQuestion';
 
 export default function MapAnswerQuestion({
   question,
+  ending,
   answer,
   assignees,
 }: IssueQuestion & { assignees: Assignee[] }) {
@@ -18,6 +19,7 @@ export default function MapAnswerQuestion({
     <>
       <CommentItem item={question} image={imageOf(question.actorUserId)} />
       {question.editedAt && <p className="text-sm text-warning">{t('edited')}</p>}
+      {ending === 'conversation' && <p className="text-sm text-warning">{t('inConversation')}</p>}
       {answer && (
         <>
           <p className="text-sm text-muted-foreground">{t('answered')}</p>

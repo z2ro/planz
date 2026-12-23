@@ -99,7 +99,8 @@
     "minimap": "خريطة مصغّرة",
     "answer": {
       "approve": "موافقة",
-      "approved": "تمت الموافقة",
+      "approvingMeans": "الموافقة تعني:",
+      "inConversation": "أجب عن هذا السؤال في المحادثة مع الوكيل. لا يمكن الإجابة عنه هنا.",
       "reply": "رد",
       "replyPlaceholder": "اكتب ردًا…",
       "openIssue": "فتح المهمة",

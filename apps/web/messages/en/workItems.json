@@ -107,7 +107,8 @@
     "minimap": "Minimap",
     "answer": {
       "approve": "Approve",
-      "approved": "Approved",
+      "approvingMeans": "Approving means:",
+      "inConversation": "Answer this question in the conversation with the agent. It cannot be answered here.",
       "reply": "Reply",
       "replyPlaceholder": "Write a reply…",
       "openIssue": "Open issue",

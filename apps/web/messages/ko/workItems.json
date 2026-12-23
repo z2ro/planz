@@ -107,7 +107,8 @@
     "minimap": "미니맵",
     "answer": {
       "approve": "승인",
-      "approved": "승인함",
+      "approvingMeans": "승인의 의미:",
+      "inConversation": "이 질문은 에이전트와의 대화에서 답변하세요. 여기서는 답변할 수 없습니다.",
       "reply": "답글",
       "replyPlaceholder": "답글 작성…",
       "openIssue": "이슈 열기",

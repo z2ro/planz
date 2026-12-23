@@ -107,7 +107,8 @@
     "minimap": "缩略图",
     "answer": {
       "approve": "批准",
-      "approved": "已批准",
+      "approvingMeans": "批准意味着：",
+      "inConversation": "请在与代理的对话中回答此问题。无法在此处回答。",
       "reply": "回复",
       "replyPlaceholder": "输入回复…",
       "openIssue": "打开工作项",

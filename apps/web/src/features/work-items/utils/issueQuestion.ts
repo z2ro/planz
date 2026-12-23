@@ -7,10 +7,45 @@ export interface QuestionViewer {
   username?: string | null;
 }
 
+export interface QuestionApproval {
+  // The agent recognizes only these two words, so the answer is never translated.
+  word: 'Aprovado' | 'Approved';
+  meaning: string;
+}
+
 export interface IssueQuestion {
   question: FeedItem | null;
-  // The viewer's last reply on the issue, when it answers the question.
+  // What the last line of the question allows. Null when it has neither known form: the
+  // question then takes a reply only.
+  ending: QuestionApproval | 'conversation' | null;
+  // The viewer's last reply to the question.
   answer: FeedItem | null;
+}
+
+const APPROVAL_RE = /^([`*]*)\s*(aprovado|approved)([\s`*]*)=\s*(.+)$/i;
+const CONVERSATION_RE = /^[\s`*]*(?:responda na conversa|answer in the conversation)[\s`*]*$/i;
+
+// The meaning without the marks around it. Marks inside it stay: in `rm *.log` they are text.
+function plainMeaning(raw: string, opened: string): string {
+  let meaning = raw;
+  const closed = [...opened].reverse().join('');
+  if (opened && meaning.endsWith(closed)) meaning = meaning.slice(0, -closed.length);
+  else if (opened && meaning.startsWith(closed)) meaning = meaning.slice(closed.length);
+  return meaning
+    .trim()
+    .replace(/^(`+|\*+)([^`*]+)\1$/, '$2')
+    .trim();
+}
+
+function endingOf(body: string | null): IssueQuestion['ending'] {
+  const line = (body ?? '').trim().split('\n').at(-1)!;
+  if (CONVERSATION_RE.test(line)) return 'conversation';
+  const match = APPROVAL_RE.exec(line.trim());
+  if (!match) return null;
+  const [, opened, word, closed, raw] = match;
+  const meaning = plainMeaning(raw, closed.trim() ? '' : opened);
+  if (!/[^\s`*]/.test(meaning)) return null;
+  return { word: word.toLowerCase() === 'aprovado' ? 'Aprovado' : 'Approved', meaning };
 }
 
 function newest(comments: FeedItem[]): FeedItem | null {
@@ -27,21 +62,27 @@ function mentions(body: string | null, username: string): boolean {
   );
 }
 
-// The question is the newest comment an agent of the project wrote that mentions the viewer.
+// The question is the newest top-level comment an agent of the project wrote that mentions the
+// viewer and has a known ending, or without one the newest of any that mentions the viewer.
 export function findIssueQuestion(
   comments: FeedItem[],
   assignees: Assignee[],
   { id, username }: QuestionViewer,
 ): IssueQuestion {
   const agentIds = new Set(assignees.filter((a) => a.kind === 'agent').map((a) => a.userId));
-  const question = username
-    ? newest(
-        comments.filter(
-          ({ actorUserId, body }) =>
-            actorUserId !== null && agentIds.has(actorUserId) && mentions(body, username),
-        ),
+  const mentioning = username
+    ? comments.filter(
+        ({ actorUserId, body }) =>
+          actorUserId !== null && agentIds.has(actorUserId) && mentions(body, username),
       )
-    : null;
-  const reply = newest(comments.filter((c) => c.actorUserId === id && c.replyToId !== null));
-  return { question, answer: question && reply?.replyToId === question.id ? reply : null };
+    : [];
+  const asked = newest(mentioning.filter((c) => c.replyToId === null && endingOf(c.body)));
+  const question = asked ?? newest(mentioning);
+  return {
+    question,
+    ending: asked && endingOf(asked.body),
+    answer:
+      question &&
+      newest(comments.filter((c) => c.actorUserId === id && c.replyToId === question.id)),
+  };
 }

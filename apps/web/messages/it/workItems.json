@@ -107,7 +107,8 @@
     "minimap": "Minimappa",
     "answer": {
       "approve": "Approva",
-      "approved": "Approvato",
+      "approvingMeans": "Approvare significa:",
+      "inConversation": "Rispondi a questa domanda nella conversazione con l'agente. Non è possibile rispondere qui.",
       "reply": "Rispondi",
       "replyPlaceholder": "Scrivi una risposta…",
       "openIssue": "Apri issue",
