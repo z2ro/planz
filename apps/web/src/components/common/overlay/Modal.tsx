@@ -47,6 +47,7 @@ export default function Modal({
   scope,
   onClose,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   children,
   wide = false,
   flush = false,
@@ -72,6 +73,9 @@ export default function Modal({
   // Radix focuses the first tabbable node when the dialog opens. Prevent it here
   // and focus the field the dialog is really for.
   onOpenAutoFocus?: (event: Event) => void;
+  // The dialog has no trigger Radix could return the focus to: a caller that wants it back
+  // on its own control focuses that here.
+  onCloseAutoFocus?: () => void;
   children: ReactNode;
   wide?: boolean | 'xl' | '2xl';
   // The body runs edge to edge, so dividers between its parts span the dialog. Only
@@ -97,6 +101,7 @@ export default function Modal({
       <DialogContent
         showCloseButton={false}
         onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           // DialogContent sets only transition-duration, so every property
           // transitions (transition-property defaults to `all`). Toggling

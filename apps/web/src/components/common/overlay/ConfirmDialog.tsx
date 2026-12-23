@@ -14,6 +14,7 @@ export default function ConfirmDialog({
   wide = false,
   onConfirm,
   onClose,
+  onCloseAutoFocus,
 }: {
   title: string;
   children?: ReactNode;
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   wide?: boolean | 'xl';
   onConfirm: () => Promise<void>;
   onClose: () => void;
+  onCloseAutoFocus?: () => void;
 }) {
   const t = useTranslations('common');
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,14 @@ export default function ConfirmDialog({
   }
 
   return (
-    <Modal title={title} onClose={onClose} wide={wide} hideClose className="gap-2">
+    <Modal
+      title={title}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
+      wide={wide}
+      hideClose
+      className="gap-2"
+    >
       <div className="flex flex-col">
         {children}
         <div className={cn('flex justify-end gap-2', children ? 'mt-6' : 'mt-4')}>

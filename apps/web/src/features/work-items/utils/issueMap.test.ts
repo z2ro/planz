@@ -337,6 +337,62 @@ describe('buildIssueMap', () => {
     assert.ok(frontOf(nodes, 1).height < frontOf(nodes, 2).height);
   });
 
+  it('gives a front that can be paused room for the button, beside the closed count or not', () => {
+    const issues = [issue(1), issue(2), issue(3, { parentId: 2, columnId: DONE })];
+    const paused = [{ fieldId: 20, value: true, valueEnd: null, optionIds: [] }];
+    const heights = (canEdit: boolean, readOnly = false) => {
+      const own = {
+        ...project(issues.map((each) => ({ ...each, fieldValues: paused }))),
+        customFields: [field(20, 'Paused', 'boolean')],
+        permissions: { work_items: { edit: canEdit } },
+      } as unknown as ProjectDetail;
+      const { nodes } = build(own.issues, { project: own, readOnly });
+      return [1, 2].map((id) => {
+        const { pause, height } = frontOf(nodes, id);
+        assert.equal(pause?.paused, readOnly ? undefined : true);
+        return height;
+      });
+    };
+    const [plain, withCount] = heights(false);
+    assert.deepEqual(heights(true, true), [plain, withCount]);
+    const [button, both] = heights(true);
+    assert.ok(button > plain);
+    assert.equal(both - button, withCount - plain);
+  });
+
+  it('reads the pause of a front in its own project, on a board of several', () => {
+    const pausable = (id: number, fieldId: number, canEdit: boolean) =>
+      ({
+        ...project([
+          issue(id, {
+            projectId: id,
+            fieldValues: [{ fieldId, value: true, valueEnd: null, optionIds: [] }],
+          }),
+        ]),
+        project: { ...project([]).project, id, ref: `demo.P${id}` },
+        customFields: [field(fieldId, 'Paused', 'boolean')],
+        permissions: { work_items: { edit: canEdit } },
+      }) as unknown as ProjectDetail;
+    const merged = mergeProjects([pausable(1, 20, true), pausable(2, 21, false)], {
+      id: 7,
+      name: 'Board',
+    });
+    assert.ok(merged);
+    const { nodes } = build(merged.issues, { project: merged });
+    assert.deepEqual(frontOf(nodes, 1).pause, {
+      projectRef: 'demo.P1',
+      fieldId: 20,
+      paused: true,
+      canEdit: true,
+    });
+    assert.deepEqual(frontOf(nodes, 2).pause, {
+      projectRef: 'demo.P2',
+      fieldId: 21,
+      paused: true,
+      canEdit: false,
+    });
+  });
+
   it('folds the closed subtasks into a count until the front is expanded', () => {
     const issues = [
       issue(1),

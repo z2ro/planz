@@ -45,18 +45,23 @@ const replacedGlobals = [
 
 const LINK = 'https://claude.ai/code/session_demo';
 const LINE = `main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${LINK} | demo-key-1`;
+const MR_LINE = 'demo-shop!7 | Demo review | 2026-01-01T09:00:00Z | https://git.example.test/7';
 
 const FIELDS = [
   { id: 1, name: 'Sessions', fieldType: 'text' },
   { id: 2, name: 'Browser', fieldType: 'text' },
   { id: 3, name: 'Sessões', fieldType: 'number' },
   { id: 4, name: 'Sessions notes', fieldType: 'text' },
+  { id: 5, name: 'Paused', fieldType: 'boolean' },
+  { id: 6, name: 'MRs', fieldType: 'text' },
 ];
 const VALUES = [
   { fieldId: 1, value: LINE, valueEnd: null, optionIds: [] },
   { fieldId: 2, value: 'demo-browser', valueEnd: null, optionIds: [] },
   { fieldId: 3, value: 7, valueEnd: null, optionIds: [] },
   { fieldId: 4, value: 'demo-note', valueEnd: null, optionIds: [] },
+  { fieldId: 5, value: true, valueEnd: null, optionIds: [] },
+  { fieldId: 6, value: MR_LINE, valueEnd: null, optionIds: [] },
 ];
 const FEED = [
   { action: 'field', payload: { subject: { value: 'Sessions', id: 1 }, to: { value: LINE } } },
@@ -64,6 +69,8 @@ const FEED = [
     action: 'field',
     payload: { subject: { value: 'Browser', id: 2 }, to: { value: 'old-browser' } },
   },
+  { action: 'field', payload: { subject: { value: 'Paused', id: 5 }, to: { value: 'true' } } },
+  { action: 'field', payload: { subject: { value: 'MRs', id: 6 }, to: { value: MR_LINE } } },
   { action: 'title', payload: { to: { value: 'Demo issue' } } },
 ].map((entry, index) => ({
   ...entry,
@@ -153,7 +160,7 @@ afterEach(async () => {
   }
 });
 
-// The bundles of a share with full details. The api sends the session field in both.
+// The bundles of a share with full details. The api sends the fields of the scripts in both.
 function serve({ layout = 'map', showInBody = false } = {}) {
   const issue = {
     id: 1,
@@ -201,7 +208,7 @@ function serve({ layout = 'map', showInBody = false } = {}) {
     view: {
       name: 'Demo view',
       icon: null,
-      display: { layout, properties: ['cf:1', 'cf:2', 'cf:3', 'cf:4'] },
+      display: { layout, properties: ['cf:1', 'cf:2', 'cf:3', 'cf:4', 'cf:5', 'cf:6'] },
       extended: true,
     },
     issues: [{ ...issue, fieldValues: VALUES }],
@@ -245,6 +252,7 @@ function assertNoSession() {
   assert.ok(text().includes('Demo issue'));
   assert.equal(document.querySelector(`a[href="${LINK}"]`), null);
   assert.doesNotMatch(document.body.innerHTML, /demo-laptop|demo-key-1|Main session/);
+  assert.doesNotMatch(document.body.innerHTML, /Pause|Resume|MRs|demo-shop!7|Demo review/);
   assert.ok(!asked.some((path) => path.includes('session-talk')));
 }
 

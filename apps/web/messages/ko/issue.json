@@ -456,6 +456,20 @@
       "skipped": "건너뜀"
     }
   },
+  "pause": {
+    "pause": "일시 중지",
+    "resume": "재개",
+    "pauseFront": "일시 중지: 프런트 {front}",
+    "resumeFront": "재개: 프런트 {front}",
+    "paused": "일시 중지됨",
+    "confirmTitle": "{front} 프런트를 일시 중지할까요?",
+    "confirmText": "이 프런트의 작업 세션이 종료되며, 재개하면 다시 시작됩니다.",
+    "pausedDone": "{front} 프런트를 일시 중지했습니다.",
+    "resumedDone": "{front} 프런트를 재개했습니다."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "세션",
     "kinds": {

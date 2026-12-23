@@ -456,6 +456,20 @@
       "skipped": "Пропущено"
     }
   },
+  "pause": {
+    "pause": "Призупинити",
+    "resume": "Відновити",
+    "pauseFront": "Призупинити напрям {front}",
+    "resumeFront": "Відновити напрям {front}",
+    "paused": "Призупинено",
+    "confirmTitle": "Призупинити {front}?",
+    "confirmText": "Робочі сесії цього напряму буде завершено, і вони почнуться знову, коли ви його відновите.",
+    "pausedDone": "{front}: роботу призупинено.",
+    "resumedDone": "{front}: роботу відновлено."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "Сесії",
     "kinds": {

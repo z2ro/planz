@@ -456,6 +456,20 @@
       "skipped": "رد شده"
     }
   },
+  "pause": {
+    "pause": "توقف موقت",
+    "resume": "ادامه",
+    "pauseFront": "توقف موقت جبههٔ {front}",
+    "resumeFront": "ادامهٔ جبههٔ {front}",
+    "paused": "متوقف‌شده",
+    "confirmTitle": "{front} موقتاً متوقف شود؟",
+    "confirmText": "نشست‌های کاری این جبهه پایان می‌یابند و هنگام ادامه دوباره آغاز می‌شوند.",
+    "pausedDone": "{front} موقتاً متوقف شد.",
+    "resumedDone": "{front} ادامه یافت."
+  },
+  "mergeRequests": {
+    "title": "MRs"
+  },
   "sessions": {
     "title": "نشست‌ها",
     "kinds": {

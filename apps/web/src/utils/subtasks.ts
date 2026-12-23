@@ -110,6 +110,15 @@ export function openSubtasks<T extends { columnId: number }>(
   });
 }
 
+// Whether an issue is a front that work goes on in: it has no parent and is not closed.
+export function isOpenFront(
+  issue: { parentId: number | null; columnId: number },
+  columns: Column[],
+): boolean {
+  const columnById = new Map(columns.map((column) => [column.id, column]));
+  return issue.parentId === null && openSubtasks([issue], columnById).length > 0;
+}
+
 // parentStatus compares columns, not state types, so two columns of one state type,
 // such as In Progress and Code Review, stay apart.
 export function listedSubtasks<T extends { columnId: number }>(
