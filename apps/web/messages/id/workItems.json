@@ -95,7 +95,8 @@
       "item": "Item",
       "proof": "Bukti",
       "waiting": "Menunggu",
-      "waitingOnYou": "Menunggu Anda"
+      "waitingOnYou": "Menunggu Anda",
+      "session": "Sesi"
     },
     "waitingOn": "Menunggu {name}",
     "proofCount": "{done} dari {total}",

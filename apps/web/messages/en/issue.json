@@ -456,6 +456,20 @@
       "skipped": "Skipped"
     }
   },
+  "sessions": {
+    "title": "Sessions",
+    "kinds": {
+      "main": "Main session",
+      "implement": "Implementation session",
+      "review": "Review session"
+    },
+    "states": {
+      "running": "Running",
+      "queued": "Queued",
+      "idle": "Idle"
+    },
+    "opensInNewTab": "(opens in a new tab)"
+  },
   "documents": {
     "title": "Docs",
     "add": "Link a Docs page",

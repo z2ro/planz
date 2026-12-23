@@ -6,9 +6,11 @@ import { JSDOM } from 'jsdom';
 import { NextIntlClientProvider } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
 import common from '../../../../../messages/en/common.json';
+import issueMessages from '../../../../../messages/en/issue.json';
 import issueLinks from '../../../../../messages/en/issueLinks.json';
 import workItems from '../../../../../messages/en/workItems.json';
 import MapView from './MapView';
@@ -47,7 +49,7 @@ async function show(issues: BoardIssue[]) {
       { id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' },
       { id: 2, name: 'Done', stateType: 'completed', color: '#888888' },
     ],
-    customFields: [],
+    customFields: [{ id: 5, name: 'Sessões', fieldType: 'text', options: [] }],
     issues,
   } as unknown as ProjectDetail;
   await act(async () =>
@@ -55,21 +57,23 @@ async function show(issues: BoardIssue[]) {
       <NextIntlClientProvider
         locale="en"
         timeZone="UTC"
-        messages={{ common, issueLinks, workItems }}
+        messages={{ common, issue: issueMessages, issueLinks, workItems }}
       >
-        <MapView
-          project={project}
-          allIssues={issues}
-          filters={EMPTY_FILTER_SET}
-          columnCounts={new Map()}
-          customFields={[]}
-          settings={defaultViewSettings('map')}
-          onSettingsChange={() => {}}
-          onOpenIssue={(id) => opened.push(id)}
-          onAddIssue={() => {}}
-          newIssueDefaults={{}}
-          readOnly
-        />
+        <RelativeTimeProvider>
+          <MapView
+            project={project}
+            allIssues={issues}
+            filters={EMPTY_FILTER_SET}
+            columnCounts={new Map()}
+            customFields={[]}
+            settings={defaultViewSettings('map')}
+            onSettingsChange={() => {}}
+            onOpenIssue={(id) => opened.push(id)}
+            onAddIssue={() => {}}
+            newIssueDefaults={{}}
+            readOnly
+          />
+        </RelativeTimeProvider>
       </NextIntlClientProvider>,
     ),
   );
@@ -80,6 +84,9 @@ const button = (text: string) => {
   assert.ok(found, `no button "${text}"`);
   return found;
 };
+const inSession = (line: string) => ({
+  fieldValues: [{ fieldId: 5, value: line, valueEnd: null, optionIds: [] }],
+});
 const click = (text: string) => act(async () => button(text).click());
 
 describe('MapView', () => {
@@ -124,6 +131,40 @@ describe('MapView', () => {
     await click('Show closed (1)');
     assert.ok(button('Issue 3'));
     assert.deepEqual(opened, [2]);
+  });
+
+  it('opens a session with a link in a new tab, and not its issue', async () => {
+    const link = 'https://claude.ai/code/session_demo';
+    await show([
+      issue(1, inSession(`main | idle | 2026-01-01T09:00:00Z | demo-laptop | | | ${link}`)),
+    ]);
+    const card = document.querySelector<HTMLAnchorElement>(`a[href="${link}"]`);
+    assert.ok(card);
+    assert.equal(card.target, '_blank');
+    assert.ok(card.relList.contains('noopener'));
+    assert.equal(card.closest('button'), null);
+    assert.equal(card.querySelector('a, button'), null);
+    for (const icon of card.querySelectorAll('svg'))
+      assert.equal(icon.getAttribute('aria-hidden'), 'true');
+    assert.match(card.textContent, /Main session \(opens in a new tab\).*Idle.*ago.*demo-laptop$/);
+    await act(async () => card.click());
+    assert.deepEqual(opened, []);
+  });
+
+  it('opens the issue of a session without a link', async () => {
+    const place = 'demo-laptop | demo-shop | feat/demo-cart';
+    await show([
+      issue(
+        1,
+        inSession(`review | running | 2026-01-01T09:00:00Z | ${place} | http://claude.ai/x`),
+      ),
+    ]);
+    assert.equal(document.querySelector('a[href*="claude.ai"]'), null);
+    const { textContent } = button('Review session');
+    assert.match(textContent, /Running.*ago.*demo-laptopdemo-shop · feat\/demo-cart$/);
+    assert.doesNotMatch(textContent, /new tab/);
+    await click('Review session');
+    assert.deepEqual(opened, [1]);
   });
 
   it('shows the empty state for no issues, and keeps the switch when every front is closed', async () => {

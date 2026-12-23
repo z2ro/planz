@@ -4,6 +4,7 @@ import {
   Flag,
   Hourglass,
   ListChecks,
+  SquareTerminal,
   type LucideIcon,
 } from 'lucide-react';
 import type { MapKind } from './issueMap';
@@ -15,6 +16,7 @@ export const MAP_KINDS: Record<MapKind, { icon: LucideIcon; color: string }> = {
   proof: { icon: ListChecks, color: 'var(--map-proof)' },
   waiting: { icon: Hourglass, color: 'var(--warning)' },
   waitingOnYou: { icon: BellRing, color: 'var(--warning)' },
+  session: { icon: SquareTerminal, color: 'var(--map-session)' },
 };
 
 export const BLOCKS_COLOR = 'var(--destructive-text)';

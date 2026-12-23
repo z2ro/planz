@@ -95,7 +95,8 @@
       "item": "項目",
       "proof": "證明",
       "waiting": "等待中",
-      "waitingOnYou": "等你處理"
+      "waitingOnYou": "等你處理",
+      "session": "工作階段"
     },
     "waitingOn": "等待 {name}",
     "proofCount": "{done}/{total}",

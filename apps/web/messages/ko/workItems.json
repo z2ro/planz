@@ -95,7 +95,8 @@
       "item": "항목",
       "proof": "증빙",
       "waiting": "대기 중",
-      "waitingOnYou": "내 응답 대기 중"
+      "waitingOnYou": "내 응답 대기 중",
+      "session": "세션"
     },
     "waitingOn": "{name} 님을 기다리는 중",
     "proofCount": "{total}개 중 {done}개",

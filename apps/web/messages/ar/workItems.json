@@ -87,7 +87,8 @@
       "item": "عنصر",
       "proof": "إثبات",
       "waiting": "انتظار",
-      "waitingOnYou": "بانتظارك"
+      "waitingOnYou": "بانتظارك",
+      "session": "جلسة"
     },
     "waitingOn": "بانتظار {name}",
     "proofCount": "{done} من {total}",

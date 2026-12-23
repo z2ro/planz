@@ -1,0 +1,57 @@
+import type { Column } from '@/lib/api/endpoints/columns';
+import type { CustomField } from '@/lib/api/endpoints/customFields';
+import type { IssueFieldValueEntry } from '@/lib/api/endpoints/issues';
+import { namedFieldText } from '@/utils/fieldValues';
+import { openSubtasks } from '@/utils/subtasks';
+
+const SESSION_FIELDS = ['sessions', 'sessões'];
+const KINDS = ['main', 'implement', 'review'] as const;
+const STATES = ['running', 'queued', 'idle'] as const;
+const CELLS = 7;
+const UTC_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|\+00:00)$/;
+// With the slash, so no other host or user name can follow the address.
+const LINK_PREFIX = 'https://claude.ai/';
+
+export interface IssueSession {
+  kind: (typeof KINDS)[number];
+  state: (typeof STATES)[number];
+  since: string;
+  machine: string;
+  repository: string;
+  branch: string;
+  // Null when the line has no link, or one that is not to a conversation.
+  link: string | null;
+}
+
+function parseLine(line: string): IssueSession | null {
+  const cells = line.split('|').map((cell) => cell.trim());
+  if (cells.length !== CELLS) return null;
+  const [kindCell, stateCell, since, machine, repository, branch, link] = cells;
+  const kind = KINDS.find((each) => each === kindCell);
+  const state = STATES.find((each) => each === stateCell);
+  if (!kind || !state || !machine) return null;
+  if (!UTC_TIME.test(since) || Number.isNaN(Date.parse(since))) return null;
+  return {
+    kind,
+    state,
+    since,
+    machine,
+    repository,
+    branch,
+    link: link.startsWith(LINK_PREFIX) ? link : null,
+  };
+}
+
+// The open Claude Code sessions scripts write into a text field of the issue, one per line:
+// kind | state | since | machine | repository | branch | link
+// A line in another format is left out, and a closed issue has no session.
+export function issueSessions(
+  issue: { columnId: number },
+  values: IssueFieldValueEntry[],
+  fields: CustomField[],
+  columnById: Map<number, Column>,
+): IssueSession[] {
+  if (openSubtasks([issue], columnById).length === 0) return [];
+  const text = namedFieldText(values, fields, SESSION_FIELDS, ['text']) ?? '';
+  return text.split('\n').flatMap((line) => parseLine(line) ?? []);
+}

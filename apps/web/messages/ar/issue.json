@@ -456,6 +456,20 @@
       "skipped": "تم تخطيه"
     }
   },
+  "sessions": {
+    "title": "الجلسات",
+    "kinds": {
+      "main": "الجلسة الرئيسية",
+      "implement": "جلسة تنفيذ",
+      "review": "جلسة مراجعة"
+    },
+    "states": {
+      "running": "قيد التشغيل",
+      "queued": "في الانتظار",
+      "idle": "خاملة"
+    },
+    "opensInNewTab": "(يُفتح في تبويب جديد)"
+  },
   "documents": {
     "title": "المستندات",
     "add": "ربط مستند",

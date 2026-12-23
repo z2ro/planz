@@ -456,6 +456,20 @@
       "skipped": "رد شده"
     }
   },
+  "sessions": {
+    "title": "نشست‌ها",
+    "kinds": {
+      "main": "نشست اصلی",
+      "implement": "نشست پیاده‌سازی",
+      "review": "نشست بازبینی"
+    },
+    "states": {
+      "running": "در حال اجرا",
+      "queued": "در صف",
+      "idle": "بیکار"
+    },
+    "opensInNewTab": "(در تب جدید باز می‌شود)"
+  },
   "documents": {
     "title": "مستندات",
     "add": "اتصال یک صفحه مستندات",

@@ -11,11 +11,12 @@ import IssueChecklistsPanel from './IssueChecklistsPanel';
 import IssueDevelopmentPanel from './IssueDevelopmentPanel';
 import IssueDocumentsPanel from './IssueDocumentsPanel';
 import IssueLinksPanel from './IssueLinksPanel';
+import IssueSessionsPanel from './IssueSessionsPanel';
 import IssueSubtasksPanel from './IssueSubtasksPanel';
 import IssueWorklogPanel from './IssueWorklogPanel';
 
 // The collapsible sections under the written content, in the order of the add bar, then
-// those a build adds. Each one shows only when it has something in it or is being added
+// the sessions and those a build adds. Each one shows only when it has something in it or is being added
 // to; what is being added is held by the issue detail, which renders the add bar as well.
 export default function IssueDetailSections({
   project,
@@ -99,6 +100,8 @@ export default function IssueDetailSections({
           onAddingChange={(on) => onAddingChange(on ? { section: 'worklog' } : null)}
         />
       )}
+
+      <IssueSessionsPanel project={project} issue={issue} />
 
       <IssueSectionExtras project={project} issue={issue} />
     </>

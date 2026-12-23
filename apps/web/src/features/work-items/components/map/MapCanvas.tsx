@@ -7,6 +7,7 @@ import { toFlowEdges, toFlowNodes, type MapAnswerRequest } from '../../utils/map
 import { MAP_KINDS } from '../../utils/mapKinds';
 import MapIssueNode from './MapIssueNode';
 import MapProofNode from './MapProofNode';
+import MapSessionNode from './MapSessionNode';
 import MapWaitingNode from './MapWaitingNode';
 
 const NODE_TYPES = {
@@ -15,6 +16,7 @@ const NODE_TYPES = {
   proof: MapProofNode,
   waiting: MapWaitingNode,
   waitingOnYou: MapWaitingNode,
+  session: MapSessionNode,
 } satisfies Record<MapKind, unknown>;
 
 const minimapColor = (node: Node) => MAP_KINDS[node.type as MapKind].color;

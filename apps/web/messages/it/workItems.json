@@ -95,7 +95,8 @@
       "item": "Elemento",
       "proof": "Prova",
       "waiting": "In attesa",
-      "waitingOnYou": "In attesa di te"
+      "waitingOnYou": "In attesa di te",
+      "session": "Sessione"
     },
     "waitingOn": "In attesa di {name}",
     "proofCount": "{done} di {total}",

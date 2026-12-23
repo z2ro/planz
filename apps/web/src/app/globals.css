@@ -106,6 +106,7 @@
   --warning: oklch(0.52 0.11 72);
   --map-front: oklch(0.5 0.14 255);
   --map-proof: oklch(0.5 0.11 155);
+  --map-session: oklch(0.5 0.15 305);
   /* One pair for light and dark: .dark does not override it. */
   --pro: oklch(0.87 0.16 92);
   --pro-foreground: oklch(0.25 0.05 80);
@@ -182,6 +183,7 @@
   --warning: oklch(0.82 0.14 80);
   --map-front: oklch(0.76 0.12 255);
   --map-proof: oklch(0.8 0.13 155);
+  --map-session: oklch(0.78 0.12 305);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.62 0 0);
@@ -1952,11 +1954,15 @@ span.issue-ref {
 [dir='rtl'] .map-node {
   direction: rtl;
 }
-/* The one card of the map that asks for the reader: a tint and a ring no other card has. */
+/* The one card of the map that asks for the reader: a tint, and a ring no other card has. */
 .map-node-waiting-on-you,
 .map-node-waiting-on-you:hover {
   background-color: color-mix(in oklab, var(--warning) 18%, var(--card));
   box-shadow: 0 0 0 2px var(--warning);
+}
+.map-node-session-running,
+.map-node-session-running:hover {
+  background-color: color-mix(in oklab, var(--map-session) 12%, var(--card));
 }
 /* A note's own color over the theme's card color. The lightness is bounded, so the theme's
    text reads on any stored hex. */
