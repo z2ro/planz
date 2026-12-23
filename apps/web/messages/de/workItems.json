@@ -104,7 +104,20 @@
     "showClosedFronts": "Geschlossene Fronten anzeigen ({count})",
     "hideClosedFronts": "Geschlossene Fronten ausblenden ({count})",
     "fitView": "An Bildschirm anpassen",
-    "minimap": "Übersichtskarte"
+    "minimap": "Übersichtskarte",
+    "answer": {
+      "approve": "Genehmigen",
+      "approved": "Genehmigt",
+      "reply": "Antworten",
+      "replyPlaceholder": "Antwort schreiben…",
+      "openIssue": "Vorgang öffnen",
+      "noQuestion": "In den Kommentaren dieses Vorgangs wurde keine Frage eines Agenten an Sie gefunden.",
+      "edited": "Diese Frage wurde bearbeitet und kann nicht genehmigt werden. Der Agent wird erneut fragen.",
+      "changed": "Die Frage hat sich geändert, daher wurde Ihre Antwort nicht gesendet. Lesen Sie die Frage und antworten Sie erneut.",
+      "gone": "Die Frage wurde gelöscht, daher wurde Ihre Antwort nicht gesendet.",
+      "answered": "Sie haben diese Frage bereits beantwortet. Sie können erneut antworten.",
+      "sent": "Antwort gesendet"
+    }
   },
   "bulk": {
     "selected": "{count} ausgewählt",

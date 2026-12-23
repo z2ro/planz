@@ -104,7 +104,20 @@
     "showClosedFronts": "Kapalı cepheleri göster ({count})",
     "hideClosedFronts": "Kapalı cepheleri gizle ({count})",
     "fitView": "Ekrana sığdır",
-    "minimap": "Mini harita"
+    "minimap": "Mini harita",
+    "answer": {
+      "approve": "Onayla",
+      "approved": "Onaylandı",
+      "reply": "Yanıtla",
+      "replyPlaceholder": "Bir yanıt yazın…",
+      "openIssue": "İşi aç",
+      "noQuestion": "Bu işin yorumlarında size yönelik bir ajan sorusu bulunamadı.",
+      "edited": "Bu soru düzenlendiği için onaylanamaz. Ajan yeniden soracak.",
+      "changed": "Soru değiştiği için yanıtınız gönderilmedi. Soruyu okuyup yeniden yanıtlayın.",
+      "gone": "Soru silindiği için yanıtınız gönderilmedi.",
+      "answered": "Bu soruyu zaten yanıtladınız. Yeniden yanıtlayabilirsiniz.",
+      "sent": "Yanıt gönderildi"
+    }
   },
   "bulk": {
     "selected": "{count} seçildi",

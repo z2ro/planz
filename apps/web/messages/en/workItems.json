@@ -104,7 +104,20 @@
     "showClosedFronts": "Show closed fronts ({count})",
     "hideClosedFronts": "Hide closed fronts ({count})",
     "fitView": "Fit to screen",
-    "minimap": "Minimap"
+    "minimap": "Minimap",
+    "answer": {
+      "approve": "Approve",
+      "approved": "Approved",
+      "reply": "Reply",
+      "replyPlaceholder": "Write a reply…",
+      "openIssue": "Open issue",
+      "noQuestion": "No agent question for you was found in the comments of this issue.",
+      "edited": "This question was edited, so it cannot be approved. The agent will ask again.",
+      "changed": "The question changed, so your answer was not sent. Read it and answer again.",
+      "gone": "The question was deleted, so your answer was not sent.",
+      "answered": "You already answered this question. You can answer again.",
+      "sent": "Answer sent"
+    }
   },
   "bulk": {
     "selected": "{count} selected",

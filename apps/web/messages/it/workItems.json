@@ -104,7 +104,20 @@
     "showClosedFronts": "Mostra fronti chiusi ({count})",
     "hideClosedFronts": "Nascondi fronti chiusi ({count})",
     "fitView": "Adatta allo schermo",
-    "minimap": "Minimappa"
+    "minimap": "Minimappa",
+    "answer": {
+      "approve": "Approva",
+      "approved": "Approvato",
+      "reply": "Rispondi",
+      "replyPlaceholder": "Scrivi una risposta…",
+      "openIssue": "Apri issue",
+      "noQuestion": "Nessuna domanda di un agente per te è stata trovata nei commenti di questa issue.",
+      "edited": "Questa domanda è stata modificata e non può essere approvata. L'agente la farà di nuovo.",
+      "changed": "La domanda è cambiata, quindi la tua risposta non è stata inviata. Leggila e rispondi di nuovo.",
+      "gone": "La domanda è stata eliminata, quindi la tua risposta non è stata inviata.",
+      "answered": "Hai già risposto a questa domanda. Puoi rispondere di nuovo.",
+      "sent": "Risposta inviata"
+    }
   },
   "bulk": {
     "selected": "{count} selezionate",

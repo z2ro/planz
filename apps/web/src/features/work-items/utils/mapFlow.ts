@@ -11,16 +11,27 @@ import {
 } from './issueMap';
 import { BLOCKS_COLOR, MAP_KINDS } from './mapKinds';
 
+export interface MapAnswerRequest {
+  issueId: number;
+  // Whether the dialog opens with the caret in the reply box.
+  reply: boolean;
+}
+
+interface MapNodeActions {
+  onToggleClosed: (issueId: number) => void;
+  onAnswer: (request: MapAnswerRequest) => void;
+}
+
 type FlowNode<T> = Node<T & Record<string, unknown>>;
 export type MapIssueFlowNode = FlowNode<
-  (MapFrontNode | MapItemNode) & { onToggleClosed: (issueId: number) => void }
+  (MapFrontNode | MapItemNode) & Pick<MapNodeActions, 'onToggleClosed'>
 >;
 export type MapProofFlowNode = FlowNode<MapProofNode>;
-export type MapWaitingFlowNode = FlowNode<MapWaitingNode>;
+export type MapWaitingFlowNode = FlowNode<MapWaitingNode & Pick<MapNodeActions, 'onAnswer'>>;
 
 export const handleId = (type: 'source' | 'target', side: MapSide) => `${type}-${side}`;
 
-export function toFlowNodes(nodes: MapNode[], onToggleClosed: (issueId: number) => void): Node[] {
+export function toFlowNodes(nodes: MapNode[], actions: MapNodeActions): Node[] {
   return nodes.map((node) => {
     const size = { width: CARD_WIDTH, height: node.height };
     return {
@@ -30,7 +41,7 @@ export function toFlowNodes(nodes: MapNode[], onToggleClosed: (issueId: number) 
       ...size,
       // Keeps xyflow's handle positions, and with them the arrows, when the nodes are rebuilt.
       measured: size,
-      data: { ...node, onToggleClosed },
+      data: { ...node, ...actions },
     };
   });
 }

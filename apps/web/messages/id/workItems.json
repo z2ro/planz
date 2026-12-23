@@ -104,7 +104,20 @@
     "showClosedFronts": "Tampilkan front yang ditutup ({count})",
     "hideClosedFronts": "Sembunyikan front yang ditutup ({count})",
     "fitView": "Sesuaikan dengan layar",
-    "minimap": "Peta mini"
+    "minimap": "Peta mini",
+    "answer": {
+      "approve": "Setujui",
+      "approved": "Disetujui",
+      "reply": "Balas",
+      "replyPlaceholder": "Tulis balasan…",
+      "openIssue": "Buka issue",
+      "noQuestion": "Tidak ada pertanyaan agen untuk Anda di komentar issue ini.",
+      "edited": "Pertanyaan ini telah diedit sehingga tidak dapat disetujui. Agen akan bertanya lagi.",
+      "changed": "Pertanyaan berubah sehingga jawaban Anda tidak dikirim. Baca pertanyaannya dan jawab lagi.",
+      "gone": "Pertanyaan telah dihapus sehingga jawaban Anda tidak dikirim.",
+      "answered": "Anda sudah menjawab pertanyaan ini. Anda dapat menjawab lagi.",
+      "sent": "Jawaban terkirim"
+    }
   },
   "bulk": {
     "selected": "{count} dipilih",

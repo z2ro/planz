@@ -104,7 +104,20 @@
     "showClosedFronts": "Mostrar frentes cerrados ({count})",
     "hideClosedFronts": "Ocultar frentes cerrados ({count})",
     "fitView": "Ajustar a la pantalla",
-    "minimap": "Minimapa"
+    "minimap": "Minimapa",
+    "answer": {
+      "approve": "Aprobar",
+      "approved": "Aprobado",
+      "reply": "Responder",
+      "replyPlaceholder": "Escribe una respuesta…",
+      "openIssue": "Abrir ticket",
+      "noQuestion": "No se ha encontrado ninguna pregunta de un agente para ti en los comentarios de este ticket.",
+      "edited": "Esta pregunta se ha editado y no se puede aprobar. El agente volverá a preguntar.",
+      "changed": "La pregunta ha cambiado y tu respuesta no se ha enviado. Léela y responde de nuevo.",
+      "gone": "La pregunta se ha eliminado y tu respuesta no se ha enviado.",
+      "answered": "Ya has respondido a esta pregunta. Puedes responder de nuevo.",
+      "sent": "Respuesta enviada"
+    }
   },
   "bulk": {
     "selected": "{count} seleccionados",

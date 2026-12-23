@@ -102,6 +102,7 @@ const build = (issues: BoardIssue[], options: Partial<Parameters<typeof buildIss
     viewer,
     expandedFronts: new Set(),
     showClosedFronts: false,
+    readOnly: false,
     ...options,
   });
 

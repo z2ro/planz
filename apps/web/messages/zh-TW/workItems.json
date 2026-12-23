@@ -104,7 +104,20 @@
     "showClosedFronts": "顯示已關閉的主線 ({count})",
     "hideClosedFronts": "隱藏已關閉的主線 ({count})",
     "fitView": "符合螢幕大小",
-    "minimap": "縮圖"
+    "minimap": "縮圖",
+    "answer": {
+      "approve": "核准",
+      "approved": "已核准",
+      "reply": "回覆",
+      "replyPlaceholder": "輸入回覆…",
+      "openIssue": "開啟工作項目",
+      "noQuestion": "在此工作項目的留言中找不到代理向你提出的問題。",
+      "edited": "此問題已被編輯，無法核准。代理會再次提問。",
+      "changed": "問題已變更，你的回答未送出。請閱讀問題後重新回答。",
+      "gone": "問題已被刪除，你的回答未送出。",
+      "answered": "你已回答過此問題，可以再次回答。",
+      "sent": "回答已送出"
+    }
   },
   "bulk": {
     "selected": "已選擇 {count} 項",
