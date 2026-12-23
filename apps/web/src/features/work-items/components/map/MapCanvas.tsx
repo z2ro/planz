@@ -3,7 +3,7 @@ import { Background, Controls, MiniMap, ReactFlow, type Node } from '@xyflow/rea
 import '@xyflow/react/dist/style.css';
 import { useTranslations } from 'next-intl';
 import type { MapEdge, MapKind, MapNode } from '../../utils/issueMap';
-import { toFlowEdges, toFlowNodes } from '../../utils/mapFlow';
+import { toFlowEdges, toFlowNodes, type MapAnswerRequest } from '../../utils/mapFlow';
 import { MAP_KINDS } from '../../utils/mapKinds';
 import MapIssueNode from './MapIssueNode';
 import MapProofNode from './MapProofNode';
@@ -23,15 +23,20 @@ const minimapColor = (node: Node) => MAP_KINDS[node.type as MapKind].color;
 export default function MapCanvas({
   map,
   onToggleClosed,
+  onAnswer,
   onOpenIssue,
 }: {
   map: { nodes: MapNode[]; edges: MapEdge[] };
   onToggleClosed: (issueId: number) => void;
+  onAnswer: (request: MapAnswerRequest) => void;
   onOpenIssue: (issueId: number) => void;
 }) {
   const t = useTranslations('workItems.map');
   const tZoom = useTranslations('common.documentViewer');
-  const nodes = useMemo(() => toFlowNodes(map.nodes, onToggleClosed), [map, onToggleClosed]);
+  const nodes = useMemo(
+    () => toFlowNodes(map.nodes, { onToggleClosed, onAnswer }),
+    [map, onToggleClosed, onAnswer],
+  );
   const edges = useMemo(() => toFlowEdges(map.edges), [map]);
 
   return (

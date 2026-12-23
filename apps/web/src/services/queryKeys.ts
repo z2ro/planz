@@ -381,6 +381,9 @@ export const qk = {
   timeline: (id: number) => ['feed', id, 'timeline'] as const,
   timelineItems: (id: number, from: string, to: string | null) =>
     ['feed', id, 'timelineItems', from, to] as const,
+  // The question an issue's agent asked the viewer. Outside the feed key: the text on screen
+  // must not change while the viewer approves it.
+  issueQuestion: (id: number) => ['issueQuestion', id] as const,
   // Initiatives: the lists of a project or a Home scope (params narrow, group and page them),
   // under one prefix that a change to an initiative is written through, one initiative, and one
   // initiative's activity feed.

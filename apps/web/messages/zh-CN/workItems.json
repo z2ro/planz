@@ -104,7 +104,21 @@
     "showClosedFronts": "显示已关闭的主线 ({count})",
     "hideClosedFronts": "隐藏已关闭的主线 ({count})",
     "fitView": "适应屏幕",
-    "minimap": "缩略图"
+    "minimap": "缩略图",
+    "answer": {
+      "approve": "批准",
+      "approvingMeans": "批准意味着：",
+      "inConversation": "请在与代理的对话中回答此问题。无法在此处回答。",
+      "reply": "回复",
+      "replyPlaceholder": "输入回复…",
+      "openIssue": "打开工作项",
+      "noQuestion": "在此工作项的评论中未找到代理向你提出的问题。",
+      "edited": "此问题已被编辑，无法批准。代理会再次提问。",
+      "changed": "问题已更改，你的回答未发送。请阅读问题后重新回答。",
+      "gone": "问题已被删除，你的回答未发送。",
+      "answered": "你已回答过此问题，可以再次回答。",
+      "sent": "回答已发送"
+    }
   },
   "bulk": {
     "selected": "已选择 {count} 项",

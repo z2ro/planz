@@ -1,0 +1,464 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import { act } from 'react';
+import type { Root } from 'react-dom/client';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { JSDOM } from 'jsdom';
+import { NextIntlClientProvider } from 'next-intl';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { toast } from 'sonner';
+import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import type { FeedItem, FeedPage } from '@/lib/api/endpoints/activity';
+import type { BoardIssue } from '@/lib/api/endpoints/issues';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { EMPTY_FILTER_SET } from '@/utils/filters';
+import { defaultViewSettings } from '@/utils/viewSettings';
+import common from '../../../../../messages/en/common.json';
+import issueMessages from '../../../../../messages/en/issue.json';
+import issueLinks from '../../../../../messages/en/issueLinks.json';
+import workItems from '../../../../../messages/en/workItems.json';
+import germanWorkItems from '../../../../../messages/de/workItems.json';
+
+const { spyOn } = createRequire(import.meta.url)('bun:test') as {
+  spyOn: <T extends object, K extends keyof T>(
+    target: T,
+    key: K,
+  ) => { mockImplementation: (run: T[K]) => { mockRestore: () => void } };
+};
+
+const text = workItems.map.answer;
+
+const domGlobals = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'HTMLElement',
+  'HTMLInputElement',
+  'HTMLAnchorElement',
+  'HTMLFormElement',
+  'DocumentFragment',
+  'Node',
+  'Element',
+  'SVGElement',
+  'NodeFilter',
+  'Event',
+  'CustomEvent',
+  'getComputedStyle',
+  'MutationObserver',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+];
+const replacedGlobals = [...domGlobals, 'fetch', 'ResizeObserver', 'IS_REACT_ACT_ENVIRONMENT'];
+
+const comment = (id: number, body: string, patch: Partial<FeedItem> = {}) =>
+  ({
+    id,
+    issueId: 1,
+    kind: 'comment',
+    replyToId: null,
+    actorUserId: 'a-build',
+    actorName: 'Build agent',
+    actorSource: null,
+    body,
+    createdAt: `2026-01-01T00:${String(id).padStart(2, '0')}:00.000Z`,
+    editedAt: null,
+    reactions: [],
+    repositoryComment: null,
+    ...patch,
+  }) as FeedItem;
+const QUESTION = comment(10, 'Deploy the **demo** build, @ada?\n\nApproved = deploy to staging');
+
+let dom: JSDOM;
+let root: Root;
+let client: QueryClient;
+let saved: Map<string, PropertyDescriptor | undefined>;
+let restore: (() => void)[];
+let toasts: string[];
+let opened: number[];
+// The feed as pages of top-level comments, each with its replies.
+let pages: FeedItem[][];
+let posted: { url: string; body: unknown }[];
+let postResponse: () => Promise<Response>;
+
+const wait = (ms = 20) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+function feedPage(url: URL): FeedPage {
+  assert.equal(url.searchParams.get('filter'), 'comments');
+  const cursor = url.searchParams.get('cursor');
+  const index = cursor ? (JSON.parse(cursor) as { id: number }).id : 0;
+  return {
+    items: pages[index] ?? [],
+    nextCursor: index + 1 < pages.length ? { ts: 'next', id: index + 1 } : null,
+  };
+}
+
+beforeEach(async () => {
+  saved = new Map(
+    replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
+  );
+  dom = new JSDOM('<!doctype html><div id="root"></div>', {
+    url: 'https://example.test/',
+    pretendToBeVisual: true,
+  });
+  dom.window.Range.prototype.getClientRects = () => [] as never;
+  dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
+  dom.window.__ITSAPLAN_ENV__ = { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' };
+  const values: Record<string, unknown> = {
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/feed')) return Response.json(feedPage(url));
+      if (init?.method === 'POST' && url.pathname.endsWith('/comments')) {
+        posted.push({ url: url.pathname, body: JSON.parse(String(init.body)) });
+        return postResponse();
+      }
+      return Response.json(null);
+    },
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  for (const name of domGlobals) values[name] = dom.window[name as keyof typeof dom.window];
+  for (const [name, value] of Object.entries(values))
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+
+  toasts = [];
+  opened = [];
+  posted = [];
+  pages = [[QUESTION]];
+  postResponse = async () => Response.json(comment(99, 'sent'), { status: 201 });
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+    mutationCache: new MutationCache({ onError: (error) => void toasts.push(error.message) }),
+  });
+  const auth = await import('@/lib/auth-client');
+  const session = {
+    data: { user: { id: 'u-ada', name: 'Ada Example', username: 'ada' } },
+  } as unknown as ReturnType<typeof auth.useSession>;
+  const sessionSpy = spyOn(auth, 'useSession').mockImplementation(() => session);
+  const toastSpy = spyOn(toast, 'success').mockImplementation(((message: string) =>
+    toasts.push(message)) as typeof toast.success);
+  restore = [() => sessionSpy.mockRestore(), () => toastSpy.mockRestore()];
+  const { createRoot } = await import('react-dom/client');
+  root = createRoot(document.getElementById('root')!);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  await wait(5);
+  client.clear();
+  for (const undo of restore) undo();
+  dom.window.close();
+  for (const [name, descriptor] of saved) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+    else Reflect.deleteProperty(globalThis, name);
+  }
+});
+
+async function show({ readOnly = false, canEdit = true, messages = workItems } = {}) {
+  const { default: MapView } = await import('./MapView');
+  const issues = [
+    {
+      id: 1,
+      projectId: 1,
+      identifier: 'DEMO-1',
+      title: 'Release the demo',
+      columnId: 1,
+      parentId: null,
+      links: [],
+      checklists: [],
+      fieldValues: [{ fieldId: 5, value: 'ada', valueEnd: null, optionIds: [] }],
+    },
+  ] as unknown as BoardIssue[];
+  const project = {
+    project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
+    columns: [{ id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' }],
+    customFields: [{ id: 5, name: 'Waiting on', fieldType: 'text', options: [] }],
+    assignees: [
+      { userId: 'u-ada', name: 'Ada Example', kind: 'member', image: null },
+      { userId: 'a-build', name: 'Build agent', kind: 'agent', image: null },
+    ],
+    viewer: { role: 'member' },
+    permissions: { work_items: { edit: canEdit } },
+    issues,
+  } as unknown as ProjectDetail;
+  await act(async () =>
+    root.render(
+      <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
+        <QueryClientProvider client={client}>
+          <NextIntlClientProvider
+            locale="en"
+            timeZone="UTC"
+            messages={{ common, issue: issueMessages, issueLinks, workItems: messages }}
+          >
+            <RelativeTimeProvider>
+              <MapView
+                project={project}
+                allIssues={issues}
+                filters={EMPTY_FILTER_SET}
+                columnCounts={new Map()}
+                customFields={[]}
+                settings={defaultViewSettings('map')}
+                onSettingsChange={() => {}}
+                onOpenIssue={(id) => opened.push(id)}
+                onAddIssue={() => {}}
+                newIssueDefaults={{}}
+                readOnly={readOnly}
+              />
+            </RelativeTimeProvider>
+          </NextIntlClientProvider>
+        </QueryClientProvider>
+      </AppRouterContext.Provider>,
+    ),
+  );
+}
+
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const box = () => dialog()?.querySelector('textarea') ?? null;
+const findButton = (scope: ParentNode | null, label: string) =>
+  [...(scope?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === label);
+
+function button(label: string): HTMLButtonElement {
+  const found = findButton(dialog(), label);
+  assert.ok(found, `no button "${label}" in the dialog`);
+  return found;
+}
+
+async function click(element: HTMLElement) {
+  await act(async () => element.click());
+  await wait();
+}
+
+async function open(label: string, messages = workItems) {
+  await show({ messages });
+  const card = findButton(document.getElementById('root'), label);
+  assert.ok(card, `no button "${label}" on the card`);
+  await click(card);
+  assert.ok(dialog());
+}
+
+async function type(value: string) {
+  const area = box()!;
+  const { set } = Object.getOwnPropertyDescriptor(
+    dom.window.HTMLTextAreaElement.prototype,
+    'value',
+  )!;
+  await act(async () => {
+    set!.call(area, value);
+    area.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+
+const shows = (value: string) => dialog()?.textContent?.includes(value) ?? false;
+
+describe('answering from the map', () => {
+  it('offers no buttons on a read-only board or to a viewer who may not comment', async () => {
+    for (const props of [{ readOnly: true }, { canEdit: false }]) {
+      await show(props);
+      assert.ok(document.body.textContent?.includes(workItems.map.kinds.waitingOnYou));
+      assert.equal(findButton(document, text.approve), undefined);
+      assert.equal(findButton(document, text.reply), undefined);
+    }
+  });
+
+  it('opens the dialog from a button without opening the issue, which the card still does', async () => {
+    await open(text.approve);
+    assert.deepEqual(opened, []);
+    assert.ok(shows('DEMO-1') && shows('Release the demo'));
+    assert.equal(dialog()!.querySelector('strong')?.textContent, 'demo');
+    await act(async () => findButton(document, workItems.map.kinds.waitingOnYou)!.click());
+    assert.deepEqual(opened, [1]);
+  });
+
+  it('keeps the focus on the dialog itself for Approve', async () => {
+    await open(text.approve);
+    assert.ok(findButton(dialog(), text.approve));
+    assert.equal(document.activeElement, dialog());
+  });
+
+  it('puts the caret in the box for Reply', async () => {
+    await open(text.reply);
+    assert.equal(document.activeElement, box());
+  });
+
+  it('approves with a reply to the question, then closes', async () => {
+    await open(text.approve);
+    await click(button(text.approve));
+    assert.deepEqual(posted, [
+      { url: '/issues/1/comments', body: { body: 'Approved', replyToId: 10 } },
+    ]);
+    assert.equal(dialog(), null);
+    assert.deepEqual(toasts, [text.sent]);
+  });
+
+  it('says what approving means, and sends the word of the line in any interface language', async () => {
+    const german = germanWorkItems.map.answer;
+    for (const [word, messages, labels] of [
+      ['Aprovado', workItems, text],
+      ['Approved', germanWorkItems, german],
+      ['Aprovado', germanWorkItems, german],
+    ] as const) {
+      pages = [[comment(10, `Deploy, @ada?\n**${word.toLowerCase()} = deploy to staging**`)]];
+      await open(labels.approve, messages);
+      assert.ok(shows(`${labels.approvingMeans} deploy to staging`));
+      await click(button(labels.approve));
+      assert.deepEqual(posted.at(-1)?.body, { body: word, replyToId: 10 });
+    }
+  });
+
+  it('takes only a reply when no comment has a known ending', async () => {
+    pages = [[comment(10, 'Done, @ada')]];
+    await open(text.approve);
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    assert.ok(!shows(text.approvingMeans));
+    await type('Thanks');
+    await click(button(text.reply));
+    assert.deepEqual(posted[0].body, { body: 'Thanks', replyToId: 10 });
+  });
+
+  it('sends the viewer to the conversation for a question that asks for it', async () => {
+    pages = [[comment(10, 'Which plan, @ada?\n`Answer in the conversation`')]];
+    await open(text.reply);
+    assert.ok(shows('Which plan') && shows(text.inConversation));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    assert.equal(findButton(dialog(), text.reply), undefined);
+    assert.equal(box(), null);
+    await click(button(text.openIssue));
+    assert.deepEqual(opened, [1]);
+  });
+
+  it('shows the answer to a question for the conversation without offering another', async () => {
+    pages = [
+      [
+        comment(10, 'Which plan, @ada?\nAnswer in the conversation'),
+        comment(12, 'The small one', { actorUserId: 'u-ada', replyToId: 10 }),
+      ],
+    ];
+    await open(text.reply);
+    assert.ok(shows(text.inConversation) && shows('The small one'));
+    assert.ok(!shows(text.answered));
+  });
+
+  it('sends the typed text, and takes no approval beside it nor an empty reply', async () => {
+    await open(text.reply);
+    assert.equal(button(text.reply).disabled, true);
+    await type('   ');
+    assert.equal(button(text.reply).disabled, true);
+    assert.equal(button(text.approve).disabled, false);
+    await type(' Wait for Monday ');
+    assert.equal(button(text.approve).disabled, true);
+    await click(button(text.approve));
+    assert.equal(posted.length, 0);
+    await click(button(text.reply));
+    assert.deepEqual(posted[0].body, { body: 'Wait for Monday', replyToId: 10 });
+  });
+
+  it('reads every page for the question, and for a newer mention among the replies', async () => {
+    pages = [[comment(30, 'Done, @ada')], [comment(5, '@ada older?\nApproved = go')]];
+    await open(text.approve);
+    assert.ok(shows('older?') && !shows('Done'));
+    await click(button(text.approve));
+    assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 5 });
+    pages = [
+      [comment(20, '@ada first')],
+      [comment(1, 'Started'), comment(31, '@ada newest', { replyToId: 1 })],
+    ];
+    await open(text.reply);
+    assert.ok(shows('newest') && !shows('first'));
+  });
+
+  it('shows an edited question without Approve', async () => {
+    pages = [[{ ...QUESTION, editedAt: '2026-01-02T00:00:00.000Z' }]];
+    await open(text.approve);
+    assert.ok(shows('Deploy the') && shows(text.edited) && !shows(text.approvingMeans));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    await type('Ask again');
+    assert.equal(button(text.reply).disabled, false);
+  });
+
+  it('sends nothing when a newer question arrived, and shows it', async () => {
+    await open(text.approve);
+    pages = [[comment(11, 'Delete the demo, @ada?\nApproved = delete it'), QUESTION]];
+    await click(button(text.approve));
+    assert.equal(posted.length, 0);
+    assert.ok(shows(text.changed) && shows('Delete the demo') && !shows('Deploy the'));
+    assert.ok(shows(`${text.approvingMeans} delete it`));
+    await click(button(text.approve));
+    assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 11 });
+  });
+
+  it('sends nothing when the question was edited or deleted meanwhile, and keeps the text', async () => {
+    await open(text.reply);
+    await type('Yes');
+    pages = [
+      [
+        {
+          ...QUESTION,
+          body: 'Drop it, @ada?\nApproved = drop',
+          editedAt: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+    ];
+    await click(button(text.reply));
+    assert.ok(shows(text.changed) && shows('Drop it') && shows(text.edited));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    pages = [[]];
+    await click(button(text.reply));
+    assert.ok(shows(text.gone) && shows(text.noQuestion));
+    assert.equal(box()!.value, 'Yes');
+    assert.equal(posted.length, 0);
+  });
+
+  it('says there is no question and offers the issue', async () => {
+    pages = [[comment(1, '@ada look', { actorUserId: 'u-bob' })]];
+    await open(text.approve);
+    assert.ok(shows(text.noQuestion));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    assert.equal(box(), null);
+    await click(button(text.openIssue));
+    assert.deepEqual(opened, [1]);
+    assert.equal(dialog(), null);
+  });
+
+  it('shows the answer already given and takes another', async () => {
+    pages = [[QUESTION, comment(12, 'Go ahead', { actorUserId: 'u-ada', replyToId: 10 })]];
+    await open(text.approve);
+    assert.ok(shows(text.answered) && shows('Go ahead'));
+    await click(button(text.approve));
+    assert.equal(posted.length, 1);
+  });
+
+  it('sends once for two clicks, and stays open while sending', async () => {
+    let respond = (_response: Response) => {};
+    postResponse = () => new Promise((resolve) => (respond = resolve));
+    await open(text.approve);
+    await act(async () => {
+      const approve = button(text.approve);
+      approve.click();
+      approve.click();
+    });
+    await wait();
+    assert.equal(button(text.approve).disabled, true);
+    assert.equal(button(text.reply).disabled, true);
+    await click(dialog()!.querySelector<HTMLElement>('button[aria-label="Close"]')!);
+    assert.ok(dialog());
+    await act(async () => respond(Response.json(comment(99, 'sent'), { status: 201 })));
+    await wait();
+    assert.equal(posted.length, 1);
+    assert.equal(dialog(), null);
+  });
+
+  it('keeps the text when sending fails', async () => {
+    postResponse = async () => Response.json({ error: 'Server is down' }, { status: 500 });
+    await open(text.reply);
+    await type('Yes, go');
+    await click(button(text.reply));
+    assert.deepEqual(toasts, ['Server is down']);
+    assert.equal(box()!.value, 'Yes, go');
+    assert.equal(button(text.reply).disabled, false);
+  });
+});

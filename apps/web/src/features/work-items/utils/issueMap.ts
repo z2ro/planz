@@ -2,7 +2,7 @@ import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField, CustomFieldType } from '@/lib/api/endpoints/customFields';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { projectOfIssue } from '@/utils/mergedProjects';
+import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
 import { sortIssues } from '@/utils/project';
 import { openSubtasks, subtaskProgress } from '@/utils/subtasks';
 import type { Sort } from '@/utils/viewTypes';
@@ -19,6 +19,7 @@ const PROOF_LINE_HEIGHT = 20;
 const PROOF_LINES = 3;
 const WAITING_HEIGHT = 44;
 const QUESTION_HEIGHT = 36;
+const ANSWER_HEIGHT = 36;
 
 // The custom fields the map reads are found by name, in English or in Portuguese.
 const WAITING_FIELDS = ['waiting on', 'esperando'];
@@ -64,6 +65,7 @@ export interface MapWaitingNode extends MapNodeBase {
   kind: MapWaitingKind;
   name: string;
   question: string | null;
+  canAnswer: boolean;
 }
 
 export type MapNode = MapFrontNode | MapItemNode | MapProofNode | MapWaitingNode;
@@ -265,6 +267,7 @@ export function buildIssueMap({
   viewer,
   expandedFronts,
   showClosedFronts,
+  readOnly,
 }: {
   project: ProjectDetail;
   allIssues: BoardIssue[];
@@ -272,6 +275,7 @@ export function buildIssueMap({
   viewer: MapViewer | null;
   expandedFronts: ReadonlySet<number>;
   showClosedFronts: boolean;
+  readOnly: boolean;
 }): { nodes: MapNode[]; edges: MapEdge[]; closedFronts: number } {
   const columnById = new Map(project.columns.map((column) => [column.id, column]));
   const branches = buildBranches(
@@ -346,13 +350,19 @@ export function buildIssueMap({
       });
     }
     if (branch.waiting) {
+      const canAnswer =
+        !readOnly && branch.waiting.kind === 'waitingOnYou' && canOnIssue(project, issue, 'edit');
       addDetail({
         id: `waiting:${issue.id}`,
         issueId: issue.id,
         ...branch.waiting,
+        canAnswer,
         x: 0,
         y: nextY,
-        height: WAITING_HEIGHT + (branch.waiting.question ? QUESTION_HEIGHT : 0),
+        height:
+          WAITING_HEIGHT +
+          (branch.waiting.question ? QUESTION_HEIGHT : 0) +
+          (canAnswer ? ANSWER_HEIGHT : 0),
       });
     }
 
