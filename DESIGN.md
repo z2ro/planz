@@ -61,7 +61,8 @@ popover, so a divider shows on every surface.
   front, a proof and a Claude Code session apart on the map view: an icon, an arrow and the
   minimap. `map-session` also tints the card of a running session, and colors the session icons
   in the issue. A waiting card uses `warning`, a blocking arrow `destructive-text`. One set per
-  theme serves every palette.
+  theme serves every palette, except for a darker `map-proof` in light Tokyo Night. The name of an
+  arrow has a WCAG contrast of at least 4.5:1 on the map canvas in every built-in palette.
 - `pro` / `pro-foreground` — the yellow fill and dark label of the Upgrade to Pro button. One
   pair serves both themes; the label is Lc 78 on the fill.
 - `kanban-column-wip-*`, `kanban-card-blocked`, `row-blocked` — state tints. A tint keeps the

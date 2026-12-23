@@ -73,7 +73,7 @@ const toSrgb = (x: number) => {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
 };
 
-function toOklch(hex: string): [number, number, number] {
+export function toOklch(hex: string): [number, number, number] {
   const [r, g, b] = channels(hex).map((v) => toLinear(v / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);

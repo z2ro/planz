@@ -9,7 +9,14 @@ import {
   parseColorThemeCookie,
   parseCustomTheme,
 } from './colorThemes';
-import { apcaContrast, customThemeVars, fromOklch, isDarkColor, lightnessOf } from './customTheme';
+import {
+  apcaContrast,
+  customThemeVars,
+  fromOklch,
+  isDarkColor,
+  lightnessOf,
+  toOklch,
+} from './customTheme';
 
 // The color tokens globals.css sets for a built-in palette, as hex.
 function tokensOf(palette: string, dark: boolean): Record<string, string> {
@@ -28,6 +35,29 @@ function tokensOf(palette: string, dark: boolean): Record<string, string> {
   return Object.fromEntries(
     [...block.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], toHex(m[2])]),
   );
+}
+
+// The WCAG 2 contrast ratio.
+function contrastRatio(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const x = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+// The canvas of the map: `.react-flow` in globals.css mixes 1.5% of the text into the page.
+function canvasOf(tokens: Record<string, string>): string {
+  const [page, text] = ['--background', '--foreground'].map((token) => {
+    const [l, c, h] = toOklch(tokens[token]);
+    return [l, c * Math.cos(h), c * Math.sin(h)];
+  });
+  const [l, a, b] = page.map((value, i) => value * 0.985 + text[i] * 0.015);
+  return fromOklch(l, Math.hypot(a, b), Math.atan2(b, a));
 }
 
 const BUILT_IN = PALETTES.filter((palette) => palette !== 'custom');
@@ -101,6 +131,34 @@ describe('built-in palettes', () => {
               `${palette} ${dark ? 'dark' : 'light'}: ${text} on ${surface} is ${lc.toFixed(1)}`,
             );
           }
+      }
+  });
+
+  it('keep the colors of the map readable on its canvas', () => {
+    for (const palette of BUILT_IN)
+      for (const dark of [false, true]) {
+        // In the order of the cascade: the light block of a palette also outranks `.dark`.
+        const tokens = {
+          ...tokensOf('default', false),
+          ...tokensOf('default', dark),
+          ...tokensOf(palette, false),
+          ...tokensOf(palette, dark),
+        };
+        for (const token of [
+          '--map-front',
+          '--map-proof',
+          '--map-session',
+          '--warning',
+          '--destructive-text',
+          '--subtle-foreground',
+        ]) {
+          const color = tokens[/^var\((.+)\)$/.exec(tokens[token])?.[1] ?? token];
+          const ratio = contrastRatio(color, canvasOf(tokens));
+          assert.ok(
+            ratio >= 4.5,
+            `${palette} ${dark ? 'dark' : 'light'}: ${token} is ${ratio.toFixed(2)}`,
+          );
+        }
       }
   });
 

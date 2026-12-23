@@ -889,7 +889,7 @@
   --accent: #44475a;
   --accent-foreground: #f8f8f2;
   --destructive: #ff5555;
-  --destructive-text: #ff5555;
+  --destructive-text: #fe5d5b;
   --warning: #f1fa8c;
   --pro: #f1fa8c;
   --pro-foreground: #282a36;
@@ -947,6 +947,7 @@
   --destructive: #8c4351;
   --destructive-text: #88414f;
   --warning: #714000;
+  --map-proof: oklch(0.497 0.11 155);
   --pro: #8f5e15;
   --pro-foreground: #e6e7ed;
   --border: #c1c2c7;
@@ -1003,6 +1004,7 @@
   --destructive: #f7768e;
   --destructive-text: #f7768e;
   --warning: #e0af68;
+  --map-proof: oklch(0.8 0.13 155);
   --pro: #e0af68;
   --pro-foreground: #1a1b26;
   --border: #2d303d;
