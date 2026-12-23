@@ -24,6 +24,8 @@ export default function MapView({
   const [showClosedFronts, setShowClosedFronts] = useState(false);
   const [answering, setAnswering] = useState<MapAnswerRequest | null>(null);
   const answeredIssue = allIssues.find((issue) => issue.id === answering?.issueId);
+  // Or the dialog reopens when the card returns.
+  if (answering && !answeredIssue) setAnswering(null);
 
   const toggleClosed = useCallback((issueId: number) => {
     setExpandedFronts((current) => {
@@ -52,15 +54,15 @@ export default function MapView({
     ),
   );
 
-  if (project.issues.length === 0) return <WorkItemsEmpty filters={filters} />;
-
   return (
     <div className="flex h-full flex-col">
-      <MapToolbar
-        closedFronts={map.closedFronts}
-        showClosedFronts={showClosedFronts}
-        onToggleClosedFronts={() => setShowClosedFronts((shown) => !shown)}
-      />
+      {project.issues.length > 0 && (
+        <MapToolbar
+          closedFronts={map.closedFronts}
+          showClosedFronts={showClosedFronts}
+          onToggleClosedFronts={() => setShowClosedFronts((shown) => !shown)}
+        />
+      )}
       <div className="min-h-0 flex-1">
         {map.nodes.length === 0 ? (
           <WorkItemsEmpty filters={filters} />

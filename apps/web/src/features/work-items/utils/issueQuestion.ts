@@ -24,7 +24,7 @@ export interface IssueQuestion {
 
 const APPROVAL_RE = /^([`*]*)\s*(aprovado|approved)([\s`*]*)=\s*(.+)$/i;
 const CONVERSATION_RE =
-  /^[\s`*]*(?:responda na conversa|answer in the conversation)[\s`*]*\.?[\s`*]*$/i;
+  /^[\s`*]*(?:responda na conversa|answer in the conversation)[\s`*]*(?:\.[\s`*]*)?$/i;
 
 // The meaning without the marks around it. Marks inside it stay: in `rm *.log` they are text.
 function plainMeaning(raw: string, opened: string): string {

@@ -100,6 +100,17 @@ describe('findIssueQuestion', () => {
       assert.deepEqual(ending(line), expected, line);
   });
 
+  it('reads a very long last line in linear time', () => {
+    const line = `Answer in the conversation${'`'.repeat(200_000)}`;
+    const ending = (last: string) => find([comment(1, 'a-build', `@ada?\n${last}`)]).ending;
+    const start = performance.now();
+    assert.equal(ending(`${line}x`), null);
+    assert.equal(ending(line), 'conversation');
+    assert.equal(ending(`${line}.${'*'.repeat(200_000)}`), 'conversation');
+    const elapsed = performance.now() - start;
+    assert.ok(elapsed < 1000, `took ${Math.round(elapsed)} ms`);
+  });
+
   it("reports the viewer's newest reply to the question, whatever they answered elsewhere", () => {
     const question = comment(1, 'a-build', '@ada ok?');
     const answer = comment(2, 'u-ada', 'Approved', { replyToId: 1 });
