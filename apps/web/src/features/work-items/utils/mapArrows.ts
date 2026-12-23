@@ -1,8 +1,8 @@
 import { CARD_WIDTH, COLUMN_GAP, type MapEdge, type MapNode, type MapSide } from './issueMap';
 
-export const HEAD_LENGTH = 18;
+const HEAD_LENGTH = 18;
 // The room a name takes on the canvas, outline included.
-export const NAME_HEIGHT = 18;
+const NAME_HEIGHT = 18;
 // A block enters a card above the middle and leaves below it, clear of the other arrows.
 const BLOCK_SHIFT = 20;
 
@@ -70,35 +70,30 @@ function curveOf(edge: MapEdge, source: MapNode, target: MapNode) {
   return { curve, t: low, tip, gapX };
 }
 
-// The free height nearest to `wanted`. Whole numbers, so that a step of NAME_HEIGHT is exact.
+// The free height nearest to `wanted`, with `taken` in ascending order. Whole numbers, so that a
+// step of NAME_HEIGHT is exact.
 function freeHeight(taken: number[], wanted: number): number {
-  const slide = (step: number) => {
-    let y = Math.round(wanted);
-    for (;;) {
-      const hit = taken.find((other) => Math.abs(other - y) < NAME_HEIGHT);
-      if (hit === undefined) return y;
-      y = hit + step;
-    }
-  };
-  const above = slide(-NAME_HEIGHT);
-  const below = slide(NAME_HEIGHT);
+  const past = (step: number) => (y: number, other: number) =>
+    Math.abs(other - y) < NAME_HEIGHT ? other + step : y;
+  const above = taken.reduceRight(past(-NAME_HEIGHT), Math.round(wanted));
+  const below = taken.reduce(past(NAME_HEIGHT), Math.round(wanted));
   return wanted - above < below - wanted ? above : below;
 }
 
 const at = ({ x, y }: Point) => `${x},${y}`;
 
 // The arrows, in the order of `edges`. The names of one gap are stacked in one column, each at a
-// height of its own, and a name that has to leave its line takes the line along.
-export function placeArrows(nodes: MapNode[], edges: MapEdge[]): MapArrow[] {
+// height of its own, and a name that has to leave its line takes the line along. An edge whose card
+// is missing gets null.
+export function placeArrows(nodes: MapNode[], edges: MapEdge[]): (MapArrow | null)[] {
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const takenByGap = new Map<number, number[]>();
   // The blocks come last in `edges`, so they are the ones that make room.
   return edges.map((edge) => {
-    const { curve, t, tip, gapX } = curveOf(
-      edge,
-      nodeById.get(edge.source)!,
-      nodeById.get(edge.target)!,
-    );
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    if (!source || !target) return null;
+    const { curve, t, tip, gapX } = curveOf(edge, source, target);
     const [start, , , end] = curve;
     const { first, before, point, after, last } = split(curve, t);
 
@@ -106,6 +101,7 @@ export function placeArrows(nodes: MapNode[], edges: MapEdge[]): MapArrow[] {
     takenByGap.set(gapX, taken);
     const name = { x: gapX, y: freeHeight(taken, point.y) };
     taken.push(name.y);
+    taken.sort((a, b) => a - b);
     const moved = ({ x, y }: Point) => at({ x, y: y + name.y - point.y });
 
     return {
