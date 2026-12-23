@@ -176,6 +176,7 @@ async function show({
   canEdit = true,
   messages = workItems,
   issues = [CARD],
+  visible = undefined as BoardIssue[] | undefined,
 } = {}) {
   const { default: MapView } = await import('./MapView');
   const project = {
@@ -188,7 +189,7 @@ async function show({
     ],
     viewer: { role: 'member' },
     permissions: { work_items: { edit: canEdit } },
-    issues,
+    issues: visible ?? issues,
   } as unknown as ProjectDetail;
   await act(async () =>
     root.render(
@@ -257,6 +258,9 @@ async function type(value: string) {
   });
 }
 
+const boardIsEmpty = () =>
+  document.getElementById('root')!.textContent!.includes(workItems.empty.title);
+
 const shows = (value: string) => dialog()?.textContent?.includes(value) ?? false;
 
 describe('answering from the map', () => {
@@ -293,6 +297,36 @@ describe('answering from the map', () => {
       await click(findButton(document.getElementById('root'), text.reply)!);
       assert.ok(dialog());
     });
+
+  for (const [hidden, visible] of [
+    ['every card', []],
+    ['only its card', [OTHER_CARD]],
+  ] as const)
+    it(`keeps the dialog and the typed text while a filter hides ${hidden}`, async () => {
+      const issues = [CARD, OTHER_CARD];
+      await open(text.reply);
+      await type('Wait for Monday');
+      await show({ issues, visible: [...visible] });
+      await wait();
+      assert.equal(box()?.value, 'Wait for Monday');
+      assert.equal(boardIsEmpty(), visible.length === 0);
+      await show({ issues });
+      await wait();
+      assert.equal(box()?.value, 'Wait for Monday');
+      assert.ok(!boardIsEmpty());
+    });
+
+  it('stays closed when the card returns after a close on an empty board', async () => {
+    await open(text.reply);
+    await show({ visible: [] });
+    await wait();
+    await click(dialog()!.querySelector<HTMLElement>('button[aria-label="Close"]')!);
+    assert.ok(!dialog());
+    assert.ok(boardIsEmpty());
+    await show();
+    await wait();
+    assert.ok(!dialog(), 'the dialog opened by itself');
+  });
 
   it('keeps the dialog and the typed text when a refresh keeps the card', async () => {
     await open(text.reply);
