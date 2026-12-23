@@ -5,8 +5,12 @@ import { LOCALES } from '@/i18n/locales';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { buildIssueMap, CARD_WIDTH, COLUMN_GAP, type MapNode } from './issueMap';
-import { HEAD_LENGTH, NAME_HEIGHT } from './mapArrows';
 import { toFlowEdges } from './mapFlow';
+
+// The sizes the map is meant to have, apart from the constants of the code.
+const HEAD_SIZE = 18;
+const NAME_HEIGHT = 18;
+const BLOCK_SHIFT = 20;
 
 const WAITING = 1;
 const SESSIONS = 2;
@@ -45,7 +49,7 @@ const issue = (id: number, patch: object = {}) =>
     ...patch,
   }) as unknown as BoardIssue;
 
-function draw(issues: BoardIssue[]) {
+function layout(issues: BoardIssue[]) {
   const project = {
     project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
     columns: [{ id: 1, name: 'Todo', stateType: 'unstarted' }],
@@ -55,7 +59,7 @@ function draw(issues: BoardIssue[]) {
     ],
     issues,
   } as unknown as ProjectDetail;
-  const map = buildIssueMap({
+  return buildIssueMap({
     project,
     allIssues: issues,
     sort: { field: 'manual', dir: 'asc' },
@@ -64,7 +68,11 @@ function draw(issues: BoardIssue[]) {
     showClosedFronts: false,
     readOnly: true,
   });
-  return { nodes: map.nodes, edges: toFlowEdges(map.nodes, map.edges) };
+}
+
+function draw(issues: BoardIssue[]) {
+  const { nodes, edges } = layout(issues);
+  return { nodes, edges: toFlowEdges(nodes, edges) };
 }
 
 // Every kind of arrow, over three columns of issues, with blocks inside a column, forward and
@@ -98,7 +106,8 @@ function crowd(fronts: number): BoardIssue[] {
   }).flat();
 }
 
-// Wider than any of these characters is at 12px and medium weight in the interface font.
+// An estimate for a whole name at 12px and medium weight in the interface font. One character can
+// be wider (`W` and `Ж` take 12px), but the longest name measures 110px, well under its estimate.
 const cautiousWidth = (name: string) =>
   [...name].reduce((width, char) => width + (/[\p{sc=Han}\p{sc=Hangul}]/u.test(char) ? 13 : 9), 0);
 
@@ -176,17 +185,42 @@ describe('the arrows of the map', () => {
       const line = numbers(data!.line);
       const [tipX, tipY, baseX, baseTop, baseBottom] = numbers(data!.head);
       const right = targetHandle === 'target-right';
+      // A block leaves below the middle of a card and enters above it.
+      const shift = data!.kind === 'blocks' ? BLOCK_SHIFT : 0;
       assert.equal(line[0], from.x + (sourceHandle === 'source-right' ? CARD_WIDTH : 0));
-      assert.ok(line[1] > from.y && line[1] < from.y + from.height);
+      assert.equal(line[1], from.y + from.height / 2 + shift);
       assert.equal(tipX, to.x + (right ? CARD_WIDTH : 0));
+      assert.equal(tipY, to.y + to.height / 2 - shift);
       assert.ok(baseTop > to.y && baseBottom < to.y + to.height);
-      assert.equal(baseX, tipX + (right ? HEAD_LENGTH : -HEAD_LENGTH));
-      assert.equal(baseBottom - baseTop, HEAD_LENGTH);
+      assert.equal(baseX, tipX + (right ? HEAD_SIZE : -HEAD_SIZE));
+      assert.equal(baseBottom - baseTop, HEAD_SIZE);
       assert.deepEqual(line.slice(-2), [baseX, tipY]);
       // The line runs through its name, and level into its head.
       assert.deepEqual(line.slice(6, 8), [data!.name.x, data!.name.y]);
       assert.equal(line.at(-3), tipY);
     }
+  });
+
+  it('bends no line at its name, also when the name has left its place', () => {
+    for (const { id, data } of draw(crowd(2)).edges) {
+      const [beforeX, beforeY, x, y, afterX, afterY] = numbers(data!.line).slice(4, 10);
+      const [width, height] = [afterX - beforeX, afterY - beforeY];
+      // How far the name is from the straight line between the control points beside it.
+      const off =
+        Math.abs((x - beforeX) * height - (y - beforeY) * width) / Math.hypot(width, height);
+      assert.ok(off < 0.01, `${id} bends by ${off}px at its name`);
+    }
+  });
+
+  it('leaves out an arrow whose card is missing, and draws the others as without it', () => {
+    const { nodes, edges } = layout(crowd(1));
+    const [first, ...rest] = edges;
+    const noSource = { ...first, id: 'no-source', source: 'missing' };
+    const noTarget = { ...first, id: 'no-target', target: 'missing' };
+    assert.deepEqual(
+      toFlowEdges(nodes, [noSource, first, noTarget, ...rest]),
+      toFlowEdges(nodes, edges),
+    );
   });
 
   it('holds the longest name of every language between two columns', () => {

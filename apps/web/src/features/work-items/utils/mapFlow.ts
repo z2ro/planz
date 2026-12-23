@@ -58,18 +58,22 @@ function edgeColor(kind: MapEdge['kind']): string {
 
 export function toFlowEdges(nodes: MapNode[], edges: MapEdge[]): MapArrowFlowEdge[] {
   const arrows = placeArrows(nodes, edges);
-  return edges.map(({ id, kind, source, target, sourceSide, targetSide }, index) => ({
-    id,
-    type: 'arrow',
-    source,
-    target,
-    sourceHandle: handleId('source', sourceSide),
-    targetHandle: handleId('target', targetSide),
-    data: { kind, ...arrows[index] },
-    style: {
-      stroke: edgeColor(kind),
-      strokeWidth: 2,
-      strokeDasharray: kind === 'contains' || kind === 'blocks' ? undefined : '6 5',
-    },
-  }));
+  return edges.flatMap(({ id, kind, source, target, sourceSide, targetSide }, index) => {
+    const arrow = arrows[index];
+    if (!arrow) return [];
+    return {
+      id,
+      type: 'arrow',
+      source,
+      target,
+      sourceHandle: handleId('source', sourceSide),
+      targetHandle: handleId('target', targetSide),
+      data: { kind, ...arrow },
+      style: {
+        stroke: edgeColor(kind),
+        strokeWidth: 2,
+        strokeDasharray: kind === 'contains' || kind === 'blocks' ? undefined : '6 5',
+      },
+    };
+  });
 }
