@@ -467,6 +467,16 @@
     "pausedDone": "{front} موقتاً متوقف شد.",
     "resumedDone": "{front} ادامه یافت."
   },
+  "mainSession": {
+    "create": "ایجاد نشست اصلی",
+    "createFront": "ایجاد نشست اصلی جبههٔ {front}",
+    "opening": "در حال باز شدن…",
+    "conversation": "باز کردن گفتگو",
+    "conversationFront": "باز کردن گفتگوی جبههٔ {front}",
+    "confirmTitle": "نشست اصلی این جبهه ایجاد شود؟",
+    "confirmText": "این نشست روی دستگاه پروژه باز می‌شود، این کارت را می‌خواند و از مورد بعدی آغاز می‌کند.",
+    "createdDone": "نشست اصلی {front} در حال باز شدن است."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

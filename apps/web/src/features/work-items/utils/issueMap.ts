@@ -4,6 +4,7 @@ import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { namedFieldText } from '@/utils/fieldValues';
 import { frontPause, type FrontPause } from '@/utils/frontPause';
+import { frontSession, pauseBeside, type FrontSession } from '@/utils/frontSession';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
 import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
 import { sortIssues } from '@/utils/project';
@@ -18,7 +19,7 @@ const ROW_GAP = 16;
 const FRONT_GAP = 24;
 const FRONT_HEIGHT = 110;
 const CLOSED_TOGGLE_HEIGHT = 26;
-const PAUSE_HEIGHT = 32;
+const CONTROL_HEIGHT = 32;
 const ITEM_HEIGHT = 92;
 const PROOF_HEIGHT = 48;
 const PROOF_LINE_HEIGHT = 20;
@@ -52,8 +53,11 @@ export interface MapFrontNode extends MapNodeBase {
   // The closed subtasks under the front that the map leaves out until it is expanded.
   closedCount: number;
   expanded: boolean;
-  // Null when the front cannot be paused, and on a public map.
+  // Null when the front cannot be paused, where the control of its main session stands for the
+  // pause, and on a public map.
   pause: FrontPause | null;
+  // Null when there is nothing to show of the main session, and on a public map.
+  session: FrontSession | null;
   // Null on a board of one project.
   projectName: string | null;
 }
@@ -307,10 +311,14 @@ export function buildIssueMap({
     let height = ITEM_HEIGHT;
     if (depth === 0) {
       const closedCount = closedBelow(branch);
-      const pause = readOnly ? null : frontPause(ownProject, issue, issue.fieldValues);
+      const session = readOnly ? null : frontSession(ownProject, issue, issue.fieldValues);
+      const pause = readOnly
+        ? null
+        : pauseBeside(session, frontPause(ownProject, issue, issue.fieldValues));
       height =
         FRONT_HEIGHT +
-        (pause?.canEdit ? PAUSE_HEIGHT : 0) +
+        (session ? CONTROL_HEIGHT : 0) +
+        (pause?.canEdit ? CONTROL_HEIGHT : 0) +
         (closedCount > 0 ? CLOSED_TOGGLE_HEIGHT : 0);
       const subtasks = own.subtasksEnabled ? (subtasksOf.get(issue.id) ?? []) : [];
       nodes.push({
@@ -321,6 +329,7 @@ export function buildIssueMap({
         closedCount,
         expanded,
         pause,
+        session,
         projectName: project.merged ? own.name : null,
       });
     } else {

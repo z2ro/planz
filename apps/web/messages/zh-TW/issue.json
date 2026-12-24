@@ -467,6 +467,16 @@
     "pausedDone": "{front} 已暫停。",
     "resumedDone": "{front} 已繼續。"
   },
+  "mainSession": {
+    "create": "建立主要工作階段",
+    "createFront": "建立主要工作階段：主線 {front}",
+    "opening": "正在開啟…",
+    "conversation": "開啟對話",
+    "conversationFront": "開啟對話：主線 {front}",
+    "confirmTitle": "建立這條主線的主要工作階段？",
+    "confirmText": "它會在專案的機器上開啟，讀取這張卡片，並從下一個項目開始。",
+    "createdDone": "{front} 的主要工作階段正在開啟。"
+  },
   "mergeRequests": {
     "title": "MRs"
   },

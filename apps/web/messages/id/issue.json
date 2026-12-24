@@ -467,6 +467,16 @@
     "pausedDone": "{front} dijeda.",
     "resumedDone": "{front} dilanjutkan."
   },
+  "mainSession": {
+    "create": "Buat sesi utama",
+    "createFront": "Buat sesi utama front {front}",
+    "opening": "Membuka…",
+    "conversation": "Buka percakapan",
+    "conversationFront": "Buka percakapan front {front}",
+    "confirmTitle": "Buat sesi utama front ini?",
+    "confirmText": "Sesi ini dibuka di mesin proyek, membaca kartu ini, dan mulai dari item berikutnya.",
+    "createdDone": "Sesi utama {front} sedang dibuka."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

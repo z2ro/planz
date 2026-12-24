@@ -360,6 +360,68 @@ describe('buildIssueMap', () => {
     assert.equal(both - button, withCount - plain);
   });
 
+  it('gives each control of a front a row of its own', () => {
+    const height = (values: object, canEdit = true) => {
+      const { asked = false, paused = false, line = '' } = values as Record<string, never>;
+      const yesNo = (fieldId: number, value: boolean) => ({
+        fieldId,
+        value,
+        valueEnd: null,
+        optionIds: [],
+      });
+      const own = {
+        ...project([
+          issue(1, { fieldValues: [yesNo(20, paused), yesNo(21, asked), inSessions(line)] }),
+        ]),
+        customFields: [
+          ...customFields,
+          field(20, 'Paused', 'boolean'),
+          field(21, 'Open session', 'boolean'),
+        ],
+        permissions: { work_items: { edit: canEdit } },
+      } as unknown as ProjectDetail;
+      return frontOf(build(own.issues, { project: own }).nodes, 1).height;
+    };
+    const plain = height({}, false);
+    const row = height({}) - plain;
+    assert.ok(row > 0);
+    assert.equal(height({ asked: true }), plain + row);
+    assert.equal(height({ asked: true }, false), plain + row);
+    assert.equal(height({ line: IDLE }), plain + row, 'only the pause');
+    assert.equal(height({ line: `${IDLE} https://claude.ai/code/demo` }), plain + 2 * row);
+    assert.equal(height({ paused: true }), plain + 2 * row);
+  });
+
+  it('reads the main session of a front in its own project, on a board of several', () => {
+    const own = (id: number, fieldId: number | null, canEdit: boolean) =>
+      ({
+        ...project([
+          issue(id, {
+            projectId: id,
+            fieldValues: [{ fieldId: 21, value: id === 3, valueEnd: null, optionIds: [] }],
+          }),
+        ]),
+        project: { ...project([]).project, id, ref: `demo.P${id}` },
+        customFields: fieldId === null ? [] : [field(fieldId, 'Open session', 'boolean')],
+        permissions: { work_items: { edit: canEdit } },
+      }) as unknown as ProjectDetail;
+    const merged = mergeProjects(
+      [own(1, 20, true), own(2, 22, false), own(3, 21, false), own(4, null, true)],
+      { id: 7, name: 'Board' },
+    );
+    assert.ok(merged);
+    const { nodes } = build(merged.issues, { project: merged });
+    assert.deepEqual(
+      [1, 2, 3, 4].map((id) => frontOf(nodes, id).session),
+      [
+        { projectRef: 'demo.P1', fieldId: 20, state: 'none', link: null },
+        null,
+        { projectRef: 'demo.P3', fieldId: 21, state: 'opening', link: null },
+        null,
+      ],
+    );
+  });
+
   it('reads the pause of a front in its own project, on a board of several', () => {
     const pausable = (id: number, fieldId: number, canEdit: boolean) =>
       ({

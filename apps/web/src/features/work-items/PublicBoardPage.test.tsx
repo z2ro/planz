@@ -54,6 +54,7 @@ const FIELDS = [
   { id: 4, name: 'Sessions notes', fieldType: 'text' },
   { id: 5, name: 'Paused', fieldType: 'boolean' },
   { id: 6, name: 'MRs', fieldType: 'text' },
+  { id: 7, name: 'Open session', fieldType: 'boolean' },
 ];
 const VALUES = [
   { fieldId: 1, value: LINE, valueEnd: null, optionIds: [] },
@@ -62,6 +63,7 @@ const VALUES = [
   { fieldId: 4, value: 'demo-note', valueEnd: null, optionIds: [] },
   { fieldId: 5, value: true, valueEnd: null, optionIds: [] },
   { fieldId: 6, value: MR_LINE, valueEnd: null, optionIds: [] },
+  { fieldId: 7, value: true, valueEnd: null, optionIds: [] },
 ];
 const FEED = [
   { action: 'field', payload: { subject: { value: 'Sessions', id: 1 }, to: { value: LINE } } },
@@ -71,6 +73,10 @@ const FEED = [
   },
   { action: 'field', payload: { subject: { value: 'Paused', id: 5 }, to: { value: 'true' } } },
   { action: 'field', payload: { subject: { value: 'MRs', id: 6 }, to: { value: MR_LINE } } },
+  {
+    action: 'field',
+    payload: { subject: { value: 'Open session', id: 7 }, to: { value: 'true' } },
+  },
   { action: 'title', payload: { to: { value: 'Demo issue' } } },
 ].map((entry, index) => ({
   ...entry,
@@ -208,7 +214,7 @@ function serve({ layout = 'map', showInBody = false } = {}) {
     view: {
       name: 'Demo view',
       icon: null,
-      display: { layout, properties: ['cf:1', 'cf:2', 'cf:3', 'cf:4', 'cf:5', 'cf:6'] },
+      display: { layout, properties: ['cf:1', 'cf:2', 'cf:3', 'cf:4', 'cf:5', 'cf:6', 'cf:7'] },
       extended: true,
     },
     issues: [{ ...issue, fieldValues: VALUES }],
@@ -253,6 +259,7 @@ function assertNoSession() {
   assert.equal(document.querySelector(`a[href="${LINK}"]`), null);
   assert.doesNotMatch(document.body.innerHTML, /demo-laptop|demo-key-1|Main session/);
   assert.doesNotMatch(document.body.innerHTML, /Pause|Resume|MRs|demo-shop!7|Demo review/);
+  assert.doesNotMatch(document.body.innerHTML, /Open session|Opening|Open conversation/);
   assert.ok(!asked.some((path) => path.includes('session-talk')));
 }
 

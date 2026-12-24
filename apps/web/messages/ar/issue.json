@@ -467,6 +467,16 @@
     "pausedDone": "تم إيقاف {front} مؤقتًا.",
     "resumedDone": "تم استئناف {front}."
   },
+  "mainSession": {
+    "create": "إنشاء الجلسة الرئيسية",
+    "createFront": "إنشاء الجلسة الرئيسية للجبهة {front}",
+    "opening": "جارٍ الفتح…",
+    "conversation": "فتح المحادثة",
+    "conversationFront": "فتح المحادثة للجبهة {front}",
+    "confirmTitle": "إنشاء الجلسة الرئيسية لهذه الجبهة؟",
+    "confirmText": "تُفتح على جهاز المشروع، وتقرأ هذه البطاقة، وتبدأ بالعنصر التالي.",
+    "createdDone": "يجري فتح الجلسة الرئيسية للجبهة {front}."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

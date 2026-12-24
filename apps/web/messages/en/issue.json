@@ -467,6 +467,16 @@
     "pausedDone": "{front} is paused.",
     "resumedDone": "{front} was resumed."
   },
+  "mainSession": {
+    "create": "Create main session",
+    "createFront": "Create main session of front {front}",
+    "opening": "Opening…",
+    "conversation": "Open conversation",
+    "conversationFront": "Open conversation of front {front}",
+    "confirmTitle": "Create the main session of this front?",
+    "confirmText": "It opens on the project's machine, reads this card and starts with the next item.",
+    "createdDone": "The main session of {front} is opening."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

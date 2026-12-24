@@ -467,6 +467,16 @@
     "pausedDone": "{front} está en pausa.",
     "resumedDone": "{front} se ha reanudado."
   },
+  "mainSession": {
+    "create": "Crear sesión principal",
+    "createFront": "Crear sesión principal del frente {front}",
+    "opening": "Abriendo…",
+    "conversation": "Abrir conversación",
+    "conversationFront": "Abrir conversación del frente {front}",
+    "confirmTitle": "¿Crear la sesión principal de este frente?",
+    "confirmText": "Se abre en la máquina del proyecto, lee esta tarjeta y empieza por el siguiente elemento.",
+    "createdDone": "La sesión principal de {front} se está abriendo."
+  },
   "mergeRequests": {
     "title": "MRs"
   },
