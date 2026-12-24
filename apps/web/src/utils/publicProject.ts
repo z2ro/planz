@@ -6,11 +6,15 @@ import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { PublicScaffold } from '@/lib/api/endpoints/share';
 import { isMergeRequestField } from '@/utils/frontMergeRequests';
 import { isPauseField } from '@/utils/frontPause';
+import { isOpenSessionField } from '@/utils/frontSession';
 import { isSessionField } from '@/utils/issueSessions';
 
 // The fields the scripts that run the sessions read and write.
 const isScriptField = (field: Pick<CustomField, 'name' | 'fieldType'>) =>
-  isSessionField(field) || isPauseField(field) || isMergeRequestField(field);
+  isSessionField(field) ||
+  isPauseField(field) ||
+  isOpenSessionField(field) ||
+  isMergeRequestField(field);
 
 // Assembles a ProjectDetail from a public share bundle so the read-only pages can
 // reuse the same components as the authenticated app (the board layouts, the issue

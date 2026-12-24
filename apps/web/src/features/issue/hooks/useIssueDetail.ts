@@ -22,6 +22,7 @@ import { attachmentMarkdown, isImage } from '@/components/common/editor/attachme
 import { fieldDefsForType } from '@/utils/fieldDefs';
 import { isMergeRequestField } from '@/utils/frontMergeRequests';
 import { frontPause } from '@/utils/frontPause';
+import { frontSession, pauseBeside } from '@/utils/frontSession';
 import { isSessionField } from '@/utils/issueSessions';
 
 // Loads one issue and exposes the edit operations for the detail surfaces.
@@ -35,11 +36,13 @@ export function useIssueDetail(
   const issueQuery = useIssueQuery(issueId);
   const issue = issueQuery.data ?? null;
   const pause = issue && frontPause(project, issue, issue.fields);
+  const session = issue && frontSession(project, issue, issue.fields);
   const fieldDefs = fieldDefsForType(project.customFields, issue?.typeId ?? null).filter(
     (field) =>
       !isSessionField(field) &&
       !isMergeRequestField(field) &&
-      !(pause?.canEdit && field.id === pause.fieldId),
+      !(pause?.canEdit && field.id === pause.fieldId) &&
+      field.id !== session?.fieldId,
   );
 
   // Started here, not in the components that read them: those mount only after the
@@ -109,7 +112,8 @@ export function useIssueDetail(
 
   return {
     issue,
-    pause,
+    pause: pauseBeside(session, pause),
+    session,
     fieldDefs,
     patch,
     setField,

@@ -467,6 +467,16 @@
     "pausedDone": "{front} ist pausiert.",
     "resumedDone": "{front} wird fortgesetzt."
   },
+  "mainSession": {
+    "create": "Hauptsitzung erstellen",
+    "createFront": "Hauptsitzung erstellen: Front {front}",
+    "opening": "Wird geöffnet…",
+    "conversation": "Unterhaltung öffnen",
+    "conversationFront": "Unterhaltung öffnen: Front {front}",
+    "confirmTitle": "Hauptsitzung dieser Front erstellen?",
+    "confirmText": "Sie wird auf dem Rechner des Projekts geöffnet, liest diese Karte und beginnt mit dem nächsten Element.",
+    "createdDone": "Die Hauptsitzung von {front} wird geöffnet."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

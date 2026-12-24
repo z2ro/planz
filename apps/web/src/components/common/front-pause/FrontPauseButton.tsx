@@ -3,7 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { usePauseFront } from '@/hooks/usePauseFront';
+import { useSetFrontField } from '@/hooks/useSetFrontField';
 import { cn } from '@/lib/utils';
 import type { FrontPause } from '@/utils/frontPause';
 
@@ -17,11 +17,14 @@ export default function FrontPauseButton({
   className?: string;
 }) {
   const t = useTranslations('issue.pause');
-  const { busy, setPaused } = usePauseFront(issue, pause);
+  const { busy, write } = useSetFrontField(issue.id, pause);
   const [confirming, setConfirming] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const front = `${issue.identifier} ${issue.title}`;
   const Icon = pause.paused ? Play : Pause;
+
+  const setPaused = (paused: boolean) =>
+    write(paused, t(paused ? 'pausedDone' : 'resumedDone', { front: issue.identifier }));
 
   function onClick() {
     if (busy) return;

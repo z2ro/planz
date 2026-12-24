@@ -467,6 +467,16 @@
     "pausedDone": "{front} 已暂停。",
     "resumedDone": "{front} 已继续。"
   },
+  "mainSession": {
+    "create": "创建主会话",
+    "createFront": "创建主会话：主线 {front}",
+    "opening": "正在打开…",
+    "conversation": "打开对话",
+    "conversationFront": "打开对话：主线 {front}",
+    "confirmTitle": "创建此主线的主会话？",
+    "confirmText": "它会在项目的机器上打开，读取此卡片，并从下一项开始。",
+    "createdDone": "{front} 的主会话正在打开。"
+  },
   "mergeRequests": {
     "title": "MRs"
   },

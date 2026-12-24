@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import FrontPauseButton from '@/components/common/front-pause/FrontPauseButton';
 import FrontPausedBadge from '@/components/common/front-pause/FrontPausedBadge';
+import FrontSessionControl from '@/components/common/front-session/FrontSessionControl';
 import StateIcon from '@/components/common/StateIcon';
 import type { MapIssueFlowNode } from '../../utils/mapFlow';
 import MapClosedToggle from './MapClosedToggle';
@@ -20,14 +21,19 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
       action={
         front && (
           <>
-            {front.pause?.canEdit && (
+            {(front.session || front.pause?.canEdit) && (
               // A click that reaches the canvas opens the issue, also one in the dialog, whose
               // events go up the React tree. A press on a card drags the map without `nopan`.
               <div
-                className="nopan mx-3 mb-2 flex shrink-0 self-start"
+                className="nopan mx-3 mb-2 flex shrink-0 flex-col items-start gap-2 self-start"
                 onClick={(e) => e.stopPropagation()}
               >
-                <FrontPauseButton issue={issue} pause={front.pause} className="h-6 px-2" />
+                {front.session && (
+                  <FrontSessionControl issue={issue} session={front.session} className="h-6 px-2" />
+                )}
+                {front.pause?.canEdit && (
+                  <FrontPauseButton issue={issue} pause={front.pause} className="h-6 px-2" />
+                )}
               </div>
             )}
             {front.closedCount > 0 && (

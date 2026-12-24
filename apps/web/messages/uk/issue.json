@@ -467,6 +467,16 @@
     "pausedDone": "{front}: роботу призупинено.",
     "resumedDone": "{front}: роботу відновлено."
   },
+  "mainSession": {
+    "create": "Створити основну сесію",
+    "createFront": "Створити основну сесію напряму {front}",
+    "opening": "Відкривається…",
+    "conversation": "Відкрити розмову",
+    "conversationFront": "Відкрити розмову напряму {front}",
+    "confirmTitle": "Створити основну сесію цього напряму?",
+    "confirmText": "Вона відкриється на машині проєкту, прочитає цю картку й почне з наступного пункту.",
+    "createdDone": "{front}: основна сесія відкривається."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

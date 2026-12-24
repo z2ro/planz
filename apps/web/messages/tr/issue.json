@@ -467,6 +467,16 @@
     "pausedDone": "{front} duraklatıldı.",
     "resumedDone": "{front} sürdürülüyor."
   },
+  "mainSession": {
+    "create": "Ana oturum oluştur",
+    "createFront": "Ana oturum oluştur: {front} cephesi",
+    "opening": "Açılıyor…",
+    "conversation": "Konuşmayı aç",
+    "conversationFront": "Konuşmayı aç: {front} cephesi",
+    "confirmTitle": "Bu cephenin ana oturumu oluşturulsun mu?",
+    "confirmText": "Oturum projenin makinesinde açılır, bu kartı okur ve sıradaki ögeyle başlar.",
+    "createdDone": "{front} ana oturumu açılıyor."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

@@ -467,6 +467,16 @@
     "pausedDone": "{front} est en pause.",
     "resumedDone": "{front} a repris."
   },
+  "mainSession": {
+    "create": "Créer la session principale",
+    "createFront": "Créer la session principale du front {front}",
+    "opening": "Ouverture…",
+    "conversation": "Ouvrir la conversation",
+    "conversationFront": "Ouvrir la conversation du front {front}",
+    "confirmTitle": "Créer la session principale de ce front ?",
+    "confirmText": "Elle s’ouvre sur la machine du projet, lit cette carte et commence par l’élément suivant.",
+    "createdDone": "La session principale de {front} est en cours d’ouverture."
+  },
   "mergeRequests": {
     "title": "MRs"
   },

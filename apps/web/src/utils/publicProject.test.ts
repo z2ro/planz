@@ -13,6 +13,7 @@ const scaffold = {
     { id: 5, name: 'mrs', fieldType: 'text' },
     { id: 6, name: 'Urgent', fieldType: 'boolean' },
     { id: 7, name: 'Paused', fieldType: 'text' },
+    { id: 8, name: 'Abrir sessão', fieldType: 'boolean' },
   ],
 } as unknown as PublicScaffold;
 
@@ -38,6 +39,14 @@ describe('toPublicFeed', () => {
     assert.equal(kept('field', 9, 'MRs'), false, 'deleted');
     assert.equal(kept('field', 6, 'Urgent'), true);
     assert.equal(kept('field', 7, 'Paused'), true, 'of another type');
+  });
+
+  it('leaves out the changes of the field that asks for a session in the same way', () => {
+    assert.equal(kept('field', 8, 'Abrir sessão'), false);
+    assert.equal(kept('field', 8, 'Urgent'), false, 'named Urgent before');
+    assert.equal(kept('field', 6, ' OPEN SESSION '), false, 'named Open session before');
+    assert.equal(kept('field', 9, 'Open session'), false, 'deleted');
+    assert.equal(kept('field', 7, 'Open session'), true, 'of another type');
   });
 
   it('keeps every other entry', () => {

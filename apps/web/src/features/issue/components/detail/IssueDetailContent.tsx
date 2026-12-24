@@ -75,6 +75,7 @@ export default function IssueDetailContent({
   const {
     issue,
     pause,
+    session,
     fieldDefs,
     patch,
     setField,
@@ -168,7 +169,9 @@ export default function IssueDetailContent({
       {issue.repositoryIssue && (
         <IssueRepositoryIssueLink issue={issue.repositoryIssue} className="mt-1" />
       )}
-      {pause && <IssueFrontPause key={issue.id} issue={issue} pause={pause} />}
+      {(pause || session) && (
+        <IssueFrontPause key={issue.id} issue={issue} pause={pause} session={session} />
+      )}
       <IssueTitleExtras project={project} issue={issue} />
     </>
   );
