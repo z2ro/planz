@@ -374,6 +374,8 @@ export const qk = {
   // The same feed split by status, paged on its own.
   groupedFeed: (id: number, filter: FeedFilter | null, order: FeedOrder) =>
     ['feed', id, 'grouped', filter, order] as const,
+  // The comments the session panel shows in the conversation, read again for each new line.
+  talkComments: (id: number, line: string | null) => ['feed', id, 'talk', line] as const,
   feedCounts: (id: number) => ['feed', id, 'counts'] as const,
   // The status stretches of the timeline view, and the entries of one stretch read
   // when it is opened. Both keyed under the feed, so every existing feed
