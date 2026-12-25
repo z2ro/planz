@@ -340,6 +340,33 @@ describe('the conversation', () => {
   });
 });
 
+describe('what was typed', () => {
+  it('stands in the place of the line that names the card, once the comments are here', async () => {
+    const line = message('m1', '[card] DEMO-1', { type: 'user' });
+    browser.route = serve(talk([line, message('m2', 'On it.')]));
+    const project = demoProject({ issues: [{ id: 1, identifier: 'DEMO-1' }] });
+    await show({ project });
+    assert.match(panelText(), /\[card\] DEMO-1/, 'without comments the line stays');
+
+    browser.api['/issues/1/feed'] = {
+      items: [
+        {
+          id: 7,
+          kind: 'comment',
+          actorUserId: 'u-ada',
+          body: '@build\n\nIs the demo **ready**?',
+          createdAt: '2026-01-01T09:04:50Z',
+        },
+      ],
+      nextCursor: null,
+    };
+    await act(async () => void (await browser.client.refetchQueries({ queryKey: ['feed'] })));
+    await wait();
+    assert.match(panelText(), /Is the demo ready\?/);
+    assert.doesNotMatch(panelText(), /\[card\]|@build/);
+  });
+});
+
 describe('the update', () => {
   const hide = (state: string) =>
     act(async () => {
