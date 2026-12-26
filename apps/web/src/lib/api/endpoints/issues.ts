@@ -186,6 +186,8 @@ export interface BoardIssue extends Issue {
   checklists: Checklist[];
   // The percentage in the status line the description starts with. Absent on a public board.
   statusPercent?: number | null;
+  // The text of the "Objetivo:" line of the description. Absent on a public board.
+  goal?: string | null;
 }
 
 export interface BoardIssues {

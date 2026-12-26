@@ -21,6 +21,8 @@ const FRONT_HEIGHT = 110;
 const CLOSED_TOGGLE_HEIGHT = 26;
 const CONTROL_HEIGHT = 32;
 const ITEM_HEIGHT = 92;
+const GOAL_HEIGHT = 36;
+const PERCENTS_HEIGHT = 20;
 const PROOF_HEIGHT = 48;
 const PROOF_LINE_HEIGHT = 20;
 const PROOF_LINES = 3;
@@ -50,6 +52,11 @@ interface MapIssueNodeBase extends MapNodeBase {
   column: Column | undefined;
   // How far the issue is, 0 to 100, or null when nothing says it.
   percent: number | null;
+  // The part of the proof that is done, when it differs from the percentage of the status line,
+  // which `percent` then holds. Null otherwise.
+  provenPercent: number | null;
+  // Null without one, and on a public map.
+  goal: string | null;
 }
 
 export interface MapFrontNode extends MapIssueNodeBase {
@@ -75,7 +82,9 @@ export interface MapProofNode extends MapNodeBase {
   kind: 'proof';
   done: number;
   total: number;
+  // The first entries that are done, and the first that are not.
   checked: string[];
+  missing: string[];
 }
 
 export interface MapWaitingNode extends MapNodeBase {
@@ -262,12 +271,20 @@ function blockSides(
   };
 }
 
-// The percentage of the issue's own status line. Without one, the part of its proof that is done,
-// rounded down so that 100 means all of it.
-function issuePercent(issue: BoardIssue, proof: { done: boolean }[]): number | null {
-  if (typeof issue.statusPercent === 'number') return issue.statusPercent;
-  if (proof.length === 0) return null;
-  return Math.floor((100 * proof.filter((item) => item.done).length) / proof.length);
+// The percentage of the issue's own status line, beside the part of its proof that is done when
+// the two differ. Without a status line, the part of the proof alone. That part is rounded down so
+// that 100 means all of it. A status line that rounds the same part up does not differ, but for 100.
+function issuePercents(
+  issue: BoardIssue,
+  proof: { done: boolean }[],
+): Pick<MapIssueNodeBase, 'percent' | 'provenPercent'> {
+  const declared = issue.statusPercent ?? null;
+  if (proof.length === 0) return { percent: declared, provenPercent: null };
+  const exact = (100 * proof.filter((item) => item.done).length) / proof.length;
+  const proven = Math.floor(exact);
+  const same =
+    declared === null || declared === proven || (declared < 100 && Math.abs(declared - exact) < 1);
+  return { percent: declared ?? proven, provenPercent: same ? null : proven };
 }
 
 // Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof,
@@ -317,11 +334,14 @@ export function buildIssueMap({
       issueId: issue.id,
       issue,
       column: columnById.get(issue.columnId),
-      percent: issuePercent(issue, items),
+      ...issuePercents(issue, items),
+      goal: readOnly ? null : (issue.goal ?? null),
       x: depth * COLUMN_WIDTH,
       y,
     };
-    let height = ITEM_HEIGHT;
+    const extraHeight =
+      (base.goal ? GOAL_HEIGHT : 0) + (base.provenPercent === null ? 0 : PERCENTS_HEIGHT);
+    let height = ITEM_HEIGHT + extraHeight;
     if (depth === 0) {
       const closedCount = closedBelow(branch);
       const session = readOnly ? null : frontSession(ownProject, issue, issue.fieldValues);
@@ -330,6 +350,7 @@ export function buildIssueMap({
         : pauseBeside(session, frontPause(ownProject, issue, issue.fieldValues));
       height =
         FRONT_HEIGHT +
+        extraHeight +
         (session ? CONTROL_HEIGHT : 0) +
         (pause?.canEdit ? CONTROL_HEIGHT : 0) +
         (closedCount > 0 ? CLOSED_TOGGLE_HEIGHT : 0);
@@ -361,17 +382,23 @@ export function buildIssueMap({
     };
     if (items.length > 0) {
       const done = items.filter((item) => item.done);
-      const checked = done.slice(0, PROOF_LINES).map((item) => item.content);
+      const firstOf = (entries: typeof items) =>
+        entries.slice(0, PROOF_LINES).map((item) => item.content);
+      const checked = firstOf(done);
+      const missing = firstOf(items.filter((item) => !item.done));
+      // The missing entries have a label above them.
+      const lines = checked.length + (missing.length > 0 ? missing.length + 1 : 0);
       addDetail({
         id: `proof:${issue.id}`,
         issueId: issue.id,
         kind: 'proof',
         x: 0,
         y: nextY,
-        height: PROOF_HEIGHT + checked.length * PROOF_LINE_HEIGHT,
+        height: PROOF_HEIGHT + lines * PROOF_LINE_HEIGHT,
         done: done.length,
         total: items.length,
         checked,
+        missing,
       });
     }
     if (branch.waiting) {

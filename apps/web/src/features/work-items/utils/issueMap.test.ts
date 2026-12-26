@@ -182,6 +182,69 @@ describe('buildIssueMap', () => {
     assert.deepEqual([1, 2, 3, 4].map(percent), [0, 94, 66, null]);
   });
 
+  it('tells the declared percentage from the proven one only when they differ', () => {
+    const half = [checklist(true, false)];
+    const issues = [
+      issue(1, { statusPercent: 90, checklists: half }),
+      issue(2, { statusPercent: 50, checklists: half }),
+      issue(3, { statusPercent: 90 }),
+      issue(4, { checklists: half }),
+      issue(5, { statusPercent: 0, checklists: [checklist(true)] }),
+      issue(6, { statusPercent: 50, checklists: [checklist(false)] }),
+      issue(7, { statusPercent: 67, checklists: [checklist(true, true, false)] }),
+      issue(8, {
+        statusPercent: 100,
+        checklists: [checklist(...Array.from({ length: 200 }, (_, n) => n > 0))],
+      }),
+    ];
+    const { nodes } = build(issues);
+    assert.deepEqual(
+      issues.map(({ id }) => [frontOf(nodes, id).percent, frontOf(nodes, id).provenPercent]),
+      [
+        [90, 50],
+        [50, null],
+        [90, null],
+        [50, null],
+        [0, 100],
+        [50, 0],
+        [67, null],
+        [100, 99],
+      ],
+    );
+    assert.ok(frontOf(nodes, 1).height > frontOf(nodes, 2).height);
+    assert.equal(frontOf(nodes, 2).height, frontOf(nodes, 3).height);
+    assertNoOverlap(nodes);
+  });
+
+  it('gives a front and an item room for their goal, and leaves it out of a public map', () => {
+    const issues = (goal?: string | null) => [
+      issue(1, { goal }),
+      issue(2, { parentId: 1, goal }),
+      issue(3, { parentId: 1, goal }),
+      issue(4, { goal }),
+    ];
+    const plain = build(issues()).nodes;
+    assert.deepEqual(
+      build(issues(null)).nodes.map(({ height }) => height),
+      plain.map(({ height }) => height),
+    );
+    const { nodes } = build(issues('Ship the shop'));
+    for (const id of ['issue:1', 'issue:2']) {
+      const node = byId(nodes, id);
+      assert.ok(node.kind === 'front' || node.kind === 'item');
+      assert.equal(node.goal, 'Ship the shop');
+      assert.ok(node.height > byId(plain, id).height);
+    }
+    assertNoOverlap(nodes);
+
+    const publicMap = build(issues('Ship the shop'), { readOnly: true }).nodes;
+    assert.equal(frontOf(publicMap, 1).goal, null);
+    assert.deepEqual(
+      publicMap.map(({ height }) => height),
+      plain.map(({ height }) => height),
+    );
+  });
+
   it('gives each session a card and an arrow from its issue, clear of every other card', () => {
     const { nodes, edges } = build([
       issue(1, {
@@ -268,7 +331,7 @@ describe('buildIssueMap', () => {
     assert.equal(node.question, 'Which region?');
   });
 
-  it('counts every checklist of an issue in one proof with at most three checked items', () => {
+  it('counts every checklist of an issue in one proof with at most three entries of each kind', () => {
     const { nodes } = build([
       issue(1, { checklists: [checklist(true, false, true), checklist(true, true)] }),
       issue(2, { checklists: [checklist()] }),
@@ -279,6 +342,36 @@ describe('buildIssueMap', () => {
     assert.equal(proofs[0].done, 4);
     assert.equal(proofs[0].total, 5);
     assert.deepEqual(proofs[0].checked, ['Step 1', 'Step 3', 'Step 1']);
+    assert.deepEqual(proofs[0].missing, ['Step 2']);
+  });
+
+  it('gives a proof room for its missing entries and their label, and none when all is done', () => {
+    const { nodes } = build([
+      issue(1, { checklists: [checklist(true, true)] }),
+      issue(2, { checklists: [checklist(false)] }),
+      issue(3, { checklists: [checklist(false, false, false, false, false)] }),
+      issue(4, { checklists: [checklist(true, true, true, true, false, false, false, false)] }),
+    ]);
+    const proofs = [1, 2, 3, 4].map((id) => {
+      const node = byId(nodes, `proof:${id}`);
+      assert.ok(node.kind === 'proof');
+      return node;
+    });
+    assert.deepEqual(
+      proofs.map(({ checked, missing }) => [checked.length, missing.length]),
+      [
+        [2, 0],
+        [0, 1],
+        [0, 3],
+        [3, 3],
+      ],
+    );
+    // The label takes a line of its own.
+    const [twoLines, ...others] = proofs.map(({ height }) => height);
+    const line = (others[1] - others[0]) / 2;
+    assert.ok(line > 0);
+    assert.deepEqual(others, [twoLines, twoLines + 2 * line, twoLines + 5 * line]);
+    assertNoOverlap(nodes);
   });
 
   it('draws a block once, from the blocker, and only between shown issues', () => {
