@@ -167,6 +167,21 @@ describe('buildIssueMap', () => {
     assert.equal(new Set(edges.map((edge) => edge.id)).size, edges.length);
   });
 
+  it('says how far an issue is: by its status line, else by its proof, else not at all', () => {
+    const { nodes } = build([
+      issue(1, { statusPercent: 0, checklists: [checklist(true)] }),
+      issue(2, { parentId: 1, statusPercent: 94 }),
+      issue(3, { parentId: 1, statusPercent: null, checklists: [checklist(true, true, false)] }),
+      issue(4, { statusPercent: null }),
+    ]);
+    const percent = (id: number) => {
+      const node = byId(nodes, `issue:${id}`);
+      assert.ok(node.kind === 'front' || node.kind === 'item');
+      return node.percent;
+    };
+    assert.deepEqual([1, 2, 3, 4].map(percent), [0, 94, 66, null]);
+  });
+
   it('gives each session a card and an arrow from its issue, clear of every other card', () => {
     const { nodes, edges } = build([
       issue(1, {

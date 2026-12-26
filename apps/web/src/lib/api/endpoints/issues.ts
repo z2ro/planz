@@ -184,6 +184,8 @@ export interface BoardIssue extends Issue {
   // So a move into a completed column can be checked against the project's rule on
   // closed checklists before it is sent. Empty on a public board.
   checklists: Checklist[];
+  // The percentage in the status line the description starts with. Absent on a public board.
+  statusPercent?: number | null;
 }
 
 export interface BoardIssues {

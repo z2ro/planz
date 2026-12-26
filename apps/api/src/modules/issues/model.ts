@@ -364,6 +364,9 @@ export const BoardIssueResponse = t.Composite([
     // So the board knows before a move into a completed column whether the project's
     // rule on closed checklists refuses it. Empty on a public board.
     checklists: t.Array(ChecklistResponse),
+    // The percentage in the first line of the description, when that is a status line. Absent
+    // on a public board.
+    statusPercent: t.Optional(t.Nullable(t.Integer())),
   }),
 ]);
 

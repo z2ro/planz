@@ -80,10 +80,18 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
           </>
         )}
         {front?.pause?.paused && <FrontPausedBadge />}
+        {data.percent !== null && (
+          <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
+            {data.percent}%
+          </span>
+        )}
         {front && front.progress.total > 0 && (
           <span
             title={t('subtasksDone', front.progress)}
-            className="ms-auto flex shrink-0 items-center gap-1 text-subtle-foreground tabular-nums"
+            className={cn(
+              'flex shrink-0 items-center gap-1 text-subtle-foreground tabular-nums',
+              data.percent === null && 'ms-auto',
+            )}
           >
             <ListTree aria-hidden className="size-3" />
             {front.progress.done}/{front.progress.total}
