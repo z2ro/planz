@@ -1,5 +1,5 @@
-import { db, revision } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { db, issue, revision } from '@repo/db';
+import { inArray, sql } from 'drizzle-orm';
 import { groupBy } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { checklists } from './checklists';
@@ -7,6 +7,13 @@ import { boardLinks, toBoardLinks } from './links';
 import { activeIssueRows, fieldValues, toIssueRow } from './service';
 import { attachExtensionSources } from './sources';
 import { subtaskCount } from './subtasks';
+
+// How far an issue is, as its description says: the first percentage of a first line such as
+// "Status (24/12, 14h48): 40%. ...". Null without one. The board leaves the description out, so
+// the number is read here.
+const statusPercent = sql<number | null>`substring(
+  substring(ltrim(left(${issue.description}, 2000), E' \\n') from '^[*]*Status [(][^)]*[)]:[^' || chr(10) || ']*')
+  from '(?:^|[^0-9.,])(100|[0-9]{1,2})%')::int`;
 
 export async function boardIssues(project: ProjectRow) {
   return (await boardIssuesByProject([project])).get(project.id)!;
@@ -28,12 +35,14 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
     links: boardLinks,
     subtaskCount,
     checklists,
+    statusPercent,
   });
-  const issues = rows.map(({ links, subtaskCount, checklists, ...row }) => ({
+  const issues = rows.map(({ links, subtaskCount, checklists, statusPercent, ...row }) => ({
     ...toIssueRow(row),
     links: toBoardLinks(links),
     subtaskCount,
     checklists,
+    statusPercent,
   }));
   const groups = groupBy(await attachExtensionSources(issues), (issue) => issue.projectId);
   return new Map(

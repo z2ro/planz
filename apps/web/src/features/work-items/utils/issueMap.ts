@@ -45,10 +45,15 @@ interface MapNodeBase {
   height: number;
 }
 
-export interface MapFrontNode extends MapNodeBase {
-  kind: 'front';
+interface MapIssueNodeBase extends MapNodeBase {
   issue: BoardIssue;
   column: Column | undefined;
+  // How far the issue is, 0 to 100, or null when nothing says it.
+  percent: number | null;
+}
+
+export interface MapFrontNode extends MapIssueNodeBase {
+  kind: 'front';
   progress: { done: number; total: number };
   // The closed subtasks under the front that the map leaves out until it is expanded.
   closedCount: number;
@@ -62,10 +67,8 @@ export interface MapFrontNode extends MapNodeBase {
   projectName: string | null;
 }
 
-export interface MapItemNode extends MapNodeBase {
+export interface MapItemNode extends MapIssueNodeBase {
   kind: 'item';
-  issue: BoardIssue;
-  column: Column | undefined;
 }
 
 export interface MapProofNode extends MapNodeBase {
@@ -259,6 +262,14 @@ function blockSides(
   };
 }
 
+// The percentage of the issue's own status line. Without one, the part of its proof that is done,
+// rounded down so that 100 means all of it.
+function issuePercent(issue: BoardIssue, proof: { done: boolean }[]): number | null {
+  if (typeof issue.statusPercent === 'number') return issue.statusPercent;
+  if (proof.length === 0) return null;
+  return Math.floor((100 * proof.filter((item) => item.done).length) / proof.length);
+}
+
 // Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof,
 // the waiting card and the sessions of each. `project` holds the filtered issues; `allIssues`
 // the unfiltered ones, which a front's progress counts.
@@ -300,11 +311,13 @@ export function buildIssueMap({
     const { issue } = branch;
     const ownProject = projectOfIssue(project, issue.projectId);
     const own = ownProject.project;
+    const items = own.checklistsEnabled ? issue.checklists.flatMap((list) => list.items) : [];
     const base = {
       id: issueNodeId(issue.id),
       issueId: issue.id,
       issue,
       column: columnById.get(issue.columnId),
+      percent: issuePercent(issue, items),
       x: depth * COLUMN_WIDTH,
       y,
     };
@@ -346,7 +359,6 @@ export function buildIssueMap({
       edges.push({ id: node.id, kind: node.kind, source: base.id, target: node.id, ...FORWARD });
       nextY += node.height + ROW_GAP;
     };
-    const items = own.checklistsEnabled ? issue.checklists.flatMap((list) => list.items) : [];
     if (items.length > 0) {
       const done = items.filter((item) => item.done);
       const checked = done.slice(0, PROOF_LINES).map((item) => item.content);
