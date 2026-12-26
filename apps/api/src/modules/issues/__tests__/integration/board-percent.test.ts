@@ -1,9 +1,10 @@
 import { beforeEach, expect, it } from 'bun:test';
-import { authedApi, createProject } from '#tests/helpers/app';
+import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
-// The board leaves the description out, and gives the percentage of its status line instead.
+// The board leaves the description out, and gives the percentage of its status line and the goal
+// instead.
 
 beforeEach(resetDb);
 
@@ -31,4 +32,39 @@ it('reads the percentage of the status line, and nothing else that looks like on
   const percent = new Map(issues.map((issue) => [issue.title, issue.statusPercent]));
   expect(cases.map((_, at) => percent.get(`Case ${at}`))).toEqual(cases.map(([, want]) => want));
   expect(issues[0]).not.toHaveProperty('description');
+});
+
+it('reads the goal of the first goal line, and keeps it off a public board', async () => {
+  const owner = authedApi((await signUpTestUser()).cookie);
+  await createProject(owner, { key: 'MKT', name: 'Marketing' });
+  const project = owner.projects({ projectKey: 'MKT' });
+  const columnId = (await project.get()).data!.columns[0].id;
+  const cases: [description: string, goal: string | null][] = [
+    ['Objetivo: Ship the shop', 'Ship the shop'],
+    ['**Objetivo:**  Ship the shop  \nMore text', 'Ship the shop'],
+    ['Objetivo: **Ship the shop**', 'Ship the shop'],
+    ['**Objetivo: Ship the shop**', 'Ship the shop'],
+    ['Objetivo: **Ship** the **shop**', '**Ship** the **shop**'],
+    ['Status (01/02): 40%\n\nObjetivo: Ship\r\nObjetivo: Later', 'Ship'],
+    [`Objetivo: ${'a'.repeat(300)}`, 'a'.repeat(200)],
+    ['Objetivo: <b>Ship</b> & go', '<b>Ship</b> & go'],
+    ['Objetivo:\nShip the shop', null],
+    ['**Objetivo:** ', null],
+    ['The Objetivo: is here', null],
+    [`${'a'.repeat(2000)}\nObjetivo: Too late`, null],
+    ['', null],
+  ];
+  for (const [at, [description]] of cases.entries()) {
+    const made = await project.issues.post({ columnId, title: `Case ${at}`, description });
+    expect(made.error).toBeNull();
+  }
+  const { issues } = (await project.issues.board.get()).data!;
+  const goal = new Map(issues.map((issue) => [issue.title, issue.goal]));
+  expect(cases.map((_, at) => goal.get(`Case ${at}`))).toEqual(cases.map(([, want]) => want));
+
+  const view = (await project.views.post({ name: 'Board', filters: {} })).data!;
+  const { token } = (await owner.views({ viewId: view.id }).share.post()).data!;
+  const shared = (await api.share.view({ token }).get()).data!;
+  expect(shared.issues).toHaveLength(cases.length);
+  for (const issue of shared.issues) expect(issue).not.toHaveProperty('goal');
 });

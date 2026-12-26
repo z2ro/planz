@@ -367,6 +367,9 @@ export const BoardIssueResponse = t.Composite([
     // The percentage in the first line of the description, when that is a status line. Absent
     // on a public board.
     statusPercent: t.Optional(t.Nullable(t.Integer())),
+    // The text of the "Objetivo:" line near the start of the description, at most 200
+    // characters. Absent on a public board.
+    goal: t.Optional(t.Nullable(t.String())),
   }),
 ]);
 

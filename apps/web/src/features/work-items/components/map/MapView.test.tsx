@@ -51,7 +51,7 @@ const issue = (id: number, patch: object = {}) =>
     ...patch,
   }) as unknown as BoardIssue;
 
-async function show(issues: BoardIssue[]) {
+async function show(issues: BoardIssue[], readOnly = true) {
   const project = {
     project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
     columns: [
@@ -83,7 +83,7 @@ async function show(issues: BoardIssue[]) {
             onOpenIssue={(id) => opened.push(id)}
             onAddIssue={() => {}}
             newIssueDefaults={{}}
-            readOnly
+            readOnly={readOnly}
           />
         </RelativeTimeProvider>
       </NextIntlClientProvider>,
@@ -196,6 +196,67 @@ describe('MapView', () => {
     assert.doesNotMatch(textContent, /new tab/);
     await click('Review session');
     assert.deepEqual(opened, [1]);
+  });
+
+  it('shows the goal as text, whole on hover, and not on a public map', async () => {
+    const goal = `<b>Ship</b> ${'the shop '.repeat(20)}`.trim();
+    const issues = [issue(1, { goal }), issue(2, { parentId: 1, goal }), issue(3)];
+    await show(issues, false);
+    for (const title of ['Issue 1', 'Issue 2']) {
+      const line = button(title).querySelector('[title]');
+      assert.equal(line?.getAttribute('title'), goal);
+      assert.equal(line?.textContent, `Goal: ${goal}`);
+      assert.equal(line?.querySelector('b'), null);
+    }
+    assert.doesNotMatch(button('Issue 3').textContent, /Goal/);
+    await show(issues);
+    assert.doesNotMatch(document.body.textContent ?? '', /Goal|Ship/);
+  });
+
+  it('names the declared and the proven percentage when they differ', async () => {
+    const checklists = [
+      {
+        id: 1,
+        items: [
+          { id: 1, content: 'A', done: true },
+          { id: 2, content: 'B', done: false },
+        ],
+      },
+    ];
+    await show([
+      issue(1, { statusPercent: 90, checklists }),
+      issue(2, { statusPercent: 50, checklists }),
+    ]);
+    const percents = (title: string) =>
+      [...button(title).querySelectorAll('span')]
+        .map((span) => span.textContent)
+        .filter((text) => /^\d+%/.test(text));
+    assert.deepEqual(percents('Issue 1'), ['90% declared · 50% proven']);
+    assert.deepEqual(percents('Issue 2'), ['50%']);
+  });
+
+  it('lists what the proof misses under a label, and says how many entries it leaves out', async () => {
+    const proof = async (done: number, missing: number) => {
+      const items = Array.from({ length: done + missing }, (_, index) => ({
+        id: index,
+        content: `Step ${index + 1}`,
+        done: index < done,
+      }));
+      await show([issue(1, { checklists: [{ id: 1, items }] })]);
+      const card = button('Proof');
+      const marks = (name: string) => card.querySelectorAll(`svg.lucide-${name}`).length;
+      return { text: card.textContent, marks: [marks('check'), marks('circle')] };
+    };
+    assert.deepEqual(await proof(1, 1), {
+      text: 'Proof1 of 2Step 1MissingStep 2',
+      marks: [1, 1],
+    });
+    assert.deepEqual(await proof(2, 0), { text: 'Proof2 of 2Step 1Step 2', marks: [2, 0] });
+    assert.deepEqual(await proof(0, 1), { text: 'Proof0 of 1MissingStep 1', marks: [0, 1] });
+    assert.deepEqual(await proof(4, 5), {
+      text: 'Proof4 of 9Step 1Step 2Step 3+1 moreMissingStep 5Step 6Step 7+2 more',
+      marks: [3, 3],
+    });
   });
 
   it('names each arrow with the text of the legend, for the eye only', async () => {

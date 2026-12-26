@@ -15,6 +15,7 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
   const t = useTranslations('workItems');
   const { issue, column } = data;
   const front = data.kind === 'front' ? data : null;
+  const singlePercent = data.provenPercent === null ? data.percent : null;
 
   return (
     <MapNodeShell
@@ -66,6 +67,23 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
       >
         {issue.title}
       </span>
+      {data.goal && (
+        <span
+          dir="auto"
+          title={data.goal}
+          className="line-clamp-2 w-full shrink-0 leading-4 break-words text-muted-foreground"
+        >
+          {t('map.goal', { goal: data.goal })}
+        </span>
+      )}
+      {data.provenPercent !== null && (
+        <span className="w-full shrink-0 truncate font-medium text-foreground tabular-nums">
+          {t('map.declaredAndProven', {
+            declared: data.percent ?? 0,
+            proven: data.provenPercent,
+          })}
+        </span>
+      )}
       <span className="flex w-full items-center gap-1.5 text-muted-foreground">
         {column && (
           <>
@@ -80,9 +98,9 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
           </>
         )}
         {front?.pause?.paused && <FrontPausedBadge />}
-        {data.percent !== null && (
+        {singlePercent !== null && (
           <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
-            {data.percent}%
+            {singlePercent}%
           </span>
         )}
         {front && front.progress.total > 0 && (
@@ -90,7 +108,7 @@ export default function MapIssueNode({ data }: NodeProps<MapIssueFlowNode>) {
             title={t('subtasksDone', front.progress)}
             className={cn(
               'flex shrink-0 items-center gap-1 text-subtle-foreground tabular-nums',
-              data.percent === null && 'ms-auto',
+              singlePercent === null && 'ms-auto',
             )}
           >
             <ListTree aria-hidden className="size-3" />

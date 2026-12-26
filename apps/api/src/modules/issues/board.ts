@@ -15,6 +15,25 @@ const statusPercent = sql<number | null>`substring(
   substring(ltrim(left(${issue.description}, 2000), E' \\n') from '^[*]*Status [(][^)]*[)]:[^' || chr(10) || ']*')
   from '(?:^|[^0-9.,])(100|[0-9]{1,2})%')::int`;
 
+// The first "Objetivo: ..." line near the start of the description, with its marks of bold.
+const goalLine = sql<string | null>`substring(
+  left(${issue.description}, 2000) from '(?n)^(?:[*][*])?Objetivo:.*')`;
+
+const GOAL_LENGTH = 200;
+const withoutBold = (text: string) =>
+  text
+    .trim()
+    .replace(/^\*\*((?:(?!\*\*).)*)\*\*$/, '$1')
+    .trim();
+
+function goalOf(line: string | null): string | null {
+  if (line === null) return null;
+  const text = withoutBold(
+    withoutBold(line).replace(/^(?:\*\*Objetivo:\*\*|(?:\*\*)?Objetivo:)/, ''),
+  );
+  return [...text].slice(0, GOAL_LENGTH).join('').trimEnd() || null;
+}
+
 export async function boardIssues(project: ProjectRow) {
   return (await boardIssuesByProject([project])).get(project.id)!;
 }
@@ -36,14 +55,18 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
     subtaskCount,
     checklists,
     statusPercent,
+    goalLine,
   });
-  const issues = rows.map(({ links, subtaskCount, checklists, statusPercent, ...row }) => ({
-    ...toIssueRow(row),
-    links: toBoardLinks(links),
-    subtaskCount,
-    checklists,
-    statusPercent,
-  }));
+  const issues = rows.map(
+    ({ links, subtaskCount, checklists, statusPercent, goalLine, ...row }) => ({
+      ...toIssueRow(row),
+      links: toBoardLinks(links),
+      subtaskCount,
+      checklists,
+      statusPercent,
+      goal: goalOf(goalLine),
+    }),
+  );
   const groups = groupBy(await attachExtensionSources(issues), (issue) => issue.projectId);
   return new Map(
     projects.map(({ id }) => [
