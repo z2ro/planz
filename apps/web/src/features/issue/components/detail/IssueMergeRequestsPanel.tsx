@@ -1,9 +1,9 @@
 import { useTranslations } from 'next-intl';
+import FrontMergeRequestRow from '@/components/common/front-merge-requests/FrontMergeRequestRow';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import type { IssueDetail } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { frontMergeRequests } from '@/utils/frontMergeRequests';
-import IssueMergeRequestRow from './IssueMergeRequestRow';
 import IssueSection from './IssueSection';
 import IssueSectionHeading from './IssueSectionHeading';
 
@@ -37,7 +37,7 @@ export default function IssueMergeRequestsPanel({
         <ul className="flex flex-col gap-3">
           {mergeRequests.map((mergeRequest, index) => (
             <li key={index}>
-              <IssueMergeRequestRow mergeRequest={mergeRequest} />
+              <FrontMergeRequestRow mergeRequest={mergeRequest} />
             </li>
           ))}
         </ul>

@@ -20,11 +20,12 @@ async function getSessionTalk(issueId: number, signal: AbortSignal): Promise<Ses
 }
 
 // The file changes without the api knowing, so it is read again on a timer, which the query
-// client stops while the tab is hidden. Nothing is kept once the panel closes.
-export function useSessionTalkQuery(issueId: number) {
+// client stops while the tab is hidden. Nothing is kept once no one shows it.
+export function useSessionTalkQuery(issueId: number, enabled = true) {
   return useQuery({
     queryKey: qk.sessionTalk(issueId),
     queryFn: ({ signal }) => getSessionTalk(issueId, signal),
+    enabled,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: 'always',
     staleTime: 0,

@@ -4,7 +4,7 @@ import { useRelativeTime } from '@/context/relativeTimeContext';
 import { formatDateTime } from '@/utils/dates';
 import type { FrontMergeRequest } from '@/utils/frontMergeRequests';
 
-export default function IssueMergeRequestRow({
+export default function FrontMergeRequestRow({
   mergeRequest: { name, event, at, link },
 }: {
   mergeRequest: FrontMergeRequest;

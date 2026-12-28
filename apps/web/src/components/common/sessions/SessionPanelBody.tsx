@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ElementType, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -16,16 +16,21 @@ const NONE: TalkItem[] = [];
 
 // The session is the one with the key of `opened`, in the issue and in the file. What was read
 // stays on the screen when a later read fails or no longer has it, and when the session ends.
+// `Title` and `action` go to the header, for what holds this.
 export default function SessionPanelBody({
   project,
   issueId,
   sessions,
   opened,
+  Title,
+  action,
 }: {
   project: ProjectDetail;
   issueId: number;
   sessions: IssueSession[];
   opened: IssueSession;
+  Title?: ElementType;
+  action?: ReactNode;
 }) {
   const t = useTranslations('issue.sessions.talk');
   const viewer = useSession().data?.user ?? null;
@@ -34,8 +39,12 @@ export default function SessionPanelBody({
     session: opened,
     talk: null,
   });
-  const onIssue = sessions.filter((each) => each.key === opened.key);
-  const inFile = query.data?.sessions.filter((each) => each.key === opened.key) ?? [];
+  const isOpened = (each: { key: string | null }) => each.key === opened.key;
+  const onIssue = sessions.filter(isOpened);
+  const openInFile = query.data?.sessions.filter(isOpened) ?? [];
+  // The newest one of the key comes first.
+  const inFile =
+    openInFile.length > 0 ? openInFile : (query.data?.ended?.filter(isOpened).slice(0, 1) ?? []);
   // A key that two sessions have names neither, so no conversation is shown for it.
   const session = onIssue.length > 1 ? opened : (onIssue[0] ?? last.session);
   const talk = onIssue.length > 1 || inFile.length > 1 ? null : (inFile[0] ?? last.talk);
@@ -59,7 +68,7 @@ export default function SessionPanelBody({
 
   return (
     <>
-      <SessionPanelHeader session={session} ended={ended} />
+      <SessionPanelHeader session={session} ended={ended} Title={Title} action={action} />
       {items.length > 0 ? (
         <SessionTalkList items={items} />
       ) : (

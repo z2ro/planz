@@ -237,20 +237,6 @@
       "name": "Ihr Name",
       "email": "E-Mail"
     },
-    "requests": {
-      "description": "Anfragen von Personen außerhalb des Teams an alle Projekte, in einer Warteschlange.",
-      "inProgress": "In Arbeit",
-      "waiting": "Wartend · {age}",
-      "sender": "Absender",
-      "notify": "Erhält eine E-Mail bei jeder Antwort und der Entscheidung",
-      "request": "Anfrage",
-      "received": "Eingegangen",
-      "cameThrough": "Eingegangen über",
-      "space": "Bereich",
-      "workspace": "Workspace",
-      "team": "Team",
-      "project": "Projekt"
-    },
     "workflows": {
       "steps": "Schritte",
       "sendBack": "Zurückgeben",

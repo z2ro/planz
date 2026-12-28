@@ -1,10 +1,12 @@
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import { isForeignAgent } from '@/utils/foreignAgent';
-import { SESSION_KEY, SESSION_KINDS, type IssueSession } from '@/utils/issueSessions';
+import { isUtcTime, SESSION_KEY, SESSION_KINDS, type IssueSession } from '@/utils/issueSessions';
 
 // The conversations of an issue's Claude Code sessions, as a script outside this repository
 // writes them: one JSON file per issue.
 const VERSION = 1;
+const RESULTS = ['done', 'failed', 'timeout', 'stopped'] as const;
+const VERDICTS = ['APPROVED', 'REJECTED'] as const;
 
 interface TalkItemBase {
   id: string;
@@ -33,10 +35,31 @@ export interface TalkSession extends Pick<IssueSession, 'kind' | 'branch' | 'sin
   items: TalkItem[];
 }
 
+// A worker of a front that ended.
+export interface EndedSession extends TalkSession {
+  until: string;
+  // The key of its card, such as DEMO-12.
+  card: string;
+  result: (typeof RESULTS)[number];
+  // Null when it is no review, or a review without one.
+  verdict: (typeof VERDICTS)[number] | null;
+}
+
+// Of the main session and the workers of a front. `cache` is what was read from the cache, `input`
+// all else that was read.
+export interface SessionTokens {
+  input: number;
+  cache: number;
+  output: number;
+}
+
 export interface SessionTalk {
   version: typeof VERSION;
   updatedAt: string;
   sessions: TalkSession[];
+  // Only in the file of a front, and not in every one.
+  ended?: EndedSession[];
+  tokens?: SessionTokens;
 }
 
 type Json = Record<string, unknown>;
@@ -68,6 +91,27 @@ function parseSession(value: unknown): TalkSession | null {
   return { key: value.key, kind, branch: value.branch, since: value.since, items };
 }
 
+function parseEnded(value: unknown): EndedSession | null {
+  const session = parseSession(value);
+  if (!session || session.kind === 'main') return null;
+  if (!isObject(value) || !hasText(value, 'until', 'card') || !value.card) return null;
+  if (!isUtcTime(session.since) || !isUtcTime(value.until)) return null;
+  const result = RESULTS.find((each) => each === value.result);
+  const verdict = VERDICTS.find((each) => each === value.verdict) ?? null;
+  if (!result || (value.verdict ?? null) !== verdict) return null;
+  if (verdict && session.kind !== 'review') return null;
+  return { ...session, until: value.until, card: value.card, result, verdict };
+}
+
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0;
+
+function parseTokens(value: unknown): SessionTokens | undefined {
+  if (!isObject(value)) return undefined;
+  const { input, cache, output } = value;
+  return isCount(input) && isCount(cache) && isCount(output) ? { input, cache, output } : undefined;
+}
+
 // Null for a text that is not a conversation file of this version. A session or an item in
 // another format is left out.
 export function parseSessionTalk(text: string): SessionTalk | null {
@@ -83,6 +127,10 @@ export function parseSessionTalk(text: string): SessionTalk | null {
     version: VERSION,
     updatedAt: value.updatedAt,
     sessions: value.sessions.flatMap((session) => parseSession(session) ?? []),
+    ended: Array.isArray(value.ended)
+      ? value.ended.flatMap((session) => parseEnded(session) ?? [])
+      : undefined,
+    tokens: parseTokens(value.tokens),
   };
 }
 

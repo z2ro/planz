@@ -1,26 +1,29 @@
 'use client';
 
-import { ClipboardListIcon } from '@animateicons/react/lucide/clipboard-list-icon';
 import { WorkflowIcon } from '@animateicons/react/lucide/workflow-icon';
+import { SquareTerminal } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { stillMenuIcon } from '@/lib/menuIcon';
 import type { HomeMenu, HomeSection, HomeSections } from '@/utils/homeSections';
-import SettingsFormsRequestsPreview from '@/features/settings/components/forms/SettingsFormsRequestsPreview';
 import SettingsWorkflowsPreview from '@/features/settings/components/workflows/SettingsWorkflowsPreview';
 
-// A self-hosted instance lists the core's menu, with previews of what Pro lists there: the
-// requests of the workspace's projects on the rail after the inbox, and the agent workflows of its
-// projects after the schedules. The hosted build can return it with spaces, groups and places of
-// its own.
+// The menu is on every page, the conversations only on this one.
+const SessionsPage = dynamic(() => import('@/features/sessions/SessionsPage'));
+
+// A self-hosted instance lists the core's menu, with the sessions of the workspace's fronts on the
+// rail after the inbox, and a preview of what Pro lists there: the agent workflows of its projects
+// after the schedules. The hosted build can return it with spaces, groups and places of its own.
 export default function useHomeSections(core: HomeMenu): HomeSections {
   const tNav = useTranslations('nav');
   const t = useTranslations('sections.settings');
-  const withRequests = insertAfter(core.sections, 'inbox', {
-    slug: 'requests',
-    label: tNav('allRequests'),
-    icon: ClipboardListIcon,
-    Component: SettingsFormsRequestsPreview,
+  const withSessions = insertAfter(core.sections, 'inbox', {
+    slug: 'sessions',
+    label: tNav('sessions'),
+    icon: stillMenuIcon(SquareTerminal),
+    Component: SessionsPage,
   });
-  const sections = insertAfter(withRequests, 'schedules', {
+  const sections = insertAfter(withSessions, 'schedules', {
     slug: 'workflows',
     label: t('workflows.label'),
     icon: WorkflowIcon,

@@ -237,20 +237,6 @@
       "name": "نام شما",
       "email": "ایمیل"
     },
-    "requests": {
-      "description": "درخواست‌های افراد بیرون از تیم به همه پروژه‌ها، در یک صف.",
-      "inProgress": "در حال انجام",
-      "waiting": "در انتظار · {age}",
-      "sender": "فرستنده",
-      "notify": "برای هر پاسخ و برای تصمیم ایمیل می‌گیرد",
-      "request": "درخواست",
-      "received": "دریافت",
-      "cameThrough": "از طریق",
-      "space": "فضا",
-      "workspace": "فضای کار",
-      "team": "تیم",
-      "project": "پروژه"
-    },
     "workflows": {
       "steps": "گام‌ها",
       "sendBack": "برگرداندن",

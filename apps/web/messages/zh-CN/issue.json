@@ -515,6 +515,40 @@
       "messagePlaceholder": "发送给 {agent} 的消息…",
       "send": "发送",
       "sent": "已作为评论发送到卡片"
+    },
+    "page": {
+      "off": "此服务器已关闭对话功能。",
+      "gone": "此处没有可显示的会话。请从列表中选择一个。",
+      "loadFailed": "无法加载会话。",
+      "empty": {
+        "title": "没有会话",
+        "description": "主线或其下的工作项有打开的会话时,会显示在这里。"
+      },
+      "results": {
+        "done": "已完成",
+        "failed": "失败",
+        "timeout": "超时",
+        "stopped": "已停止"
+      },
+      "verdicts": {
+        "APPROVED": "已批准",
+        "REJECTED": "已驳回"
+      },
+      "details": "详情",
+      "card": "卡片",
+      "machine": "机器",
+      "repository": "仓库",
+      "branch": "分支",
+      "since": "开始",
+      "until": "结束",
+      "result": "结果",
+      "verdict": "结论",
+      "tokens": {
+        "title": "主线的 token",
+        "input": "输入",
+        "cache": "缓存",
+        "output": "输出"
+      }
     }
   },
   "documents": {

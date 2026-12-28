@@ -515,6 +515,40 @@
       "messagePlaceholder": "Message to {agent}…",
       "send": "Send",
       "sent": "Sent to the card as a comment"
+    },
+    "page": {
+      "off": "Conversations are off on this server.",
+      "gone": "There is no session to show here. Choose one from the list.",
+      "loadFailed": "The sessions could not be loaded.",
+      "empty": {
+        "title": "No sessions",
+        "description": "A front shows here while it, or an issue below it, has an open session."
+      },
+      "results": {
+        "done": "Done",
+        "failed": "Failed",
+        "timeout": "Timed out",
+        "stopped": "Stopped"
+      },
+      "verdicts": {
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "details": "Details",
+      "card": "Card",
+      "machine": "Machine",
+      "repository": "Repository",
+      "branch": "Branch",
+      "since": "Since",
+      "until": "Until",
+      "result": "Result",
+      "verdict": "Verdict",
+      "tokens": {
+        "title": "Tokens of the front",
+        "input": "Input",
+        "cache": "Cache",
+        "output": "Output"
+      }
     }
   },
   "documents": {

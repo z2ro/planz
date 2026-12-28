@@ -1,14 +1,13 @@
 import type { Column } from '@/lib/api/endpoints/columns';
-import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { isNamedField, namedFieldText } from '@/utils/fieldValues';
 import { frontPause, type FrontPause } from '@/utils/frontPause';
 import { frontSession, pauseBeside, type FrontSession } from '@/utils/frontSession';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
+import { issueWaiting, type IssueWaiting, type WaitingViewer } from '@/utils/issueWaiting';
 import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
 import { sortIssues } from '@/utils/project';
-import { openSubtasks, subtaskProgress } from '@/utils/subtasks';
+import { groupByParent, openSubtasks, subtaskProgress } from '@/utils/subtasks';
 import type { Sort } from '@/utils/viewTypes';
 
 export const CARD_WIDTH = 260;
@@ -32,11 +31,7 @@ const ANSWER_HEIGHT = 36;
 const SESSION_HEIGHT = 88;
 const SESSION_PLACE_HEIGHT = 20;
 
-// The custom fields the map reads are found by name, in English or in Portuguese.
-const WAITING_FIELDS = ['waiting on', 'esperando'];
-const QUESTION_FIELDS = ['question', 'pergunta'];
-
-type MapWaitingKind = 'waiting' | 'waitingOnYou';
+type MapWaitingKind = IssueWaiting['kind'];
 export type MapKind = 'front' | 'item' | 'proof' | MapWaitingKind | 'session';
 
 interface MapNodeBase {
@@ -114,22 +109,10 @@ export interface MapEdge {
   targetSide: MapSide;
 }
 
-export interface MapViewer {
-  name: string;
-  username?: string | null;
-}
-
-interface Waiting {
-  kind: MapWaitingKind;
-  name: string;
-  question: string | null;
-  answered: boolean;
-}
-
 interface Branch {
   issue: BoardIssue;
   children: Branch[];
-  waiting: Waiting | null;
+  waiting: IssueWaiting | null;
   sessions: IssueSession[];
   // Whether the issue or one under it is open. A closed issue above an open one stays on the
   // map, or the open one would have nothing to hang from.
@@ -140,47 +123,6 @@ interface Branch {
 const FORWARD = { sourceSide: 'right', targetSide: 'left' } as const;
 
 const issueNodeId = (issueId: number) => `issue:${issueId}`;
-
-function isViewer(name: string, viewer: MapViewer | null): boolean {
-  const wanted = name.toLowerCase();
-  return [viewer?.name, viewer?.username].some((own) => own?.trim().toLowerCase() === wanted);
-}
-
-export const isQuestionField = (field: Pick<CustomField, 'name' | 'fieldType'>) =>
-  isNamedField(field, QUESTION_FIELDS, ['text']);
-
-export interface FieldQuestion {
-  fieldId: number;
-  text: string;
-}
-
-export function fieldQuestionOf(
-  { fieldValues }: Pick<BoardIssue, 'fieldValues'>,
-  fields: CustomField[],
-): FieldQuestion | null {
-  for (const field of fields) {
-    const text = namedFieldText(fieldValues, [field], QUESTION_FIELDS, ['text']);
-    if (text !== null) return { fieldId: field.id, text };
-  }
-  return null;
-}
-
-export function waitingOf(
-  issue: Pick<BoardIssue, 'fieldValues' | 'answered'>,
-  fields: CustomField[],
-  viewer: MapViewer | null,
-): Waiting | null {
-  const name = namedFieldText(issue.fieldValues, fields, WAITING_FIELDS, ['select', 'text']);
-  if (name === null) return null;
-  const namesViewer = isViewer(name, viewer);
-  const answered = namesViewer && issue.answered === true;
-  return {
-    kind: namesViewer && !answered ? 'waitingOnYou' : 'waiting',
-    name,
-    answered,
-    question: fieldQuestionOf(issue, fields)?.text ?? null,
-  };
-}
 
 // 0 when something in the branch waits on the viewer, 1 when it waits on someone else.
 function waitingRank(branch: Branch): number {
@@ -194,17 +136,6 @@ function closedBelow(branch: Branch): number {
     (total, child) => total + (child.holdsOpen ? 0 : 1) + closedBelow(child),
     0,
   );
-}
-
-function groupByParent(issues: BoardIssue[]): Map<number, BoardIssue[]> {
-  const byParent = new Map<number, BoardIssue[]>();
-  for (const issue of issues) {
-    if (issue.parentId === null) continue;
-    const siblings = byParent.get(issue.parentId);
-    if (siblings) siblings.push(issue);
-    else byParent.set(issue.parentId, [issue]);
-  }
-  return byParent;
 }
 
 // Each pair of a blocker and what it blocks, once: both ends of the relation carry it.
@@ -245,7 +176,7 @@ function buildBranches(
   issues: BoardIssue[],
   project: ProjectDetail,
   columnById: Map<number, Column>,
-  viewer: MapViewer | null,
+  viewer: WaitingViewer | null,
 ): Branch[] {
   const ids = new Set(issues.map((issue) => issue.id));
   const isRoot = (issue: BoardIssue) =>
@@ -270,8 +201,7 @@ function buildBranches(
     return {
       issue,
       children,
-      // A closed issue waits on no one, whatever its field still says.
-      waiting: closed ? null : waitingOf(issue, customFields, viewer),
+      waiting: issueWaiting(issue, customFields, columnById, viewer),
       sessions: issueSessions(issue, issue.fieldValues, customFields, columnById),
       holdsOpen: !closed || children.some((child) => child.holdsOpen),
     };
@@ -327,7 +257,7 @@ export function buildIssueMap({
   project: ProjectDetail;
   allIssues: BoardIssue[];
   sort: Sort;
-  viewer: MapViewer | null;
+  viewer: WaitingViewer | null;
   expandedFronts: ReadonlySet<number>;
   showClosedFronts: boolean;
   readOnly: boolean;

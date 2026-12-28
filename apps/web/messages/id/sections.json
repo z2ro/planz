@@ -237,20 +237,6 @@
       "name": "Nama Anda",
       "email": "Email"
     },
-    "requests": {
-      "description": "Permintaan dari orang di luar tim ke semua proyek, dalam satu antrean.",
-      "inProgress": "Dikerjakan",
-      "waiting": "Menunggu · {age}",
-      "sender": "Pengirim",
-      "notify": "Menerima email untuk setiap balasan dan keputusan",
-      "request": "Permintaan",
-      "received": "Diterima",
-      "cameThrough": "Masuk lewat",
-      "space": "Ruang",
-      "workspace": "Workspace",
-      "team": "Tim",
-      "project": "Proyek"
-    },
     "workflows": {
       "steps": "Langkah",
       "sendBack": "Kembalikan",

@@ -237,20 +237,6 @@
       "name": "이름",
       "email": "이메일"
     },
-    "requests": {
-      "description": "팀 외부 사람이 모든 프로젝트에 보낸 요청이 하나의 대기열에 모입니다.",
-      "inProgress": "진행 중",
-      "waiting": "대기 중 · {age}",
-      "sender": "보낸 사람",
-      "notify": "답장과 결정마다 이메일을 받습니다",
-      "request": "요청",
-      "received": "받은 시간",
-      "cameThrough": "경로",
-      "space": "공간",
-      "workspace": "워크스페이스",
-      "team": "팀",
-      "project": "프로젝트"
-    },
     "workflows": {
       "steps": "단계",
       "sendBack": "되돌려 보내기",

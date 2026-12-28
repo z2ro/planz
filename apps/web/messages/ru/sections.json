@@ -237,20 +237,6 @@
       "name": "Ваше имя",
       "email": "Email"
     },
-    "requests": {
-      "description": "Заявки людей вне команды во все проекты, в одной очереди.",
-      "inProgress": "В работе",
-      "waiting": "Ждёт · {age}",
-      "sender": "Отправитель",
-      "notify": "Получает письмо о каждом ответе и о решении",
-      "request": "Заявка",
-      "received": "Получена",
-      "cameThrough": "Источник",
-      "space": "Пространство",
-      "workspace": "Воркспейс",
-      "team": "Команда",
-      "project": "Проект"
-    },
     "workflows": {
       "steps": "Шаги",
       "sendBack": "Вернуть",

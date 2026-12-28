@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { useSession } from '@/lib/auth-client';
+import WaitingRefresh from '@/components/common/live-refresh/WaitingRefresh';
 import type { WorkItemsViewProps } from '@/utils/project';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
@@ -13,7 +14,6 @@ import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
 import MapAnswerDialog from './MapAnswerDialog';
 import MapCanvas from './MapCanvas';
 import MapToolbar from './MapToolbar';
-import MapWaitingRefresh from './MapWaitingRefresh';
 
 const SessionPanel = dynamic(() => import('@/components/common/sessions/SessionPanel'));
 
@@ -101,7 +101,7 @@ export default function MapView({
   return (
     <div className="flex h-full flex-col">
       {watched.map(({ id, projectId }) => (
-        <MapWaitingRefresh
+        <WaitingRefresh
           key={id}
           issueId={id}
           projectRef={projectOfIssue(project, projectId).project.ref}

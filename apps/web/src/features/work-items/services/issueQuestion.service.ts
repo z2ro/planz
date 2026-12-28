@@ -9,8 +9,13 @@ import {
 import { getIssue, type BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
+import {
+  fieldQuestionOf,
+  waitingOf,
+  type FieldQuestion,
+  type WaitingViewer,
+} from '@/utils/issueWaiting';
 import { talkAgent } from '@/utils/sessionTalk';
-import { fieldQuestionOf, waitingOf, type FieldQuestion, type MapViewer } from '../utils/issueMap';
 import {
   findIssueQuestion,
   shownQuestion,
@@ -40,7 +45,7 @@ async function listHistoryBefore(issueId: number, answer: FeedItem): Promise<Fee
 export function useIssueQuestion(
   issue: BoardIssue,
   { assignees, customFields }: ProjectDetail,
-  viewer: QuestionViewer & MapViewer,
+  viewer: QuestionViewer & WaitingViewer,
 ) {
   const qc = useQueryClient();
   const issueId = issue.id;

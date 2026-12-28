@@ -237,20 +237,6 @@
       "name": "你的姓名",
       "email": "電子郵件"
     },
-    "requests": {
-      "description": "團隊外的人向所有專案提交的請求，集中在一個佇列中。",
-      "inProgress": "進行中",
-      "waiting": "待處理 · {age}",
-      "sender": "寄件人",
-      "notify": "每次回覆和做出決定時都會收到電子郵件",
-      "request": "請求",
-      "received": "收到時間",
-      "cameThrough": "來源",
-      "space": "空間",
-      "workspace": "工作區",
-      "team": "團隊",
-      "project": "專案"
-    },
     "workflows": {
       "steps": "步驟",
       "sendBack": "退回",

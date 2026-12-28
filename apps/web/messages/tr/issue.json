@@ -515,6 +515,40 @@
       "messagePlaceholder": "{agent} için mesaj…",
       "send": "Gönder",
       "sent": "Karta yorum olarak gönderildi"
+    },
+    "page": {
+      "off": "Konuşmalar bu sunucuda kapalı.",
+      "gone": "Burada gösterilecek oturum yok. Listeden birini seçin.",
+      "loadFailed": "Oturumlar yüklenemedi.",
+      "empty": {
+        "title": "Oturum yok",
+        "description": "Bir cephe, kendisinin veya altındaki bir işin açık oturumu olduğu sürece burada görünür."
+      },
+      "results": {
+        "done": "Tamamlandı",
+        "failed": "Başarısız",
+        "timeout": "Zaman aşımı",
+        "stopped": "Durduruldu"
+      },
+      "verdicts": {
+        "APPROVED": "Onaylandı",
+        "REJECTED": "Reddedildi"
+      },
+      "details": "Ayrıntılar",
+      "card": "Kart",
+      "machine": "Makine",
+      "repository": "Depo",
+      "branch": "Dal",
+      "since": "Başlangıç",
+      "until": "Bitiş",
+      "result": "Sonuç",
+      "verdict": "Karar",
+      "tokens": {
+        "title": "Cephenin token’ları",
+        "input": "Girdi",
+        "cache": "Önbellek",
+        "output": "Çıktı"
+      }
     }
   },
   "documents": {
