@@ -271,7 +271,7 @@ describe('MapView', () => {
     });
   });
 
-  it('shows an answered question as a quiet card with its question and no buttons', async () => {
+  it('shows an answered question as a quiet card with its question and only Reply', async () => {
     measureCards();
     const session = { data: { user: { name: 'Ada Example' } } };
     const signedIn = spyOn(auth, 'useSession').mockImplementation(
@@ -293,8 +293,8 @@ describe('MapView', () => {
       assert.equal(card.textContent, `${map.answeredWaiting}Deploy it?`);
       assert.equal(card.querySelectorAll('svg.lucide-bell-ring').length, 0);
       assert.equal(loud(), 0);
-      for (const label of [map.answer.approve, map.answer.reply])
-        assert.throws(() => button(label), /no button/);
+      assert.ok(button(map.answer.reply));
+      assert.throws(() => button(map.answer.approve), /no button/);
 
       // The agent wrote again.
       await show([asked(false)], false);

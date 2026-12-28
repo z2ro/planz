@@ -18,6 +18,7 @@ import {
   press,
   pressKey,
   serve,
+  setCoarsePointer,
   SINCE,
   talk,
   TALK_PATH,
@@ -171,6 +172,7 @@ describe('a session on the map', () => {
     await write('Go on');
     assert.equal(await pressKey(messageBox(), { key: 'Enter', shiftKey: true }), true);
     assert.equal(await pressKey(messageBox(), { key: 'Enter', isComposing: true }), true);
+    assert.equal(await pressKey(messageBox(), { key: 'Enter', keyCode: 229 }), true);
     await wait();
     assert.deepEqual(browser.posted, []);
 
@@ -186,6 +188,19 @@ describe('a session on the map', () => {
     assert.deepEqual(browser.posted, [{ path: '/issues/1/comments', body: '@build\n\nGo on' }]);
     assert.equal(messageBox().value, '');
     assert.ok(document.activeElement === messageBox());
+  });
+
+  it('leaves Enter to the box on a phone, where the button sends', async () => {
+    await start();
+    setCoarsePointer(true);
+    await show([issueWith(MAIN)]);
+    await open('Main session');
+    await write('Go on');
+    assert.equal(await pressKey(messageBox(), { key: 'Enter' }), true);
+    await wait();
+    assert.deepEqual(browser.posted, []);
+    await press(control(text.send, dialog()!));
+    assert.equal(browser.posted.length, 1);
   });
 
   it('polls the change markers right after a message', async () => {

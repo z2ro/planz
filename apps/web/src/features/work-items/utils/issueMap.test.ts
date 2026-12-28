@@ -323,11 +323,23 @@ describe('buildIssueMap', () => {
       issue(3, { ...waitingOn('Ada Example'), answered }),
       issue(4, waitingOn('Ada Example')),
     ];
-    const { nodes, edges } = build(asked(true));
+    const editable = (issues: BoardIssue[]) => ({
+      ...project(issues),
+      permissions: { work_items: { edit: true } } as ProjectDetail['permissions'],
+    });
+    const { nodes, edges } = build(asked(true), { project: editable(asked(true)) });
     const node = byId(nodes, 'waiting:3');
     assert.ok(node.kind === 'waiting');
     assert.equal(node.answered, true);
-    assert.equal(node.canAnswer, false);
+    assert.equal(node.canAnswer, true);
+    assert.equal(node.height, byId(nodes, 'waiting:4').height);
+    const publicNode = byId(
+      build(asked(true), { project: editable(asked(true)), readOnly: true }).nodes,
+      'waiting:3',
+    );
+    assert.ok(publicNode.kind === 'waiting' && !publicNode.canAnswer);
+    assert.ok(publicNode.height < node.height);
+    assertNoOverlap(nodes);
     assert.equal(edges.find(({ id }) => id === 'waiting:3')?.kind, 'waiting');
     assert.deepEqual(fronts(nodes), [4, 2, 3, 1]);
 
@@ -337,13 +349,16 @@ describe('buildIssueMap', () => {
   });
 
   it('shows no answer on a wait on someone else, and no card without the field', () => {
-    const { nodes } = build([
+    const issues = [
       issue(1, { ...waitingOn('Bob Example'), answered: true }),
       issue(2, { answered: true }),
-    ]);
+    ];
+    const permissions = { work_items: { edit: true } } as ProjectDetail['permissions'];
+    const { nodes } = build(issues, { project: { ...project(issues), permissions } });
     const node = byId(nodes, 'waiting:1');
     assert.ok(node.kind === 'waiting');
     assert.equal(node.answered, false);
+    assert.equal(node.canAnswer, false);
     assert.equal(nodes.filter(({ id }) => id.startsWith('waiting:')).length, 1);
   });
 

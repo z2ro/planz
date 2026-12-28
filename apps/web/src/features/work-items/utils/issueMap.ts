@@ -408,8 +408,9 @@ export function buildIssueMap({
       });
     }
     if (branch.waiting) {
+      const { kind, answered } = branch.waiting;
       const canAnswer =
-        !readOnly && branch.waiting.kind === 'waitingOnYou' && canOnIssue(project, issue, 'edit');
+        !readOnly && (kind === 'waitingOnYou' || answered) && canOnIssue(project, issue, 'edit');
       addDetail({
         id: `waiting:${issue.id}`,
         issueId: issue.id,

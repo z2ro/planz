@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { qk } from '@/services/queryKeys';
 import { revScope } from '@/utils/revScopes';
@@ -11,6 +13,12 @@ export default function MapWaitingRefresh({
   issueId: number;
   projectRef: string;
 }) {
+  const qc = useQueryClient();
+  // The first poll only records the marker, so a comment made before it needs a read of its own.
+  // The issues of one board share that read.
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: qk.boardIssues(projectRef) }, { cancelRefetch: false });
+  }, [qc, projectRef]);
   useLiveRefresh({ scope: revScope.issue(issueId), targets: [qk.boardIssues(projectRef)] });
   return null;
 }

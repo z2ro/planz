@@ -48,7 +48,8 @@ one extra read.
 Comments deliberately do not move the board: the cards do not show them, so refetching it on every
 comment would be wasted work. The board carries one value that comes from comments, `answered`,
 which only the map shows. The map watches `issue:<issueId>` of each issue whose waiting field names
-the viewer, and refetches the board when one moves. A send from the map polls the counters at once.
+the viewer. It refetches the board when it starts to watch an issue and when a watched marker moves.
+A send from the map polls the counters at once.
 
 `agentRuns:12` reads the row `runner-queue:12`. `runnerQueue:1` belongs to the session user and has
 no row of its own: the API combines the `runner-queue:` rows of the projects the user's run list

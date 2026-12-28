@@ -80,6 +80,7 @@ export default function MapAnswerDialog({
           approval={ending === 'conversation' || question?.editedAt ? null : ending}
           focusReply={focusReply}
           pending={send.isPending}
+          refused={refused}
           onAnswer={(body) => void answer(body)}
           onOpenIssue={() => {
             onClose();

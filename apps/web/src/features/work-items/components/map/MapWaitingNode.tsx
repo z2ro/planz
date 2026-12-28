@@ -10,13 +10,14 @@ export default function MapWaitingNode({ data }: NodeProps<MapWaitingFlowNode>) 
   const t = useTranslations('workItems.map');
   const onYou = data.kind === 'waitingOnYou';
   const waitingOn = data.answered ? t('answeredWaiting') : t('waitingOn', { name: data.name });
+  const answers = data.answered ? (['reply'] as const) : (['approve', 'reply'] as const);
   return (
     <MapNodeShell
       className={onYou ? 'map-node-waiting-on-you' : undefined}
       action={
         data.canAnswer ? (
           <div className="flex shrink-0 gap-2 px-3 pb-2">
-            {(['approve', 'reply'] as const).map((label) => (
+            {answers.map((label) => (
               <Button
                 key={label}
                 size="sm"
