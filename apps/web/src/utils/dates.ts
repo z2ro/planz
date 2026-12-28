@@ -225,14 +225,16 @@ export function formatLongDate(value: string): string {
   });
 }
 
-// "2:05 PM" for a moment in time, rendered in the user's zone; "2:05:09 PM" with seconds.
-export function formatTime(value: string, { seconds = false } = {}): string {
+// "2:05 PM" for a moment in time, rendered in the user's zone; "2:05:09 PM" with seconds,
+// "Wed 2:05 PM" with the weekday.
+export function formatTime(value: string, { seconds = false, weekday = false } = {}): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleTimeString(getIntlLocale(), {
     ...hourOptions(),
     minute: '2-digit',
     ...(seconds && { second: '2-digit' }),
+    ...(weekday && { weekday: 'short' }),
     ...zoneOption(),
   });
 }

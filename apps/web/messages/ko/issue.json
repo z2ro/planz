@@ -548,6 +548,15 @@
         "input": "입력",
         "cache": "캐시",
         "output": "출력"
+      },
+      "limits": {
+        "session": "현재 세션",
+        "week": "이번 주",
+        "resetsAt": "{time}에 초기화",
+        "resetsOn": "{time}에 초기화",
+        "sentence": "{used} 사용, 시간은 {passed} 지났습니다. {resets}.",
+        "restarted": "새 기간이 시작되었습니다",
+        "old": "{time} 이후 업데이트되지 않음"
       }
     }
   },

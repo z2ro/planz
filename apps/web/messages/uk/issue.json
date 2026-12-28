@@ -548,6 +548,15 @@
         "input": "Ввід",
         "cache": "Кеш",
         "output": "Вивід"
+      },
+      "limits": {
+        "session": "Поточна сесія",
+        "week": "Цей тиждень",
+        "resetsAt": "Скидання о {time}",
+        "resetsOn": "Скидання: {time}",
+        "sentence": "Використано {used}, минуло {passed} часу. {resets}.",
+        "restarted": "Почався новий період",
+        "old": "Не оновлювалося з {time}"
       }
     }
   },

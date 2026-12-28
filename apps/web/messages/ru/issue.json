@@ -548,6 +548,15 @@
         "input": "Ввод",
         "cache": "Кэш",
         "output": "Вывод"
+      },
+      "limits": {
+        "session": "Текущая сессия",
+        "week": "Эта неделя",
+        "resetsAt": "Сброс в {time}",
+        "resetsOn": "Сброс: {time}",
+        "sentence": "Использовано {used}, прошло {passed} времени. {resets}.",
+        "restarted": "Начался новый период",
+        "old": "Не обновлялось с {time}"
       }
     }
   },

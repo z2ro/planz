@@ -53,6 +53,21 @@ export interface SessionTokens {
   output: number;
 }
 
+export interface LimitWindow {
+  // A whole number from 0 to 100.
+  percent: number;
+  resetsAt: string;
+}
+
+// How much of the limits of the subscription is used, for the whole account: the window of 5 hours
+// and that of 7 days. At least one of them is there.
+export interface SessionLimits {
+  // When Claude Code last told it.
+  at: string;
+  session?: LimitWindow;
+  week?: LimitWindow;
+}
+
 export interface SessionTalk {
   version: typeof VERSION;
   updatedAt: string;
@@ -60,6 +75,7 @@ export interface SessionTalk {
   // Only in the file of a front, and not in every one.
   ended?: EndedSession[];
   tokens?: SessionTokens;
+  limits?: SessionLimits;
 }
 
 type Json = Record<string, unknown>;
@@ -112,6 +128,19 @@ function parseTokens(value: unknown): SessionTokens | undefined {
   return isCount(input) && isCount(cache) && isCount(output) ? { input, cache, output } : undefined;
 }
 
+function parseWindow(value: unknown): LimitWindow | undefined {
+  if (!isObject(value) || !hasText(value, 'resetsAt') || !isUtcTime(value.resetsAt)) return;
+  const { percent, resetsAt } = value;
+  return isCount(percent) && percent <= 100 ? { percent, resetsAt } : undefined;
+}
+
+function parseLimits(value: unknown): SessionLimits | undefined {
+  if (!isObject(value) || !hasText(value, 'at') || !isUtcTime(value.at)) return;
+  const session = parseWindow(value.session);
+  const week = parseWindow(value.week);
+  return session || week ? { at: value.at, session, week } : undefined;
+}
+
 // Null for a text that is not a conversation file of this version. A session or an item in
 // another format is left out.
 export function parseSessionTalk(text: string): SessionTalk | null {
@@ -131,6 +160,7 @@ export function parseSessionTalk(text: string): SessionTalk | null {
       ? value.ended.flatMap((session) => parseEnded(session) ?? [])
       : undefined,
     tokens: parseTokens(value.tokens),
+    limits: parseLimits(value.limits),
   };
 }
 

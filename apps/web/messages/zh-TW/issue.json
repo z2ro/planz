@@ -548,6 +548,15 @@
         "input": "輸入",
         "cache": "快取",
         "output": "輸出"
+      },
+      "limits": {
+        "session": "目前工作階段",
+        "week": "本週",
+        "resetsAt": "{time} 重設",
+        "resetsOn": "{time} 重設",
+        "sentence": "已使用 {used}，時間已過 {passed}。{resets}。",
+        "restarted": "新的週期已開始",
+        "old": "自 {time} 起未更新"
       }
     }
   },

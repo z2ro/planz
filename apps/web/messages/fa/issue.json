@@ -548,6 +548,15 @@
         "input": "ورودی",
         "cache": "حافظه نهان",
         "output": "خروجی"
+      },
+      "limits": {
+        "session": "نشست فعلی",
+        "week": "این هفته",
+        "resetsAt": "بازنشانی در ساعت {time}",
+        "resetsOn": "بازنشانی در {time}",
+        "sentence": "{used} استفاده شده و {passed} از زمان گذشته است. {resets}.",
+        "restarted": "بازهٔ جدیدی آغاز شده است",
+        "old": "به‌روزنشده از {time}"
       }
     }
   },

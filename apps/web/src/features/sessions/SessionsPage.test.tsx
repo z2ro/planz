@@ -8,6 +8,7 @@ import {
   SearchParamsContext,
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { ShellCtx } from '@/context/shellContext';
+import { formatDateTime, formatTime } from '@/utils/dates';
 import type { EndedSession, SessionTalk, TalkSession } from '@/utils/sessionTalk';
 import {
   control,
@@ -503,13 +504,149 @@ describe('the files', () => {
   });
 });
 
+describe('the limits of the subscription', () => {
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+  const from = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const session = (percent: number, left = 2 * HOUR) => ({ percent, resetsAt: from(left) });
+  const meters = () => [...document.querySelectorAll<HTMLElement>('nav [role="meter"]')];
+  const said = () => meters().map((meter) => meter.getAttribute('aria-valuetext') ?? '');
+  const names = () => meters().map((meter) => meter.getAttribute('aria-label'));
+
+  it('shows both windows, above the part of the list that scrolls', async () => {
+    board([SHOP]);
+    const now = Date.now();
+    const week = { percent: 13, resetsAt: '2099-01-07T19:00:00Z' };
+    files[1].limits = { at: from(0), session: session(42), week };
+    await visit();
+    assert.deepEqual(names(), [page.limits.session, page.limits.week]);
+    assert.deepEqual(
+      meters().map((meter) => meter.getAttribute('aria-valuenow')),
+      ['42', '13'],
+    );
+    const resets = formatTime(new Date(now + 2 * HOUR).toISOString()).slice(0, 2);
+    assert.match(
+      said()[0],
+      new RegExp(`^42% used, 60% of the time has passed. Resets at ${resets}`),
+    );
+    assert.match(said()[1], /^13% used, 0% of the time has passed. Resets on Wed.*(7:00 PM|19:00)/);
+    assert.match(list(), /^SessionsCurrent sessionResets at .*42%This weekResets on Wed.*13%/);
+    assert.doesNotMatch(list(), /Not updated/);
+    const scrolls = document.querySelector('nav .overflow-y-auto')!;
+    assert.ok(!scrolls.contains(meters()[0]));
+    assert.ok(meters()[0].compareDocumentPosition(scrolls) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the one window that is there', async () => {
+    board([SHOP]);
+    files[1].limits = { at: from(0), week: session(13) };
+    await visit();
+    assert.deepEqual(names(), [page.limits.week]);
+  });
+
+  it('marks how much of the time of each window has passed', async () => {
+    board([SHOP]);
+    files[1].limits = { at: from(0), session: session(10, HOUR), week: session(10, 42 * HOUR) };
+    await visit();
+    assert.deepEqual(
+      meters().map((meter) => (meter.lastElementChild as HTMLElement).style.insetInlineStart),
+      ['80%', '75%'],
+    );
+    assert.match(said()[0], /80% of the time/);
+    assert.match(said()[1], /75% of the time/);
+  });
+
+  it('has the color of a warning from 80% and that of an error from 100%', async () => {
+    board([SHOP]);
+    for (const [percent, bar, number] of [
+      [79, 'bg-foreground/70', undefined],
+      [80, 'bg-warning', 'text-warning'],
+      [99, 'bg-warning', 'text-warning'],
+      [100, 'bg-destructive', 'text-destructive-text'],
+    ] as const) {
+      files[1].limits = { at: from(0), session: session(percent) };
+      await visit();
+      await act(() => browser.client.refetchQueries({ queryKey: ['sessionTalk'] }));
+      await wait();
+      const fill = meters()[0].querySelector<HTMLElement>('[style*="width"]')!;
+      assert.equal(fill.style.width, `${percent}%`);
+      const color = (element: Element, start: string) =>
+        [...element.classList].find((name) => name.startsWith(start));
+      assert.equal(color(fill, 'bg-'), bar);
+      const shown = meters()[0].previousElementSibling!.lastElementChild!;
+      assert.equal(shown.textContent, `${percent}%`);
+      assert.equal(color(shown, 'text-'), number);
+    }
+  });
+
+  it('are the newest of the files that are read, also once its front is folded', async () => {
+    board([SHOP, BLOG]);
+    files[1].limits = { at: from(-2 * MINUTE), session: session(20) };
+    files[3].limits = { at: from(-MINUTE), session: session(30) };
+    await visit();
+    assert.match(said()[0], /^30% used/);
+    assert.deepEqual(filesRead().sort(), [1, 3]);
+    await press(control('Blog front', document.querySelector('nav')!));
+    await act(() => browser.client.refetchQueries({ queryKey: ['sessionTalk'] }));
+    await wait();
+    assert.match(said()[0], /^30% used/);
+
+    files[1].limits = { at: from(0), session: session(40) };
+    await act(() => browser.client.refetchQueries({ queryKey: ['sessionTalk'] }));
+    await wait();
+    assert.match(said()[0], /^40% used/);
+  });
+
+  it('say that a window began anew once it passes, with the page open', async () => {
+    board([SHOP]);
+    files[1].limits = { at: from(0), session: session(97, 1_500), week: session(13) };
+    await visit();
+    assert.match(said()[0], /^97% used/);
+    await wait(2_700);
+    assert.deepEqual(names(), [page.limits.week]);
+    assert.ok(list().includes(`${page.limits.session}${page.limits.restarted}`));
+    assert.ok(!list().includes('97%'));
+  });
+
+  it('say since when they are old, after 15 minutes', async () => {
+    board([SHOP]);
+    files[1].limits = { at: from(-14 * MINUTE), session: session(20) };
+    await visit();
+    assert.doesNotMatch(list(), /Not updated since/);
+    await browser.close();
+
+    await start();
+    board([SHOP]);
+    const at = from(-16 * MINUTE);
+    files[1].limits = { at, session: session(20) };
+    await visit();
+    assert.ok(list().includes(`Not updated since ${formatDateTime(at)}`));
+    assert.match(said()[0], /^20% used/);
+  });
+
+  it('are not there for files without them', async () => {
+    board([SHOP, BLOG]);
+    await visit();
+    assert.deepEqual(meters(), []);
+    assert.equal(
+      document.querySelector('nav h1')!.nextElementSibling,
+      document.querySelector('nav .overflow-y-auto'),
+    );
+  });
+});
+
 describe('a narrow screen', () => {
   it('has the list alone until a session is picked, and a way back', async () => {
     window.innerWidth = 390;
     board([SHOP, CART]);
+    files[1].limits = {
+      at: new Date().toISOString(),
+      session: { percent: 42, resetsAt: '2099-01-01T00:00:00Z' },
+    };
     await visit();
     assert.equal(document.querySelector(MIDDLE), null);
     assert.equal(rows().length, 3);
+    assert.ok(document.querySelector('nav [role="meter"]'));
 
     await visit('front=1&session=shop-main');
     assert.ok(middle().includes('shop words'));

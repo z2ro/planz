@@ -390,6 +390,7 @@ export const qk = {
   // must not change while the viewer approves it.
   issueQuestion: (id: number) => ['issueQuestion', id] as const,
   // The conversations of an issue's Claude Code sessions, read from the web server.
+  sessionTalks: ['sessionTalk'] as const,
   sessionTalk: (id: number) => ['sessionTalk', id] as const,
   // Initiatives: the lists of a project or a Home scope (params narrow, group and page them),
   // under one prefix that a change to an initiative is written through, one initiative, and one
