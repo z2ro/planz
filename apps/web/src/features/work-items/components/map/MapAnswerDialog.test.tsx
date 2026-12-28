@@ -101,6 +101,14 @@ const fieldCard = (value: string, waitingOn = 'ada', patch: Partial<BoardIssue> 
     ],
     ...patch,
   }) as BoardIssue;
+// A change of the question field, in the minute of the comment with the same id.
+const fieldSet = (id: number, value: string | null, subject = { value: 'Question', id: 6 }) =>
+  comment(id, '', {
+    kind: 'activity',
+    body: null,
+    action: 'field',
+    payload: { subject, ...(value !== null && { to: { value } }) },
+  });
 const AGENT = {
   userId: 'a-build',
   name: 'Build agent',
@@ -123,6 +131,8 @@ let toasts: string[];
 let opened: number[];
 // The feed as pages of top-level comments, each with its replies.
 let pages: FeedItem[][];
+// The change log, which has its own filter.
+let history: FeedItem[];
 let posted: { url: string; body: unknown }[];
 let postResponse: () => Promise<Response>;
 // The cards of the map, and what the server holds for the first when it is not the same.
@@ -135,8 +145,16 @@ let revReads: string[];
 const wait = (ms = 20) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
 function feedPage(url: URL): FeedPage {
-  assert.equal(url.searchParams.get('filter'), 'comments');
   const cursor = url.searchParams.get('cursor');
+  if (url.searchParams.get('filter') === 'history') {
+    const { ts } = JSON.parse(cursor!) as { ts: string };
+    const items = history
+      .filter((entry) => entry.createdAt < ts)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, Number(url.searchParams.get('limit')));
+    return { items, nextCursor: null };
+  }
+  assert.equal(url.searchParams.get('filter'), 'comments');
   const index = cursor ? (JSON.parse(cursor) as { id: number }).id : 0;
   return {
     items: pages[index] ?? [],
@@ -199,6 +217,7 @@ beforeEach(async () => {
   issueRev = 1;
   revReads = [];
   pages = [[QUESTION]];
+  history = [];
   postResponse = async () => Response.json(comment(99, 'sent'), { status: 201 });
   client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -877,6 +896,20 @@ describe('answering from the map', () => {
       assert.deepEqual(posted[0].body, { body: '@build\n\nThe small one' });
     });
 
+    it('follows the board again after a refused send, also back to the first text', async () => {
+      await openField();
+      await type('The small one');
+      stored = fieldCard('Delete production?');
+      await click(button(text.reply));
+      assert.ok(shows('Delete production?'));
+      await show({ issues: [stored] });
+      stored = null;
+      await show({ issues: [fieldCard('Which plan do we take?')] });
+      assert.ok(shows('Which plan do we take?') && !shows('Delete production?'));
+      await click(button(text.reply));
+      assert.deepEqual(posted[0].body, { body: '@build\n\nThe small one' });
+    });
+
     it('sends nothing when the field waits on another only on the server', async () => {
       await openField();
       await type('The small one');
@@ -888,14 +921,87 @@ describe('answering from the map', () => {
     });
 
     describe('after the viewer answered the question of a comment', () => {
-      const ANSWER = comment(12, 'Approved', { actorUserId: 'u-ada', replyToId: 10 });
+      const SAME = 'Deploy the demo build?';
+      const ANSWER = comment(12, 'How long does it take?', {
+        actorUserId: 'u-ada',
+        replyToId: 10,
+      });
+      const TWO_AGENTS = [AGENT, { ...AGENT, userId: 'a-test', username: 'test' }];
 
       beforeEach(() => {
-        pages = [[QUESTION, ANSWER]];
+        pages = [[QUESTION, ANSWER, comment(13, 'Five minutes', { replyToId: 10 })]];
+        history = [fieldSet(9, SAME)];
       });
 
+      async function approvesTheComment() {
+        assert.ok(shows('Deploy the demo build, @ada') && shows(text.answered));
+        assert.ok(shows('How long does it take?') && shows(text.approvingMeans));
+        await click(button(text.approve));
+        assert.deepEqual(posted, [
+          { url: '/issues/1/comments', body: { body: 'Approved', replyToId: 10 } },
+        ]);
+      }
+
       for (const answered of [false, true])
-        it(`takes the field, without Approve, on a ${answered ? 'quiet' : 'loud'} card`, async () => {
+        it(`keeps Approve for the same text on a ${answered ? 'quiet' : 'loud'} card`, async () => {
+          await openField(text.reply, { issues: [fieldCard(SAME, 'ada', { answered })] });
+          await approvesTheComment();
+        });
+
+      it('keeps Approve when the field was emptied and set to the same text', async () => {
+        history.push(fieldSet(14, null), fieldSet(15, SAME));
+        await openField(text.approve, { issues: [fieldCard(SAME)] });
+        await approvesTheComment();
+      });
+
+      for (const [why, entries] of [
+        ['has no entry of the field', []],
+        ['has only later entries', [fieldSet(14, 'Which plan do we take?')]],
+        ['names the field otherwise', [fieldSet(9, SAME, { value: 'Doubt', id: 6 })]],
+        ['has only another field', [fieldSet(9, SAME, { value: 'Question', id: 7 })]],
+        [
+          'does not reach back to it',
+          [
+            fieldSet(8, SAME),
+            ...Array.from({ length: 100 }, () => fieldSet(9, 'x', { value: 'Notes', id: 8 })),
+          ],
+        ],
+      ] as const)
+        it(`keeps Approve when the change log ${why}`, async () => {
+          history = [...entries];
+          await openField(text.approve);
+          await approvesTheComment();
+        });
+
+      it('compares with the text at the first answer, not at the last', async () => {
+        pages[0].push(comment(16, 'Go on', { actorUserId: 'u-ada', replyToId: 10 }));
+        history.push(fieldSet(14, 'Which plan do we take?'));
+        await openField();
+        assert.ok(shows('Which plan do we take?') && !shows('Deploy the'));
+      });
+
+      it('takes a text set in a field that was empty at the first answer', async () => {
+        history.push(fieldSet(11, null));
+        await openField(text.reply, { issues: [fieldCard(SAME)] });
+        assert.ok(shows(SAME) && !shows(text.answered));
+        assert.ok(!findButton(dialog(), text.approve));
+      });
+
+      for (const [agents, shown] of [
+        [[AGENT], 'Which plan do we take?'],
+        [TWO_AGENTS, 'Deploy the'],
+      ] as const)
+        it(`sends no approval once the server has a new text, with ${agents.length} agent(s)`, async () => {
+          await openField(text.approve, { issues: [fieldCard(SAME)], agents: [...agents] });
+          stored = FIELD_CARD;
+          await click(button(text.approve));
+          assert.equal(posted.length, 0);
+          assert.ok(shows(text.changed) && shows(shown));
+          assert.ok(!findButton(dialog(), text.approve));
+        });
+
+      for (const answered of [false, true])
+        it(`takes a new text, without Approve, on a ${answered ? 'quiet' : 'loud'} card`, async () => {
           await openField(text.reply, { issues: [{ ...FIELD_CARD, answered }] });
           assert.ok(shows('Which plan do we take?') && !shows('Deploy the'));
           assert.ok(!findButton(dialog(), text.approve));
@@ -920,8 +1026,13 @@ describe('answering from the map', () => {
         assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 20 });
       });
 
-      it('offers no Approve without an agent to mention', async () => {
-        await openField(text.approve, { agents: [AGENT, { ...AGENT, userId: 'a-test' }] });
+      it('keeps Approve with two agents and an empty field', async () => {
+        await openField(text.approve, { issues: [CARD], agents: TWO_AGENTS });
+        await approvesTheComment();
+      });
+
+      it('offers no Approve with two agents and a new text', async () => {
+        await openField(text.approve, { agents: TWO_AGENTS });
         assert.ok(shows('Deploy the') && shows(text.answered));
         assert.ok(!findButton(dialog(), text.approve));
         assert.ok(!shows(text.approvingMeans));

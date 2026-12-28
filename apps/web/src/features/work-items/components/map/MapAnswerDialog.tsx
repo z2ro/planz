@@ -6,7 +6,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useIssueQuestion } from '../../services/issueQuestion.service';
-import { waitingOf, type MapViewer } from '../../utils/issueMap';
+import type { MapViewer } from '../../utils/issueMap';
 import type { QuestionViewer } from '../../utils/issueQuestion';
 import MapAnswerForm from './MapAnswerForm';
 import MapAnswerQuestion from './MapAnswerQuestion';
@@ -29,18 +29,13 @@ export default function MapAnswerDialog({
 }) {
   const t = useTranslations('workItems.map.answer');
   const tIssue = useTranslations('issue');
-  const { query, shown, field, agent, send } = useIssueQuestion(issue, project, viewer);
+  const { query, shown, send } = useIssueQuestion(issue, project, viewer);
   // Set at once: `isPending` arrives a render later, after a second send could.
   const sending = useRef(false);
   const question = shown?.comment ?? null;
   const ending = question && query.data!.ending;
-  const fieldQuestion = shown && !question ? field : null;
-  // The card then asks something new that cannot be shown without an agent to answer.
-  const asksAnew =
-    !agent &&
-    query.data?.answer &&
-    waitingOf(issue, project.customFields, viewer)?.kind === 'waitingOnYou';
-  const cannotApprove = ending === 'conversation' || question?.editedAt || asksAnew;
+  const fieldQuestion = shown?.field ?? null;
+  const cannotApprove = ending === 'conversation' || question?.editedAt || shown?.asksAnew;
 
   const shownKey = shown?.key ?? null;
   // The question shown first, then the one last answered.

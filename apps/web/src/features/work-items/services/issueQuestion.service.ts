@@ -10,11 +10,12 @@ import { getIssue, type BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
 import { talkAgent } from '@/utils/sessionTalk';
-import { waitingOf, type MapViewer } from '../utils/issueMap';
+import { fieldQuestionOf, waitingOf, type FieldQuestion, type MapViewer } from '../utils/issueMap';
 import {
   findIssueQuestion,
   shownQuestion,
   type QuestionViewer,
+  type ReadQuestion,
   type ShownQuestion,
 } from '../utils/issueQuestion';
 
@@ -30,6 +31,12 @@ async function listComments(issueId: number): Promise<FeedItem[]> {
   return comments;
 }
 
+// One page of the change log, from the answer back.
+async function listHistoryBefore(issueId: number, answer: FeedItem): Promise<FeedItem[]> {
+  const cursor = { ts: answer.createdAt, id: answer.id };
+  return (await listFeed(issueId, { cursor, limit: 100, filter: 'history' })).items;
+}
+
 export function useIssueQuestion(
   issue: BoardIssue,
   { assignees, customFields }: ProjectDetail,
@@ -39,23 +46,26 @@ export function useIssueQuestion(
   const issueId = issue.id;
   const agent = talkAgent(assignees, viewer.id);
 
-  // The text of the field while it waits on the viewer and there is an agent to answer.
-  function fieldOf(values: Pick<BoardIssue, 'fieldValues' | 'answered'>): string | null {
+  // The question of the field while it waits on the viewer.
+  function fieldOf(values: Pick<BoardIssue, 'fieldValues' | 'answered'>): FieldQuestion | null {
     const waiting = waitingOf(values, customFields, viewer);
     const waitsOnViewer = waiting?.kind === 'waitingOnYou' || waiting?.answered;
-    return waitsOnViewer && agent ? waiting.question : null;
+    return waitsOnViewer ? fieldQuestionOf(values, customFields) : null;
   }
 
-  const onBoard = fieldOf(issue);
-  // What a refused send read. It stands until the board brings another text.
-  const [refusal, setRefusal] = useState<{ onBoard: string | null; field: string | null }>();
-  const field = refusal?.onBoard === onBoard ? refusal.field : onBoard;
+  // What a refused send read. It stands until the board brings the issue in another state.
+  const [refusal, setRefusal] = useState<{ issue: BoardIssue; field: FieldQuestion | null }>();
+  const field = refusal?.issue === issue ? refusal.field : fieldOf(issue);
 
   const queryKey = qk.issueQuestion(issueId);
-  const read = async () => findIssueQuestion(await listComments(issueId), assignees, viewer);
+  async function read(): Promise<ReadQuestion> {
+    const found = findIssueQuestion(await listComments(issueId), assignees, viewer);
+    const { firstAnswer } = found;
+    return { ...found, history: firstAnswer ? await listHistoryBefore(issueId, firstAnswer) : [] };
+  }
 
   const query = useQuery({ queryKey, queryFn: read, staleTime: Infinity, gcTime: 0 });
-  const shown = query.data ? shownQuestion(query.data, field) : null;
+  const shown = query.data ? shownQuestion(query.data, field, agent !== null) : null;
 
   // Resolves to false, with nothing sent, when `asked` is no longer the question as it stands.
   const send = useMutation({
@@ -63,9 +73,9 @@ export function useIssueQuestion(
       const [current, stored] = await Promise.all([read(), getIssue(issueId)]);
       // This route leaves `fieldValues` empty and has the values in `fields`.
       const currentField = fieldOf({ fieldValues: stored.fields });
-      if (shownQuestion(current, currentField)?.key !== asked.key) {
+      if (shownQuestion(current, currentField, agent !== null)?.key !== asked.key) {
         qc.setQueryData(queryKey, current);
-        setRefusal({ onBoard, field: currentField });
+        setRefusal({ issue, field: currentField });
         return false;
       }
       await createComment(
@@ -85,5 +95,5 @@ export function useIssueQuestion(
     },
   });
 
-  return { query, shown, field, agent, send };
+  return { query, shown, send };
 }

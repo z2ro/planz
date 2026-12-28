@@ -2,7 +2,7 @@ import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { namedFieldText } from '@/utils/fieldValues';
+import { isNamedField, namedFieldText } from '@/utils/fieldValues';
 import { frontPause, type FrontPause } from '@/utils/frontPause';
 import { frontSession, pauseBeside, type FrontSession } from '@/utils/frontSession';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
@@ -146,6 +146,25 @@ function isViewer(name: string, viewer: MapViewer | null): boolean {
   return [viewer?.name, viewer?.username].some((own) => own?.trim().toLowerCase() === wanted);
 }
 
+export const isQuestionField = (field: Pick<CustomField, 'name' | 'fieldType'>) =>
+  isNamedField(field, QUESTION_FIELDS, ['text']);
+
+export interface FieldQuestion {
+  fieldId: number;
+  text: string;
+}
+
+export function fieldQuestionOf(
+  { fieldValues }: Pick<BoardIssue, 'fieldValues'>,
+  fields: CustomField[],
+): FieldQuestion | null {
+  for (const field of fields) {
+    const text = namedFieldText(fieldValues, [field], QUESTION_FIELDS, ['text']);
+    if (text !== null) return { fieldId: field.id, text };
+  }
+  return null;
+}
+
 export function waitingOf(
   issue: Pick<BoardIssue, 'fieldValues' | 'answered'>,
   fields: CustomField[],
@@ -159,7 +178,7 @@ export function waitingOf(
     kind: namesViewer && !answered ? 'waitingOnYou' : 'waiting',
     name,
     answered,
-    question: namedFieldText(issue.fieldValues, fields, QUESTION_FIELDS, ['text']),
+    question: fieldQuestionOf(issue, fields)?.text ?? null,
   };
 }
 
