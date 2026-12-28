@@ -237,20 +237,6 @@
       "name": "Il tuo nome",
       "email": "Email"
     },
-    "requests": {
-      "description": "Le richieste di chi è fuori dalla squadra a tutti i progetti, in un'unica coda.",
-      "inProgress": "In corso",
-      "waiting": "In attesa · {age}",
-      "sender": "Mittente",
-      "notify": "Riceve un’email per ogni risposta e per la decisione",
-      "request": "Richiesta",
-      "received": "Ricevuta",
-      "cameThrough": "Arrivata da",
-      "space": "Spazio",
-      "workspace": "Workspace",
-      "team": "Team",
-      "project": "Progetto"
-    },
     "workflows": {
       "steps": "Passi",
       "sendBack": "Manda indietro",

@@ -3,9 +3,10 @@
 import { useEffect, useRef } from 'react';
 import { Content as DialogContent } from '@radix-ui/react-dialog';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { Dialog, DialogPortal } from '@/components/ui/dialog';
+import { Dialog, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import type { IssueSession } from '@/utils/issueSessions';
 import SessionPanelBody from './SessionPanelBody';
+import SessionPanelClose from './SessionPanelClose';
 
 // The conversation of one session, at the end edge over the page, which stays in use beside it.
 // It is a dialog, so Escape closes it before what is behind it. `sessions` are the ones the issue
@@ -59,6 +60,8 @@ export default function SessionPanel({
             issueId={issueId}
             sessions={sessions}
             opened={opened}
+            Title={DialogTitle}
+            action={<SessionPanelClose />}
           />
         </DialogContent>
       </DialogPortal>

@@ -5,8 +5,8 @@ import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import type { WaitingViewer } from '@/utils/issueWaiting';
 import { useIssueQuestion } from '../../services/issueQuestion.service';
-import type { MapViewer } from '../../utils/issueMap';
 import type { QuestionViewer } from '../../utils/issueQuestion';
 import MapAnswerForm from './MapAnswerForm';
 import MapAnswerQuestion from './MapAnswerQuestion';
@@ -22,7 +22,7 @@ export default function MapAnswerDialog({
   issue: BoardIssue;
   // The project of the issue.
   project: ProjectDetail;
-  viewer: QuestionViewer & MapViewer;
+  viewer: QuestionViewer & WaitingViewer;
   focusReply: boolean;
   onOpenIssue: (issueId: number) => void;
   onClose: () => void;

@@ -13,7 +13,7 @@ import TableView from './table/TableView';
 import TimelineView from './timeline/TimelineView';
 import CalendarView from './calendar/CalendarView';
 import { WorkItemsEmpty } from './shared/WorkItemsEmpty';
-import { WorkItemsLiveRefresh } from './shared/WorkItemsLiveRefresh';
+import { WorkItemsLiveRefresh } from '@/components/common/live-refresh/WorkItemsLiveRefresh';
 
 // The canvas library loads only for the board that shows it.
 const MapView = dynamic(() => import('./map/MapView'));

@@ -515,6 +515,40 @@
       "messagePlaceholder": "Messaggio a {agent}…",
       "send": "Invia",
       "sent": "Inviato alla scheda come commento"
+    },
+    "page": {
+      "off": "Le conversazioni sono disattivate su questo server.",
+      "gone": "Nessuna sessione da mostrare qui. Scegline una dall’elenco.",
+      "loadFailed": "Impossibile caricare le sessioni.",
+      "empty": {
+        "title": "Nessuna sessione",
+        "description": "Un fronte appare qui finché esso, o una issue al di sotto, ha una sessione aperta."
+      },
+      "results": {
+        "done": "Completata",
+        "failed": "Non riuscita",
+        "timeout": "Tempo scaduto",
+        "stopped": "Interrotta"
+      },
+      "verdicts": {
+        "APPROVED": "Approvato",
+        "REJECTED": "Respinto"
+      },
+      "details": "Dettagli",
+      "card": "Scheda",
+      "machine": "Macchina",
+      "repository": "Repository",
+      "branch": "Branch",
+      "since": "Da",
+      "until": "Fino a",
+      "result": "Risultato",
+      "verdict": "Verdetto",
+      "tokens": {
+        "title": "Token del fronte",
+        "input": "Input",
+        "cache": "Cache",
+        "output": "Output"
+      }
     }
   },
   "documents": {

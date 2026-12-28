@@ -515,6 +515,40 @@
       "messagePlaceholder": "傳送給 {agent} 的訊息…",
       "send": "傳送",
       "sent": "已以留言形式傳送到卡片"
+    },
+    "page": {
+      "off": "此伺服器已關閉對話功能。",
+      "gone": "這裡沒有可顯示的工作階段。請從清單中選擇一個。",
+      "loadFailed": "無法載入工作階段。",
+      "empty": {
+        "title": "沒有工作階段",
+        "description": "主線或其下的工作項目有開啟的工作階段時,會顯示在這裡。"
+      },
+      "results": {
+        "done": "已完成",
+        "failed": "失敗",
+        "timeout": "逾時",
+        "stopped": "已停止"
+      },
+      "verdicts": {
+        "APPROVED": "已核准",
+        "REJECTED": "已駁回"
+      },
+      "details": "詳細資料",
+      "card": "卡片",
+      "machine": "機器",
+      "repository": "儲存庫",
+      "branch": "分支",
+      "since": "開始",
+      "until": "結束",
+      "result": "結果",
+      "verdict": "結論",
+      "tokens": {
+        "title": "主線的 token",
+        "input": "輸入",
+        "cache": "快取",
+        "output": "輸出"
+      }
     }
   },
   "documents": {

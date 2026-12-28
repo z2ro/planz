@@ -157,6 +157,47 @@ describe('session talk route', () => {
     }
   });
 
+  it('gives the ended workers and the tokens of a front, without an entry in another format', async () => {
+    const worker = {
+      ...TALK.sessions[0],
+      key: 'demo-key-2',
+      kind: 'implement',
+      until: '2026-01-01T09:30:00Z',
+      card: 'DEMO-12',
+      result: 'done',
+      verdict: null,
+    };
+    const review = { ...worker, key: 'demo-key-3', kind: 'review', verdict: 'REJECTED' };
+    const bad = [
+      null,
+      { ...worker, key: 'not a key' },
+      { ...worker, kind: 'main' },
+      { ...worker, items: undefined },
+      { ...worker, since: 'yesterday' },
+      { ...worker, until: undefined },
+      { ...worker, until: '2026-02-30T09:30:00Z' },
+      { ...worker, card: '' },
+      { ...worker, card: 12 },
+      { ...worker, result: 'finished' },
+      { ...worker, verdict: 'APPROVED' },
+      { ...review, verdict: 'MAYBE' },
+    ];
+    const tokens = { input: 1200, cache: 0, output: 34 };
+    await save('7.json', { ...TALK, ended: [review, ...bad, worker], tokens });
+    assert.deepEqual(await (await get()).json(), { ...TALK, ended: [review, worker], tokens });
+
+    for (const wrong of [
+      { ...tokens, input: 1.5 },
+      { ...tokens, cache: -1 },
+      { ...tokens, output: '34' },
+      { input: 1, cache: 1 },
+      [1, 2, 3],
+    ]) {
+      await save('7.json', { ...TALK, ended: { 0: worker }, tokens: wrong });
+      assert.deepEqual(await (await get()).json(), TALK);
+    }
+  });
+
   it('reads whether a message was cut, and one without the field as whole', async () => {
     const [session] = TALK.sessions;
     const at = '2026-01-01T09:00:00Z';

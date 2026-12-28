@@ -515,6 +515,40 @@
       "messagePlaceholder": "Mensagem para {agent}…",
       "send": "Enviar",
       "sent": "Enviado ao card como comentário"
+    },
+    "page": {
+      "off": "As conversas estão desligadas neste servidor.",
+      "gone": "Não há sessão para mostrar aqui. Escolha uma na lista.",
+      "loadFailed": "Não foi possível carregar as sessões.",
+      "empty": {
+        "title": "Nenhuma sessão",
+        "description": "Uma frente aparece aqui enquanto ela, ou uma issue abaixo dela, tem uma sessão aberta."
+      },
+      "results": {
+        "done": "Concluída",
+        "failed": "Falhou",
+        "timeout": "Tempo esgotado",
+        "stopped": "Interrompida"
+      },
+      "verdicts": {
+        "APPROVED": "Aprovado",
+        "REJECTED": "Rejeitado"
+      },
+      "details": "Detalhes",
+      "card": "Card",
+      "machine": "Máquina",
+      "repository": "Repositório",
+      "branch": "Branch",
+      "since": "Desde",
+      "until": "Até",
+      "result": "Resultado",
+      "verdict": "Veredito",
+      "tokens": {
+        "title": "Tokens da frente",
+        "input": "Entrada",
+        "cache": "Cache",
+        "output": "Saída"
+      }
     }
   },
   "documents": {

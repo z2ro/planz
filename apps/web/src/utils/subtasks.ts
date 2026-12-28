@@ -25,6 +25,18 @@ export function withoutShownSubtasks<T extends { id: number; parentId: number | 
   return issues.filter((issue) => issue.parentId === null || !shown.has(issue.parentId));
 }
 
+// The issues that have a parent, by the id of that parent, in the given order.
+export function groupByParent(issues: BoardIssue[]): Map<number, BoardIssue[]> {
+  const byParent = new Map<number, BoardIssue[]>();
+  for (const issue of issues) {
+    if (issue.parentId === null) continue;
+    const siblings = byParent.get(issue.parentId);
+    if (siblings) siblings.push(issue);
+    else byParent.set(issue.parentId, [issue]);
+  }
+  return byParent;
+}
+
 // The issues under the given roots in tree order, each with how deep it sits: 0 for
 // a direct subtask of a root. A root that is itself under another root is listed
 // there.

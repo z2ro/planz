@@ -237,20 +237,6 @@
       "name": "Your name",
       "email": "Email"
     },
-    "requests": {
-      "description": "Requests from people outside the team to every project, in one queue.",
-      "inProgress": "In progress",
-      "waiting": "Waiting · {age}",
-      "sender": "Sender",
-      "notify": "Gets an email for each reply and the decision",
-      "request": "Request",
-      "received": "Received",
-      "cameThrough": "Came through",
-      "space": "Space",
-      "workspace": "Workspace",
-      "team": "Team",
-      "project": "Project"
-    },
     "workflows": {
       "steps": "Steps",
       "sendBack": "Send back",

@@ -145,7 +145,7 @@ export interface Browser {
   root: Root;
   client: QueryClient;
   // The answers of the route and of the comment the box sends; each can be replaced.
-  route: () => Response | Promise<Response>;
+  route: (path: string) => Response | Promise<Response>;
   comment: () => Response | Promise<Response>;
   // The answer to a field value the page writes.
   write: () => Response | Promise<Response>;
@@ -197,7 +197,7 @@ export async function openBrowser({ sessionTalk = true } = {}): Promise<Browser>
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), window.location.href);
       browser.asked.push(url.pathname);
-      if (url.pathname.endsWith('/session-talk')) return browser.route();
+      if (url.pathname.endsWith('/session-talk')) return browser.route(url.pathname);
       if (init?.method === 'POST' && url.pathname.endsWith('/comments')) {
         browser.posted.push({ path: url.pathname, ...JSON.parse(String(init.body)) });
         return browser.comment();

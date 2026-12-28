@@ -515,6 +515,40 @@
       "messagePlaceholder": "Mensaje para {agent}…",
       "send": "Enviar",
       "sent": "Enviado a la tarjeta como comentario"
+    },
+    "page": {
+      "off": "Las conversaciones están desactivadas en este servidor.",
+      "gone": "No hay ninguna sesión que mostrar aquí. Elige una de la lista.",
+      "loadFailed": "No se han podido cargar las sesiones.",
+      "empty": {
+        "title": "No hay sesiones",
+        "description": "Un frente aparece aquí mientras él, o un ticket por debajo de él, tiene una sesión abierta."
+      },
+      "results": {
+        "done": "Completada",
+        "failed": "Ha fallado",
+        "timeout": "Tiempo agotado",
+        "stopped": "Detenida"
+      },
+      "verdicts": {
+        "APPROVED": "Aprobado",
+        "REJECTED": "Rechazado"
+      },
+      "details": "Detalles",
+      "card": "Tarjeta",
+      "machine": "Máquina",
+      "repository": "Repositorio",
+      "branch": "Rama",
+      "since": "Desde",
+      "until": "Hasta",
+      "result": "Resultado",
+      "verdict": "Veredicto",
+      "tokens": {
+        "title": "Tokens del frente",
+        "input": "Entrada",
+        "cache": "Caché",
+        "output": "Salida"
+      }
     }
   },
   "documents": {

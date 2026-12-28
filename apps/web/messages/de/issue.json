@@ -515,6 +515,40 @@
       "messagePlaceholder": "Nachricht an {agent}…",
       "send": "Senden",
       "sent": "Als Kommentar an die Karte gesendet"
+    },
+    "page": {
+      "off": "Unterhaltungen sind auf diesem Server ausgeschaltet.",
+      "gone": "Hier gibt es keine Sitzung zum Anzeigen. Wählen Sie eine aus der Liste.",
+      "loadFailed": "Die Sitzungen konnten nicht geladen werden.",
+      "empty": {
+        "title": "Keine Sitzungen",
+        "description": "Eine Front erscheint hier, solange sie oder ein Vorgang darunter eine offene Sitzung hat."
+      },
+      "results": {
+        "done": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "timeout": "Zeitüberschreitung",
+        "stopped": "Gestoppt"
+      },
+      "verdicts": {
+        "APPROVED": "Genehmigt",
+        "REJECTED": "Abgelehnt"
+      },
+      "details": "Details",
+      "card": "Karte",
+      "machine": "Rechner",
+      "repository": "Repository",
+      "branch": "Branch",
+      "since": "Seit",
+      "until": "Bis",
+      "result": "Ergebnis",
+      "verdict": "Urteil",
+      "tokens": {
+        "title": "Tokens der Front",
+        "input": "Eingabe",
+        "cache": "Cache",
+        "output": "Ausgabe"
+      }
     }
   },
   "documents": {

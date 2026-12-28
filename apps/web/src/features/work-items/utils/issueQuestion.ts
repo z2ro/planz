@@ -1,7 +1,7 @@
 import { MENTION_RE } from '@repo/editor';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import type { Assignee } from '@/lib/api/endpoints/projects';
-import { isQuestionField, type FieldQuestion } from './issueMap';
+import { isQuestionField, type FieldQuestion } from '@/utils/issueWaiting';
 
 export interface QuestionViewer {
   id: string;

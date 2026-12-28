@@ -4,9 +4,9 @@ import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { qk } from '@/services/queryKeys';
 import { revScope } from '@/utils/revScopes';
 
-// A comment moves the marker of its issue but not the one of the board, so the map watches the
-// issues whose card a comment changes.
-export default function MapWaitingRefresh({
+// A comment moves the marker of its issue but not the one of the board, so a page that shows who an
+// issue waits on watches that issue.
+export default function WaitingRefresh({
   issueId,
   projectRef,
 }: {
