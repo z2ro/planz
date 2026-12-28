@@ -192,6 +192,41 @@ describe('the list', () => {
     assert.match(rows()[3], /^RunningBlog front/);
   });
 
+  it('gives a done review that rejected the icon of a failure, and keeps the other icons', async () => {
+    board([SHOP]);
+    const ended: [EndedSession['result'], EndedSession['verdict']][] = [
+      ['done', 'REJECTED'],
+      ['done', 'APPROVED'],
+      ['done', null],
+      ['failed', null],
+      ['timeout', 'REJECTED'],
+      ['stopped', null],
+    ];
+    files[1].ended = ended.map(([result, verdict], index) => ({
+      ...REVIEW,
+      key: `review-${index}`,
+      result,
+      verdict,
+    }));
+    await visit();
+    const icons = [...document.querySelectorAll('nav li')].slice(1).map((row) => {
+      const names = [...row.querySelector('svg')!.classList];
+      return ['lucide-', 'text-']
+        .map((start) => names.find((name) => name.startsWith(start)))
+        .join(' ');
+    });
+    const failure = 'lucide-circle-x text-destructive-text';
+    const check = 'lucide-circle-check text-(--map-proof)';
+    assert.deepEqual(icons, [
+      failure,
+      check,
+      check,
+      failure,
+      'lucide-alarm-clock-off text-warning',
+      'lucide-circle-stop text-muted-foreground',
+    ]);
+  });
+
   it('marks only the front that waits on the viewer', async () => {
     board([SHOP, waitingOnAda(BLOG)]);
     await visit();

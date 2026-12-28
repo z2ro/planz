@@ -9,7 +9,12 @@ const RESULT_ICON = {
   stopped: { icon: CircleStop, color: 'text-muted-foreground' },
 };
 
-export default function SessionsResultIcon({ result }: { result: EndedSession['result'] }) {
-  const { icon: Icon, color } = RESULT_ICON[result];
+export default function SessionsResultIcon({
+  ended: { result, verdict },
+}: {
+  ended: Pick<EndedSession, 'result' | 'verdict'>;
+}) {
+  const refused = result === 'done' && verdict === 'REJECTED';
+  const { icon: Icon, color } = RESULT_ICON[refused ? 'failed' : result];
   return <Icon aria-hidden className={cn('size-3.5 shrink-0', color)} />;
 }

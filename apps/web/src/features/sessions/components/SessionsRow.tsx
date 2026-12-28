@@ -32,11 +32,7 @@ export default function SessionsRow({
   const content = (
     <>
       <span className="flex items-center gap-1.5 text-sm">
-        {ended ? (
-          <SessionsResultIcon result={ended.result} />
-        ) : (
-          <SessionStateIcon state={session.state} />
-        )}
+        {ended ? <SessionsResultIcon ended={ended} /> : <SessionStateIcon state={session.state} />}
         {!ended && <span className="sr-only">{t(`states.${session.state}`)}</span>}
         <span dir="auto" title={title} className="min-w-0 flex-1 truncate">
           {title}
