@@ -46,7 +46,7 @@ one extra read.
 | `joinRequests:1`             | the start screen of an account in no team | one of the user's requests to join a workspace is filed, answered or deleted |
 
 Comments deliberately do not move the board: the cards do not show them, so refetching it on every
-comment would be wasted work. The board carries one value that comes from comments, `answered`,
+comment would be wasted work. The board carries one value that a comment changes, `answered`,
 which only the map shows. The map watches `issue:<issueId>` of each issue whose waiting field names
 the viewer. It refetches the board when it starts to watch an issue and when a watched marker moves.
 A send from the map polls the counters at once.

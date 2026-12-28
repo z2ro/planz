@@ -114,7 +114,7 @@ export interface MapEdge {
   targetSide: MapSide;
 }
 
-interface MapViewer {
+export interface MapViewer {
   name: string;
   username?: string | null;
 }
@@ -146,7 +146,7 @@ function isViewer(name: string, viewer: MapViewer | null): boolean {
   return [viewer?.name, viewer?.username].some((own) => own?.trim().toLowerCase() === wanted);
 }
 
-function waitingOf(
+export function waitingOf(
   issue: BoardIssue,
   fields: CustomField[],
   viewer: MapViewer | null,

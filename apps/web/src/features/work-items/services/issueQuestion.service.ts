@@ -29,14 +29,15 @@ export function useIssueQuestion(issueId: number, assignees: Assignee[], viewer:
   const query = useQuery({ queryKey, queryFn: read, staleTime: Infinity, gcTime: 0 });
 
   // Resolves to false, with nothing sent, when `shown` is no longer the question as it stands.
+  // Without one, `body` goes as a comment of its own.
   const send = useMutation({
-    mutationFn: async ({ shown, body }: { shown: FeedItem; body: string }) => {
+    mutationFn: async ({ shown, body }: { shown: FeedItem | null; body: string }) => {
       const current = await read();
-      if (current.question?.id !== shown.id || current.question.editedAt !== shown.editedAt) {
+      if (current.question?.id !== shown?.id || current.question?.editedAt !== shown?.editedAt) {
         qc.setQueryData(queryKey, current);
         return false;
       }
-      await createComment(issueId, { body, replyToId: shown.id });
+      await createComment(issueId, { body, replyToId: shown?.id });
       return true;
     },
     // Offline it fails at once: a paused answer would hold the dialog open.

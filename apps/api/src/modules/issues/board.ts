@@ -19,15 +19,20 @@ const statusPercent = sql<number | null>`substring(
 const goalLine = sql<string | null>`substring(
   left(${issue.description}, 2000) from '(?n)^(?:[*][*])?Objetivo:.*')`;
 
-// Whether a person wrote the newest comment of the issue, after one of an agent. Comments a sync
-// brought in, and those without an author, do not count. One aggregate, because Postgres runs an
-// EXISTS here as a scan of the comments of every project.
+// Whether a person wrote the newest comment of the issue, after a comment of an agent or a text
+// set in the question field, whoever set it. The map finds that field by the same names. Entries
+// a sync brought in, and those without an author, do not count. One aggregate, because Postgres
+// runs an EXISTS here as a scan of the comments of every project.
 const answered = sql<boolean>`(
-  SELECT coalesce((array_agg(g.id IS NULL ORDER BY a.created_at DESC, a.id DESC))[1]
-                  AND bool_or(g.id IS NOT NULL), false)
+  SELECT coalesce((array_agg(g.id IS NULL AND a.kind = 'comment' ORDER BY a.created_at DESC, a.id DESC))[1]
+                  AND bool_or(g.id IS NOT NULL OR a.kind = 'activity'), false)
     FROM ${issueActivity} a
     LEFT JOIN ${aiAgent} g ON g.user_id = a.actor_user_id
-   WHERE a.issue_id = ${issue}.id AND a.kind = 'comment'
+   WHERE a.issue_id = ${issue}.id
+     AND (a.kind = 'comment'
+          OR (a.action = 'field'
+              AND lower(btrim(a.payload->'subject'->>'value')) IN ('question', 'pergunta')
+              AND btrim(a.payload->'to'->>'value') <> ''))
      AND a.actor_user_id IS NOT NULL AND a.actor_source IS NULL)`;
 
 const GOAL_LENGTH = 200;

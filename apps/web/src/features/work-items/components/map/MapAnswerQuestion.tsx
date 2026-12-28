@@ -7,12 +7,19 @@ export default function MapAnswerQuestion({
   question,
   ending,
   answer,
+  fieldQuestion,
   assignees,
-}: IssueQuestion & { assignees: Assignee[] }) {
+}: IssueQuestion & { fieldQuestion: string | null; assignees: Assignee[] }) {
   const t = useTranslations('workItems.map.answer');
   const imageOf = (userId: string | null) =>
     assignees.find((a) => a.userId === userId)?.image ?? null;
 
+  if (!question && fieldQuestion)
+    return (
+      <p dir="auto" className="text-sm break-words whitespace-pre-wrap">
+        {fieldQuestion}
+      </p>
+    );
   if (!question) return <p className="text-sm text-muted-foreground">{t('noQuestion')}</p>;
 
   return (

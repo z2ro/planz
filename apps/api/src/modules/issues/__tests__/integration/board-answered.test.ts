@@ -5,7 +5,8 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createComment } from '../../activity';
 
-// The board says of each issue whether a person wrote the newest comment after one of an agent.
+// The board says of each issue whether a person wrote the newest comment after one of an agent, or
+// after a question set in the field.
 
 beforeEach(resetDb);
 
@@ -34,7 +35,7 @@ async function setup() {
     const { issues } = (await project.issues.board.get()).data!;
     return Object.fromEntries(issues.map((issue) => [issue.title, issue.answered]));
   };
-  return { owner, userId, project, issueWith, comment, answered };
+  return { owner, agent, userId, project, issueWith, comment, answered };
 }
 
 it('is true only when a person wrote last, after an agent', async () => {
@@ -56,6 +57,46 @@ it('is true only when a person wrote last, after an agent', async () => {
 
   await comment(asked, 'agent');
   expect(await answered()).toEqual({ ...others, 'agent, person': false });
+});
+
+for (const name of ['Question', ' pergunta '])
+  it(`is true when a person wrote after the text of the field "${name}"`, async () => {
+    const { owner, agent, project, issueWith, comment, answered } = await setup();
+    const field = (await project['custom-fields'].post({ name, fieldType: 'text' })).data!;
+    const ask = async (issueId: number, value: string | null, api = agent) => {
+      const set = await api.issues({ issueId }).fields({ fieldId: field.id }).put({ value });
+      expect(set.error).toBeNull();
+    };
+    const issueId = await issueWith('person');
+    const isAnswered = async () => (await answered()).person;
+
+    // The comment that gave the agent its task is older than the question.
+    await ask(issueId, 'Which plan?');
+    expect(await isAnswered()).toBe(false);
+    await comment(issueId, 'person');
+    expect(await isAnswered()).toBe(true);
+    await ask(issueId, null);
+    expect(await isAnswered()).toBe(true);
+    await ask(issueId, 'And the date?', owner);
+    expect(await isAnswered()).toBe(false);
+    await comment(issueId, 'person');
+    expect(await isAnswered()).toBe(true);
+  });
+
+it('takes no other field, and no emptied question field, for a question', async () => {
+  const { agent, project, issueWith, comment, answered } = await setup();
+  const issueId = await issueWith('person');
+  for (const [name, value] of [
+    ['Status', 'Working'],
+    ['Question', ' '],
+    ['Pergunta', null],
+  ] as const) {
+    const field = (await project['custom-fields'].post({ name, fieldType: 'text' })).data!;
+    const set = await agent.issues({ issueId }).fields({ fieldId: field.id }).put({ value });
+    expect(set.error).toBeNull();
+  }
+  await comment(issueId, 'person');
+  expect(await answered()).toEqual({ person: false });
 });
 
 it('skips comments a sync brought in, with and without an account', async () => {

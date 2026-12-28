@@ -131,7 +131,7 @@ export default function MapView({
       {answering && answeredIssue && viewer && (
         <MapAnswerDialog
           issue={answeredIssue}
-          assignees={projectOfIssue(project, answeredIssue.projectId).assignees}
+          project={projectOfIssue(project, answeredIssue.projectId)}
           viewer={viewer}
           focusReply={answering.reply}
           onOpenIssue={openIssue}
