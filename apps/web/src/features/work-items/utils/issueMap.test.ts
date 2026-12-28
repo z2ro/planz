@@ -316,6 +316,52 @@ describe('buildIssueMap', () => {
     assert.equal(byId(signedOut.nodes, 'waiting:1').kind, 'waiting');
   });
 
+  it('lets an answered question wait on someone else, until the agent writes again', () => {
+    const asked = (answered: boolean) => [
+      issue(1),
+      issue(2, waitingOn('Bob Example')),
+      issue(3, { ...waitingOn('Ada Example'), answered }),
+      issue(4, waitingOn('Ada Example')),
+    ];
+    const editable = (issues: BoardIssue[]) => ({
+      ...project(issues),
+      permissions: { work_items: { edit: true } } as ProjectDetail['permissions'],
+    });
+    const { nodes, edges } = build(asked(true), { project: editable(asked(true)) });
+    const node = byId(nodes, 'waiting:3');
+    assert.ok(node.kind === 'waiting');
+    assert.equal(node.answered, true);
+    assert.equal(node.canAnswer, true);
+    assert.equal(node.height, byId(nodes, 'waiting:4').height);
+    const publicNode = byId(
+      build(asked(true), { project: editable(asked(true)), readOnly: true }).nodes,
+      'waiting:3',
+    );
+    assert.ok(publicNode.kind === 'waiting' && !publicNode.canAnswer);
+    assert.ok(publicNode.height < node.height);
+    assertNoOverlap(nodes);
+    assert.equal(edges.find(({ id }) => id === 'waiting:3')?.kind, 'waiting');
+    assert.deepEqual(fronts(nodes), [4, 2, 3, 1]);
+
+    const again = build(asked(false));
+    assert.equal(byId(again.nodes, 'waiting:3').kind, 'waitingOnYou');
+    assert.deepEqual(fronts(again.nodes), [3, 4, 2, 1]);
+  });
+
+  it('shows no answer on a wait on someone else, and no card without the field', () => {
+    const issues = [
+      issue(1, { ...waitingOn('Bob Example'), answered: true }),
+      issue(2, { answered: true }),
+    ];
+    const permissions = { work_items: { edit: true } } as ProjectDetail['permissions'];
+    const { nodes } = build(issues, { project: { ...project(issues), permissions } });
+    const node = byId(nodes, 'waiting:1');
+    assert.ok(node.kind === 'waiting');
+    assert.equal(node.answered, false);
+    assert.equal(node.canAnswer, false);
+    assert.equal(nodes.filter(({ id }) => id.startsWith('waiting:')).length, 1);
+  });
+
   it('reads the wait from a select field and the question beside it', () => {
     const { nodes } = build([
       issue(1, {

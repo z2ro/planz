@@ -91,6 +91,8 @@ export interface MapWaitingNode extends MapNodeBase {
   kind: MapWaitingKind;
   name: string;
   question: string | null;
+  // Whether the wait was on the viewer until a person answered. The kind is then `waiting`.
+  answered: boolean;
   canAnswer: boolean;
 }
 
@@ -121,6 +123,7 @@ interface Waiting {
   kind: MapWaitingKind;
   name: string;
   question: string | null;
+  answered: boolean;
 }
 
 interface Branch {
@@ -150,9 +153,12 @@ function waitingOf(
 ): Waiting | null {
   const name = namedFieldText(issue.fieldValues, fields, WAITING_FIELDS, ['select', 'text']);
   if (name === null) return null;
+  const namesViewer = isViewer(name, viewer);
+  const answered = namesViewer && issue.answered === true;
   return {
-    kind: isViewer(name, viewer) ? 'waitingOnYou' : 'waiting',
+    kind: namesViewer && !answered ? 'waitingOnYou' : 'waiting',
     name,
+    answered,
     question: namedFieldText(issue.fieldValues, fields, QUESTION_FIELDS, ['text']),
   };
 }
@@ -402,8 +408,9 @@ export function buildIssueMap({
       });
     }
     if (branch.waiting) {
+      const { kind, answered } = branch.waiting;
       const canAnswer =
-        !readOnly && branch.waiting.kind === 'waitingOnYou' && canOnIssue(project, issue, 'edit');
+        !readOnly && (kind === 'waitingOnYou' || answered) && canOnIssue(project, issue, 'edit');
       addDetail({
         id: `waiting:${issue.id}`,
         issueId: issue.id,

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { enterToSend } from '@/utils/enterToSend';
 import type { QuestionApproval } from '../../utils/issueQuestion';
 
 export default function MapAnswerForm({
@@ -9,6 +10,7 @@ export default function MapAnswerForm({
   approval,
   focusReply,
   pending,
+  refused,
   onAnswer,
   onOpenIssue,
 }: {
@@ -16,12 +18,20 @@ export default function MapAnswerForm({
   approval: QuestionApproval | null;
   focusReply: boolean;
   pending: boolean;
+  // Whether the last answer was not sent because the question changed.
+  refused: boolean;
   onAnswer: (body: string) => void;
   onOpenIssue: () => void;
 }) {
   const t = useTranslations('workItems.map.answer');
   const [reply, setReply] = useState('');
   const text = reply.trim();
+  const editedSinceAnswer = useRef(false);
+
+  function answer(body: string) {
+    editedSinceAnswer.current = false;
+    onAnswer(body);
+  }
 
   return (
     <>
@@ -31,7 +41,15 @@ export default function MapAnswerForm({
           dir="auto"
           autoFocus={focusReply}
           value={reply}
-          onChange={(e) => setReply(e.target.value)}
+          onChange={(e) => {
+            editedSinceAnswer.current = true;
+            setReply(e.target.value);
+          }}
+          onKeyDown={enterToSend(() => {
+            // A second Enter must not send the text to a question the person has not read.
+            if (refused && !editedSinceAnswer.current) return;
+            if (canReply && text) answer(text);
+          })}
           readOnly={pending}
           aria-label={t('reply')}
           placeholder={t('replyPlaceholder')}
@@ -48,12 +66,12 @@ export default function MapAnswerForm({
           {t('openIssue')}
         </Button>
         {canReply && (
-          <Button variant="outline" disabled={!text || pending} onClick={() => onAnswer(text)}>
+          <Button variant="outline" disabled={!text || pending} onClick={() => answer(text)}>
             {t('reply')}
           </Button>
         )}
         {approval && (
-          <Button disabled={text !== '' || pending} onClick={() => onAnswer(approval.word)}>
+          <Button disabled={text !== '' || pending} onClick={() => answer(approval.word)}>
             {t('approve')}
           </Button>
         )}

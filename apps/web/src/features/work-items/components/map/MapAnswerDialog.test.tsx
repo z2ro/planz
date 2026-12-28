@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
-import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { toast } from 'sonner';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import { SyncProvider } from '@/context/syncContext';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import type { FeedItem, FeedPage } from '@/lib/api/endpoints/activity';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { qk } from '@/services/queryKeys';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
 import common from '../../../../../messages/en/common.json';
@@ -19,6 +22,7 @@ import issueMessages from '../../../../../messages/en/issue.json';
 import issueLinks from '../../../../../messages/en/issueLinks.json';
 import workItems from '../../../../../messages/en/workItems.json';
 import germanWorkItems from '../../../../../messages/de/workItems.json';
+import { pressKey, setCoarsePointer } from '../../../../../test/sessionTalk';
 
 const { spyOn } = createRequire(import.meta.url)('bun:test') as {
   spyOn: <T extends object, K extends keyof T>(
@@ -83,6 +87,8 @@ const CARD = {
 const OTHER_CARD = { ...CARD, id: 2, identifier: 'DEMO-2', fieldValues: [] };
 
 let dom: JSDOM;
+// Loaded once there is a window.
+let MapView: typeof import('./MapView').default;
 let root: Root;
 let client: QueryClient;
 let saved: Map<string, PropertyDescriptor | undefined>;
@@ -93,6 +99,9 @@ let opened: number[];
 let pages: FeedItem[][];
 let posted: { url: string; body: unknown }[];
 let postResponse: () => Promise<Response>;
+// The marker of the issue, which every comment moves.
+let issueRev: number;
+let revReads: string[];
 
 const wait = (ms = 20) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
@@ -116,6 +125,12 @@ beforeEach(async () => {
   });
   dom.window.Range.prototype.getClientRects = () => [] as never;
   dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
+  // jsdom has none, and xyflow reads the zoom from it when a card changes its kind.
+  Object.assign(dom.window, {
+    DOMMatrixReadOnly: class {
+      m22 = 1;
+    },
+  });
   dom.window.__ITSAPLAN_ENV__ = { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' };
   const values: Record<string, unknown> = {
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -123,7 +138,12 @@ beforeEach(async () => {
       if (url.pathname.endsWith('/feed')) return Response.json(feedPage(url));
       if (init?.method === 'POST' && url.pathname.endsWith('/comments')) {
         posted.push({ url: url.pathname, body: JSON.parse(String(init.body)) });
+        issueRev++;
         return postResponse();
+      }
+      if (url.pathname === '/sync/rev') {
+        revReads.push(url.searchParams.get('scopes')!);
+        return Response.json({ revs: { 'issue:1': String(issueRev) } });
       }
       return Response.json(null);
     },
@@ -138,9 +158,12 @@ beforeEach(async () => {
   for (const [name, value] of Object.entries(values))
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
 
+  setCoarsePointer(false);
   toasts = [];
   opened = [];
   posted = [];
+  issueRev = 1;
+  revReads = [];
   pages = [[QUESTION]];
   postResponse = async () => Response.json(comment(99, 'sent'), { status: 201 });
   client = new QueryClient({
@@ -155,6 +178,7 @@ beforeEach(async () => {
   const toastSpy = spyOn(toast, 'success').mockImplementation(((message: string) =>
     toasts.push(message)) as typeof toast.success);
   restore = [() => sessionSpy.mockRestore(), () => toastSpy.mockRestore()];
+  ({ default: MapView } = await import('./MapView'));
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.getElementById('root')!);
 });
@@ -171,16 +195,20 @@ afterEach(async () => {
   }
 });
 
-async function show({
+function mapOf({
   readOnly = false,
   canEdit = true,
-  messages = workItems,
   issues = [CARD],
   visible = undefined as BoardIssue[] | undefined,
 } = {}) {
-  const { default: MapView } = await import('./MapView');
   const project = {
-    project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
+    project: {
+      id: 1,
+      ref: 'demo.DEMO',
+      name: 'Demo',
+      subtasksEnabled: true,
+      checklistsEnabled: true,
+    },
     columns: [{ id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' }],
     customFields: [{ id: 5, name: 'Waiting on', fieldType: 'text', options: [] }],
     assignees: [
@@ -191,6 +219,24 @@ async function show({
     permissions: { work_items: { edit: canEdit } },
     issues: visible ?? issues,
   } as unknown as ProjectDetail;
+  return (
+    <MapView
+      project={project}
+      allIssues={issues}
+      filters={EMPTY_FILTER_SET}
+      columnCounts={new Map()}
+      customFields={[]}
+      settings={defaultViewSettings('map')}
+      onSettingsChange={() => {}}
+      onOpenIssue={(id) => opened.push(id)}
+      onAddIssue={() => {}}
+      newIssueDefaults={{}}
+      readOnly={readOnly}
+    />
+  );
+}
+
+async function render(page: ReactNode, messages = workItems) {
   await act(async () =>
     root.render(
       <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
@@ -200,27 +246,28 @@ async function show({
             timeZone="UTC"
             messages={{ common, issue: issueMessages, issueLinks, workItems: messages }}
           >
-            <RelativeTimeProvider>
-              <MapView
-                project={project}
-                allIssues={issues}
-                filters={EMPTY_FILTER_SET}
-                columnCounts={new Map()}
-                customFields={[]}
-                settings={defaultViewSettings('map')}
-                onSettingsChange={() => {}}
-                onOpenIssue={(id) => opened.push(id)}
-                onAddIssue={() => {}}
-                newIssueDefaults={{}}
-                readOnly={readOnly}
-              />
-            </RelativeTimeProvider>
+            <SyncProvider>
+              <RelativeTimeProvider>{page}</RelativeTimeProvider>
+            </SyncProvider>
           </NextIntlClientProvider>
         </QueryClientProvider>
       </AppRouterContext.Provider>,
     ),
   );
 }
+
+const show = ({
+  messages = workItems,
+  beside = null as ReactNode,
+  ...map
+}: { messages?: typeof workItems; beside?: ReactNode } & Parameters<typeof mapOf>[0] = {}) =>
+  render(
+    <>
+      {beside}
+      {mapOf(map)}
+    </>,
+    messages,
+  );
 
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const box = () => dialog()?.querySelector('textarea') ?? null;
@@ -512,6 +559,203 @@ describe('answering from the map', () => {
     await wait();
     assert.equal(posted.length, 1);
     assert.equal(dialog(), null);
+  });
+
+  it('sends the reply with Enter, trimmed, and never the approval', async () => {
+    await open(text.reply);
+    await pressKey(box()!, { key: 'Enter' });
+    await type('   ');
+    await pressKey(box()!, { key: 'Enter' });
+    await wait();
+    assert.equal(posted.length, 0);
+    await type(' Wait for Monday ');
+    assert.equal(await pressKey(box()!, { key: 'Enter' }), false);
+    await wait();
+    assert.deepEqual(posted[0].body, { body: 'Wait for Monday', replyToId: 10 });
+    assert.equal(dialog(), null);
+  });
+
+  it('leaves Shift+Enter and the Enter of an input method to the box', async () => {
+    await open(text.reply);
+    await type('Wait');
+    assert.equal(await pressKey(box()!, { key: 'Enter', shiftKey: true }), true);
+    assert.equal(await pressKey(box()!, { key: 'Enter', isComposing: true }), true);
+    assert.equal(await pressKey(box()!, { key: 'Enter', keyCode: 229 }), true);
+    await wait();
+    assert.equal(posted.length, 0);
+    assert.ok(dialog());
+  });
+
+  it('leaves Enter to the box on a phone, where the button sends', async () => {
+    setCoarsePointer(true);
+    await open(text.reply);
+    await type('Wait');
+    assert.equal(await pressKey(box()!, { key: 'Enter' }), true);
+    await wait();
+    assert.equal(posted.length, 0);
+    await click(button(text.reply));
+    assert.equal(posted.length, 1);
+  });
+
+  it('sends once for two quick Enters', async () => {
+    let respond = (_response: Response) => {};
+    postResponse = () => new Promise((resolve) => (respond = resolve));
+    await open(text.reply);
+    await type('Yes');
+    await pressKey(box()!, { key: 'Enter' });
+    await pressKey(box()!, { key: 'Enter' });
+    await wait();
+    await pressKey(box()!, { key: 'Enter' });
+    await act(async () => respond(Response.json(comment(99, 'sent'), { status: 201 })));
+    await wait();
+    assert.equal(posted.length, 1);
+  });
+
+  it('does not send the text of a held Enter to a question that changed', async () => {
+    await open(text.reply);
+    await type('Yes');
+    pages = [[comment(11, 'Delete the demo, @ada?\nApproved = delete it'), QUESTION]];
+    await pressKey(box()!, { key: 'Enter' });
+    await wait();
+    assert.ok(shows(text.changed));
+    await pressKey(box()!, { key: 'Enter', repeat: true });
+    await wait();
+    assert.equal(posted.length, 0);
+  });
+
+  for (const [how, answerAgain] of [
+    [
+      'the text changes',
+      async () => {
+        await type('No');
+        await pressKey(box()!, { key: 'Enter' });
+      },
+    ],
+    ['the button is pressed', () => click(button(text.reply))],
+  ] as const)
+    it(`takes no Enter for a question that changed until ${how}`, async () => {
+      await open(text.reply);
+      await type('Yes');
+      pages = [[comment(11, 'Delete the demo, @ada?\nApproved = delete it'), QUESTION]];
+      await pressKey(box()!, { key: 'Enter' });
+      await wait();
+      assert.ok(shows(text.changed));
+      await pressKey(box()!, { key: 'Enter' });
+      await wait();
+      assert.equal(posted.length, 0);
+      assert.ok(dialog());
+      await answerAgain();
+      await wait();
+      assert.equal(posted.length, 1);
+      assert.equal(dialog(), null);
+    });
+
+  it('sends nothing with Enter once the question takes no reply', async () => {
+    await open(text.reply);
+    await type('Yes');
+    pages = [[comment(11, 'Which plan, @ada?\nAnswer in the conversation')]];
+    await click(button(text.reply));
+    assert.ok(shows(text.inConversation));
+    assert.equal(box()?.value, 'Yes');
+    await pressKey(box()!, { key: 'Enter' });
+    await wait();
+    assert.equal(posted.length, 0);
+  });
+
+  it('reads the board again right after a send, and after a later comment of the agent', async () => {
+    let boardReads = 0;
+    const Board = () => {
+      useQuery({ queryKey: qk.boardIssues('demo.DEMO'), queryFn: () => ++boardReads });
+      return null;
+    };
+    await show({ beside: <Board /> });
+    await wait();
+    assert.deepEqual([boardReads, revReads], [1, ['issue:1']]);
+    await click(findButton(document.getElementById('root'), text.reply)!);
+    await type('Yes');
+    await pressKey(box()!, { key: 'Enter' });
+    await wait(50);
+    assert.equal(boardReads, 2);
+
+    await show({ beside: <Board />, issues: [{ ...CARD, answered: true }] });
+    assert.ok(findButton(document, workItems.map.answeredWaiting));
+    issueRev++;
+    await act(() => client.invalidateQueries({ queryKey: qk.syncRevs }));
+    await wait(50);
+    assert.equal(boardReads, 3);
+  });
+
+  // The board query of the Shell, which stays while the views below it change.
+  describe('after a comment made while the map was not shown', () => {
+    let boardReads: number;
+    let answered: boolean;
+    let view: 'map' | 'public map' | 'issue' | 'kanban';
+    const ids = [1, 2];
+
+    function Shell() {
+      const { data } = useQuery({
+        queryKey: qk.boardIssues('demo.DEMO'),
+        queryFn: async () => {
+          boardReads++;
+          return ids.map((id) => ({ ...CARD, id, answered }));
+        },
+        refetchOnMount: false,
+      });
+      useLiveRefresh({ scope: view === 'issue' ? 'issue:1' : null, targets: [] });
+      if (!data || view === 'issue' || view === 'kanban') return null;
+      return mapOf({ issues: data, readOnly: view === 'public map' });
+    }
+    async function go(to: typeof view) {
+      view = to;
+      await render(<Shell />);
+      await wait(50);
+    }
+    const quiet = () => findButton(document, workItems.map.answeredWaiting);
+    const loud = () => findButton(document, workItems.map.kinds.waitingOnYou);
+    const answerElsewhere = () => {
+      answered = true;
+      issueRev++;
+    };
+
+    beforeEach(() => {
+      boardReads = 0;
+      answered = false;
+    });
+
+    it('reads the board once when the map opens after another view', async () => {
+      await go('kanban');
+      assert.equal(boardReads, 1);
+      answerElsewhere();
+      await go('map');
+      assert.ok(quiet() && !loud());
+      assert.equal(boardReads, 2);
+      // The next poll finds nothing new.
+      await act(() => client.invalidateQueries({ queryKey: qk.syncRevs }));
+      await wait(50);
+      assert.equal(boardReads, 2);
+    });
+
+    it('reads the board once when the person returns from the issue', async () => {
+      await go('map');
+      assert.ok(loud() && !quiet());
+      await go('issue');
+      const before = boardReads;
+      answerElsewhere();
+      await act(() => client.invalidateQueries({ queryKey: qk.syncRevs }));
+      await wait(50);
+      assert.equal(boardReads, before);
+      await go('map');
+      assert.ok(quiet() && !loud());
+      assert.equal(boardReads, before + 1);
+    });
+
+    it('reads nothing on a read-only map', async () => {
+      await go('kanban');
+      await go('public map');
+      assert.ok(loud());
+      assert.equal(boardReads, 1);
+      assert.deepEqual(revReads, []);
+    });
   });
 
   it('keeps the text when sending fails', async () => {

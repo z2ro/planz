@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { focusManager, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { getRevs } from '@/lib/api/endpoints/sync';
+import { qk } from '@/services/queryKeys';
 
 // One poll for the whole app. Every screen that wants to stay live registers the
 // scopes it depends on (see useLiveRefresh); this provider polls the API for their
@@ -63,7 +64,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const { data, dataUpdatedAt, isFetchedAfterMount, isSuccess } = useQuery({
     // The scope list is part of the key: a screen that mounts starts its own read
     // right away instead of waiting for the next tick.
-    queryKey: ['sync', 'rev', polled],
+    queryKey: [...qk.syncRevs, polled],
     queryFn: () => getRevs(polled),
     enabled: polled.length > 0,
     refetchInterval: POLL_MS,

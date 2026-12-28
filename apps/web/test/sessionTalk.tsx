@@ -172,8 +172,6 @@ export async function openBrowser({ sessionTalk = true } = {}): Promise<Browser>
   window.Range.prototype.getClientRects = () => [] as never;
   window.Range.prototype.getBoundingClientRect = () => new window.DOMRect();
   window.Element.prototype.scrollIntoView = () => {};
-  window.matchMedia = () =>
-    ({ matches: false, addEventListener() {}, removeEventListener() {} }) as never;
   window.__ITSAPLAN_ENV__ = {
     apiUrl: 'https://api.test',
     privacyUrl: '',
@@ -218,6 +216,7 @@ export async function openBrowser({ sessionTalk = true } = {}): Promise<Browser>
   for (const [name, value] of Object.entries(values))
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
 
+  setCoarsePointer(false);
   // The query client took this for a server, with no timers, when it loaded without a window.
   environmentManager.setIsServer(() => false);
   const auth = await import('@/lib/auth-client');
@@ -294,6 +293,25 @@ export async function press(target: HTMLElement) {
   target.focus();
   await act(async () => target.click());
   await wait();
+}
+// Makes a finger or a mouse the main pointer.
+export function setCoarsePointer(coarse: boolean) {
+  window.matchMedia = (query) =>
+    ({
+      matches: coarse && query === '(pointer: coarse)',
+      addEventListener() {},
+      removeEventListener() {},
+    }) as never;
+}
+// Presses a key in the box, and says whether the box itself would act on it.
+export async function pressKey(box: HTMLElement, init: KeyboardEventInit) {
+  let left = true;
+  await act(async () => {
+    left = box.dispatchEvent(
+      new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+    );
+  });
+  return left;
 }
 export async function escape() {
   await act(

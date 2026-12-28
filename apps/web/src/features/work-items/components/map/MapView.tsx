@@ -13,6 +13,7 @@ import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
 import MapAnswerDialog from './MapAnswerDialog';
 import MapCanvas from './MapCanvas';
 import MapToolbar from './MapToolbar';
+import MapWaitingRefresh from './MapWaitingRefresh';
 
 const SessionPanel = dynamic(() => import('@/components/common/sessions/SessionPanel'));
 
@@ -79,6 +80,18 @@ export default function MapView({
       }),
     [project, allIssues, settings.sort, viewer, expandedFronts, showClosedFronts, readOnly],
   );
+  // The issues that wait on the viewer, or did until a person answered.
+  const watched = useMemo(() => {
+    if (readOnly) return [];
+    const ids = new Set(
+      map.nodes.flatMap((node) =>
+        node.kind === 'waitingOnYou' || (node.kind === 'waiting' && node.answered)
+          ? [node.issueId]
+          : [],
+      ),
+    );
+    return project.issues.filter((issue) => ids.has(issue.id));
+  }, [map, project.issues, readOnly]);
   usePublishIssueOrder(
     map.nodes.flatMap((node) =>
       node.kind === 'front' || node.kind === 'item' ? [node.issueId] : [],
@@ -87,6 +100,13 @@ export default function MapView({
 
   return (
     <div className="flex h-full flex-col">
+      {watched.map(({ id, projectId }) => (
+        <MapWaitingRefresh
+          key={id}
+          issueId={id}
+          projectRef={projectOfIssue(project, projectId).project.ref}
+        />
+      ))}
       {project.issues.length > 0 && (
         <MapToolbar
           closedFronts={map.closedFronts}

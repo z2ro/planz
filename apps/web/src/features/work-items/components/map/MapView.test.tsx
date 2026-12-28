@@ -3,11 +3,13 @@ import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
 import { NextIntlClientProvider } from 'next-intl';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import { SyncProvider } from '@/context/syncContext';
 import * as auth from '@/lib/auth-client';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
@@ -35,6 +37,7 @@ const replacedGlobals = [
 ];
 let saved: Map<string, PropertyDescriptor | undefined>;
 let root: Root;
+let client: QueryClient;
 let opened: number[];
 
 const issue = (id: number, patch: object = {}) =>
@@ -61,7 +64,10 @@ async function show(issues: BoardIssue[], readOnly = true) {
     customFields: [
       { id: 5, name: 'Sessões', fieldType: 'text', options: [] },
       { id: 6, name: 'Esperando', fieldType: 'text', options: [] },
+      { id: 7, name: 'Pergunta', fieldType: 'text', options: [] },
     ],
+    permissions: { work_items: { edit: true } },
+    viewer: { role: 'member' },
     issues,
   } as unknown as ProjectDetail;
   await act(async () =>
@@ -72,19 +78,23 @@ async function show(issues: BoardIssue[], readOnly = true) {
         messages={{ common, issue: issueMessages, issueLinks, workItems }}
       >
         <RelativeTimeProvider>
-          <MapView
-            project={project}
-            allIssues={issues}
-            filters={EMPTY_FILTER_SET}
-            columnCounts={new Map()}
-            customFields={[]}
-            settings={defaultViewSettings('map')}
-            onSettingsChange={() => {}}
-            onOpenIssue={(id) => opened.push(id)}
-            onAddIssue={() => {}}
-            newIssueDefaults={{}}
-            readOnly={readOnly}
-          />
+          <QueryClientProvider client={client}>
+            <SyncProvider>
+              <MapView
+                project={project}
+                allIssues={issues}
+                filters={EMPTY_FILTER_SET}
+                columnCounts={new Map()}
+                customFields={[]}
+                settings={defaultViewSettings('map')}
+                onSettingsChange={() => {}}
+                onOpenIssue={(id) => opened.push(id)}
+                onAddIssue={() => {}}
+                newIssueDefaults={{}}
+                readOnly={readOnly}
+              />
+            </SyncProvider>
+          </QueryClientProvider>
         </RelativeTimeProvider>
       </NextIntlClientProvider>,
     ),
@@ -130,7 +140,7 @@ describe('MapView', () => {
       window: dom.window,
       document: dom.window.document,
       navigator: dom.window.navigator,
-      fetch: async () => Response.json(null),
+      fetch: async () => Response.json({ revs: {} }),
       ResizeObserver: class {
         observe() {}
         unobserve() {}
@@ -143,11 +153,13 @@ describe('MapView', () => {
       Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     }
     opened = [];
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     root = createRoot(document.getElementById('root')!);
   });
 
   afterEach(async () => {
     await act(async () => root.unmount());
+    client.clear();
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
       else delete (globalThis as Record<string, unknown>)[name];
@@ -257,6 +269,45 @@ describe('MapView', () => {
       text: 'Proof4 of 9Step 1Step 2Step 3+1 moreMissingStep 5Step 6Step 7+2 more',
       marks: [3, 3],
     });
+  });
+
+  it('shows an answered question as a quiet card with its question and only Reply', async () => {
+    measureCards();
+    const session = { data: { user: { name: 'Ada Example' } } };
+    const signedIn = spyOn(auth, 'useSession').mockImplementation(
+      () => session as unknown as ReturnType<typeof auth.useSession>,
+    );
+    const asked = (answered?: boolean) =>
+      issue(1, {
+        answered,
+        fieldValues: [
+          { fieldId: 6, value: 'Ada Example', valueEnd: null, optionIds: [] },
+          { fieldId: 7, value: 'Deploy it?', valueEnd: null, optionIds: [] },
+        ],
+      });
+    const { map } = workItems;
+    const loud = () => document.querySelectorAll('.map-node-waiting-on-you').length;
+    try {
+      await show([asked(true)], false);
+      const card = button(map.answeredWaiting);
+      assert.equal(card.textContent, `${map.answeredWaiting}Deploy it?`);
+      assert.equal(card.querySelectorAll('svg.lucide-bell-ring').length, 0);
+      assert.equal(loud(), 0);
+      assert.ok(button(map.answer.reply));
+      assert.throws(() => button(map.answer.approve), /no button/);
+
+      // The agent wrote again.
+      await show([asked(false)], false);
+      assert.ok(button(map.kinds.waitingOnYou).querySelector('svg.lucide-bell-ring'));
+      assert.equal(loud(), 1);
+      assert.ok(button(map.answer.approve) && button(map.answer.reply));
+
+      // The agent emptied the fields.
+      await show([issue(1, { answered: true })], false);
+      assert.doesNotMatch(document.body.textContent ?? '', /Deploy it|Answered/);
+    } finally {
+      signedIn.mockRestore();
+    }
   });
 
   it('names each arrow with the text of the legend, for the eye only', async () => {

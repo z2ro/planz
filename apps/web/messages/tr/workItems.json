@@ -99,6 +99,7 @@
       "session": "Oturum"
     },
     "waitingOn": "Beklenen: {name}",
+    "answeredWaiting": "Yanıtlandı, ajan bekleniyor",
     "proofCount": "{done}/{total}",
     "goal": "Amaç: {goal}",
     "declaredAndProven": "%{declared} beyan · %{proven} kanıtlı",

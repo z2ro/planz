@@ -60,6 +60,9 @@ export function useSendToSession(issueId: number) {
     mutationFn: (body: string) => createComment(issueId, { body }),
     // Offline it fails at once: a paused message would hold the box.
     networkMode: 'always',
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.feed(issueId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.syncRevs });
+    },
   });
 }

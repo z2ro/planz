@@ -28,7 +28,7 @@ export default function MapAnswerDialog({
   const t = useTranslations('workItems.map.answer');
   const tIssue = useTranslations('issue');
   const { query, send } = useIssueQuestion(issue.id, assignees, viewer);
-  // Set at the click: `isPending` arrives a render later, after a second click could.
+  // Set at once: `isPending` arrives a render later, after a second send could.
   const sending = useRef(false);
   const question = query.data?.question ?? null;
   const ending = query.data?.ending ?? null;
@@ -80,6 +80,7 @@ export default function MapAnswerDialog({
           approval={ending === 'conversation' || question?.editedAt ? null : ending}
           focusReply={focusReply}
           pending={send.isPending}
+          refused={refused}
           onAnswer={(body) => void answer(body)}
           onOpenIssue={() => {
             onClose();

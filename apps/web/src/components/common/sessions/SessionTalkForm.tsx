@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import { useSendToSession } from '@/services/sessionTalk.service';
+import { enterToSend } from '@/utils/enterToSend';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -12,18 +13,17 @@ export default function SessionTalkForm({ issueId, agent }: { issueId: number; a
   const send = useSendToSession(issueId);
   const [text, setText] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  // Set at the click: `isPending` arrives a render later, after a second click could.
+  // Set at once: `isPending` arrives a render later, after a second send could.
   const sending = useRef(false);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     const message = text.trim();
     if (!message || sending.current) return;
     sending.current = true;
     try {
       // On a line of its own, so the message keeps a list or a code block it starts with.
       await send.mutateAsync(`@${agent.username}\n\n${message}`);
-      // Rendered before the next click is let through, or that click sends the text again.
+      // Rendered before the next send is let through, or that one sends the text again.
       flushSync(() => setText(''));
       box.current?.focus();
     } catch {
@@ -35,7 +35,10 @@ export default function SessionTalkForm({ issueId, agent }: { issueId: number; a
 
   return (
     <form
-      onSubmit={(e) => void submit(e)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
       className="flex shrink-0 flex-col gap-2 border-t border-divider p-3"
     >
       <Textarea
@@ -46,6 +49,7 @@ export default function SessionTalkForm({ issueId, agent }: { issueId: number; a
           setText(e.target.value);
           if (send.isSuccess) send.reset();
         }}
+        onKeyDown={enterToSend(() => void submit())}
         readOnly={send.isPending}
         aria-label={t('message')}
         placeholder={t('messagePlaceholder', { agent: agent.name })}

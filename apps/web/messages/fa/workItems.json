@@ -99,6 +99,7 @@
       "session": "نشست"
     },
     "waitingOn": "منتظر {name}",
+    "answeredWaiting": "پاسخ داده شده، منتظر ایجنت",
     "proofCount": "{done} از {total}",
     "goal": "هدف: {goal}",
     "declaredAndProven": "اعلام‌شده {declared}% · اثبات‌شده {proven}%",
