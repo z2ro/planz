@@ -198,6 +198,39 @@ describe('session talk route', () => {
     }
   });
 
+  it('gives the limits of the subscription, without a window in another format', async () => {
+    const at = '2026-01-01T10:00:00Z';
+    const session = { percent: 0, resetsAt: '2026-01-01T12:00:00Z' };
+    const week = { percent: 100, resetsAt: '2026-01-05T12:00:00Z' };
+    const read = async (limits: unknown) => {
+      await save('7.json', { ...TALK, limits });
+      return (await get()).json();
+    };
+    for (const limits of [
+      { at, session, week },
+      { at, session },
+      { at, week },
+    ])
+      assert.deepEqual(await read(limits), { ...TALK, limits });
+
+    for (const bad of [
+      null,
+      12,
+      { ...session, percent: 12.5 },
+      { ...session, percent: -1 },
+      { ...session, percent: 101 },
+      { ...session, percent: '12' },
+      { percent: 12 },
+      { ...session, resetsAt: 'tomorrow' },
+      { ...session, resetsAt: '2026-02-30T12:00:00Z' },
+    ]) {
+      assert.deepEqual(await read({ at, session: bad, week }), { ...TALK, limits: { at, week } });
+      assert.deepEqual(await read({ at, week: bad }), TALK);
+    }
+    for (const bad of [null, 'x', [], {}, { at }, { session, week }, { at: 'now', session }])
+      assert.deepEqual(await read(bad), TALK);
+  });
+
   it('reads whether a message was cut, and one without the field as whole', async () => {
     const [session] = TALK.sessions;
     const at = '2026-01-01T09:00:00Z';

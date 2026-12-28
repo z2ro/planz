@@ -548,6 +548,15 @@
         "input": "Girdi",
         "cache": "Önbellek",
         "output": "Çıktı"
+      },
+      "limits": {
+        "session": "Geçerli oturum",
+        "week": "Bu hafta",
+        "resetsAt": "Sıfırlanma: {time}",
+        "resetsOn": "Sıfırlanma: {time}",
+        "sentence": "Kullanılan: {used}, geçen süre: {passed}. {resets}.",
+        "restarted": "Yeni bir dönem başladı",
+        "old": "Son güncelleme: {time}"
       }
     }
   },

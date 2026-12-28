@@ -34,6 +34,7 @@ describe('the clock times are written on', () => {
     setDisplayTimeFormat('24h');
     assert.ok(formatDateTime('2025-07-02T09:05:00Z').endsWith('09:05'));
     assert.equal(formatTime('2025-07-02T14:05:00Z'), '14:05');
+    assert.match(formatTime('2025-07-02T14:05:00Z', { weekday: true }), /^Wed\b.*14:05$/);
     assert.ok(
       formatDateTimeRange('2025-07-02T14:05:00Z', '2025-07-02T15:30:00Z').endsWith('14:05 – 15:30'),
     );

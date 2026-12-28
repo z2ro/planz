@@ -548,6 +548,15 @@
         "input": "Eingabe",
         "cache": "Cache",
         "output": "Ausgabe"
+      },
+      "limits": {
+        "session": "Aktuelle Sitzung",
+        "week": "Diese Woche",
+        "resetsAt": "Zurücksetzung um {time}",
+        "resetsOn": "Zurücksetzung am {time}",
+        "sentence": "{used} verbraucht, {passed} der Zeit sind vergangen. {resets}.",
+        "restarted": "Ein neues Zeitfenster hat begonnen",
+        "old": "Nicht aktualisiert seit {time}"
       }
     }
   },

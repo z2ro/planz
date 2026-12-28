@@ -548,6 +548,15 @@
         "input": "Entrada",
         "cache": "Cache",
         "output": "Saída"
+      },
+      "limits": {
+        "session": "Sessão atual",
+        "week": "Esta semana",
+        "resetsAt": "Reinicia às {time}",
+        "resetsOn": "Reinicia {time}",
+        "sentence": "{used} usado, {passed} do tempo já passou. {resets}.",
+        "restarted": "Uma nova janela começou",
+        "old": "Sem atualização desde {time}"
       }
     }
   },

@@ -548,6 +548,15 @@
         "input": "输入",
         "cache": "缓存",
         "output": "输出"
+      },
+      "limits": {
+        "session": "当前会话",
+        "week": "本周",
+        "resetsAt": "{time} 重置",
+        "resetsOn": "{time} 重置",
+        "sentence": "已使用 {used}，时间已过 {passed}。{resets}。",
+        "restarted": "新的周期已开始",
+        "old": "自 {time} 起未更新"
       }
     }
   },

@@ -548,6 +548,15 @@
         "input": "Input",
         "cache": "Cache",
         "output": "Output"
+      },
+      "limits": {
+        "session": "Sesi saat ini",
+        "week": "Minggu ini",
+        "resetsAt": "Direset pukul {time}",
+        "resetsOn": "Direset {time}",
+        "sentence": "{used} terpakai, {passed} waktu telah berlalu. {resets}.",
+        "restarted": "Periode baru telah dimulai",
+        "old": "Tidak diperbarui sejak {time}"
       }
     }
   },
