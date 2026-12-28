@@ -87,3 +87,21 @@ export function findIssueQuestion(
       newest(comments.filter((c) => c.actorUserId === id && c.replyToId === question.id)),
   };
 }
+
+export interface ShownQuestion {
+  // Differs between two questions, and between two versions of one.
+  key: string;
+  // The comment that asks, or null when the text of the field does.
+  comment: FeedItem | null;
+}
+
+// A comment that the viewer has not answered comes before the field, and the field before one that
+// the viewer has.
+export function shownQuestion(
+  { question, answer }: IssueQuestion,
+  field: string | null,
+): ShownQuestion | null {
+  if (question && !(answer && field))
+    return { key: `comment:${question.id}:${question.editedAt}`, comment: question };
+  return field ? { key: `field:${field}`, comment: null } : null;
+}

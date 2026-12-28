@@ -10,7 +10,7 @@ export default function MapAnswerForm({
   approval,
   focusReply,
   pending,
-  refused,
+  questionKey,
   onAnswer,
   onOpenIssue,
 }: {
@@ -18,18 +18,18 @@ export default function MapAnswerForm({
   approval: QuestionApproval | null;
   focusReply: boolean;
   pending: boolean;
-  // Whether the last answer was not sent because the question changed.
-  refused: boolean;
+  questionKey: string | null;
   onAnswer: (body: string) => void;
   onOpenIssue: () => void;
 }) {
   const t = useTranslations('workItems.map.answer');
   const [reply, setReply] = useState('');
   const text = reply.trim();
-  const editedSinceAnswer = useRef(false);
+  // The question that stood at the last edit or answer.
+  const answersTo = useRef(questionKey);
 
   function answer(body: string) {
-    editedSinceAnswer.current = false;
+    answersTo.current = questionKey;
     onAnswer(body);
   }
 
@@ -42,12 +42,12 @@ export default function MapAnswerForm({
           autoFocus={focusReply}
           value={reply}
           onChange={(e) => {
-            editedSinceAnswer.current = true;
+            answersTo.current = questionKey;
             setReply(e.target.value);
           }}
           onKeyDown={enterToSend(() => {
             // A second Enter must not send the text to a question the person has not read.
-            if (refused && !editedSinceAnswer.current) return;
+            if (answersTo.current !== questionKey) return;
             if (canReply && text) answer(text);
           })}
           readOnly={pending}

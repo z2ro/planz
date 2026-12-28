@@ -14,7 +14,7 @@ export default function MapAnswerQuestion({
   const imageOf = (userId: string | null) =>
     assignees.find((a) => a.userId === userId)?.image ?? null;
 
-  if (!question && fieldQuestion)
+  if (fieldQuestion)
     return (
       <p dir="auto" className="text-sm break-words whitespace-pre-wrap">
         {fieldQuestion}

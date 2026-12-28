@@ -1,11 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import { talkAgent } from '@/utils/sessionTalk';
 import { useIssueQuestion } from '../../services/issueQuestion.service';
 import { waitingOf, type MapViewer } from '../../utils/issueMap';
 import type { QuestionViewer } from '../../utils/issueQuestion';
@@ -30,25 +29,36 @@ export default function MapAnswerDialog({
 }) {
   const t = useTranslations('workItems.map.answer');
   const tIssue = useTranslations('issue');
-  const { assignees, customFields } = project;
-  const { query, send } = useIssueQuestion(issue.id, assignees, viewer);
+  const { query, shown, field, agent, send } = useIssueQuestion(issue, project, viewer);
   // Set at once: `isPending` arrives a render later, after a second send could.
   const sending = useRef(false);
-  const question = query.data?.question ?? null;
-  const ending = query.data?.ending ?? null;
-  const waiting = waitingOf(issue, customFields, viewer);
-  const waitsOnViewer = waiting?.kind === 'waitingOnYou' || waiting?.answered;
-  const agent = talkAgent(assignees, viewer.id);
-  // Stands for the question when no comment asks one.
-  const fieldQuestion = query.data && !question && waitsOnViewer && agent ? waiting.question : null;
-  const refused = send.data === false;
+  const question = shown?.comment ?? null;
+  const ending = question && query.data!.ending;
+  const fieldQuestion = shown && !question ? field : null;
+  // The card then asks something new that cannot be shown without an agent to answer.
+  const asksAnew =
+    !agent &&
+    query.data?.answer &&
+    waitingOf(issue, project.customFields, viewer)?.kind === 'waitingOnYou';
+  const cannotApprove = ending === 'conversation' || question?.editedAt || asksAnew;
+
+  const shownKey = shown?.key ?? null;
+  // The question shown first, then the one last answered.
+  const [readKey, setReadKey] = useState(shownKey);
+  if (readKey === null && shownKey !== null) setReadKey(shownKey);
+  const changed = readKey !== null && shownKey !== readKey;
+  const alert = useRef<HTMLParagraphElement>(null);
+  // Takes the focus, so that keys pressed before the change was seen do not reach the form.
+  useEffect(() => {
+    if (changed) alert.current?.focus();
+  }, [changed, shownKey]);
 
   async function answer(body: string) {
-    if (!(question || fieldQuestion) || sending.current) return;
+    if (!shown || sending.current) return;
     sending.current = true;
-    const message = question ? body : `@${agent?.username}\n\n${body}`;
+    setReadKey(shown.key);
     try {
-      if (await send.mutateAsync({ shown: question, body: message })) {
+      if (await send.mutateAsync({ asked: shown, body })) {
         toast.success(t('sent'));
         onClose();
       }
@@ -80,19 +90,23 @@ export default function MapAnswerDialog({
           <p className="text-sm text-muted-foreground">{tIssue('activityLoadFailed')}</p>
         )}
         {query.data && (
-          <MapAnswerQuestion {...query.data} fieldQuestion={fieldQuestion} assignees={assignees} />
+          <MapAnswerQuestion
+            {...query.data}
+            fieldQuestion={fieldQuestion}
+            assignees={project.assignees}
+          />
         )}
-        {refused && (
-          <p role="alert" className="text-sm text-warning">
-            {question ? t('changed') : t('gone')}
+        {changed && (
+          <p ref={alert} role="alert" tabIndex={-1} className="text-sm text-warning outline-none">
+            {shown ? t('changed') : t('gone')}
           </p>
         )}
         <MapAnswerForm
           canReply={fieldQuestion !== null || (question !== null && ending !== 'conversation')}
-          approval={ending === 'conversation' || question?.editedAt ? null : ending}
+          approval={cannotApprove ? null : ending}
           focusReply={focusReply}
           pending={send.isPending}
-          refused={refused}
+          questionKey={shownKey}
           onAnswer={(body) => void answer(body)}
           onOpenIssue={() => {
             onClose();

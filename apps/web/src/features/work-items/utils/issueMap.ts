@@ -147,7 +147,7 @@ function isViewer(name: string, viewer: MapViewer | null): boolean {
 }
 
 export function waitingOf(
-  issue: BoardIssue,
+  issue: Pick<BoardIssue, 'fieldValues' | 'answered'>,
   fields: CustomField[],
   viewer: MapViewer | null,
 ): Waiting | null {

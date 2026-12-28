@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createComment,
@@ -5,9 +6,17 @@ import {
   type FeedCursor,
   type FeedItem,
 } from '@/lib/api/endpoints/activity';
-import type { Assignee } from '@/lib/api/endpoints/projects';
+import { getIssue, type BoardIssue } from '@/lib/api/endpoints/issues';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
-import { findIssueQuestion, type QuestionViewer } from '../utils/issueQuestion';
+import { talkAgent } from '@/utils/sessionTalk';
+import { waitingOf, type MapViewer } from '../utils/issueMap';
+import {
+  findIssueQuestion,
+  shownQuestion,
+  type QuestionViewer,
+  type ShownQuestion,
+} from '../utils/issueQuestion';
 
 // Reads every page: a reply comes with its thread, so the newest comment can be on the last one.
 async function listComments(issueId: number): Promise<FeedItem[]> {
@@ -21,23 +30,50 @@ async function listComments(issueId: number): Promise<FeedItem[]> {
   return comments;
 }
 
-export function useIssueQuestion(issueId: number, assignees: Assignee[], viewer: QuestionViewer) {
+export function useIssueQuestion(
+  issue: BoardIssue,
+  { assignees, customFields }: ProjectDetail,
+  viewer: QuestionViewer & MapViewer,
+) {
   const qc = useQueryClient();
+  const issueId = issue.id;
+  const agent = talkAgent(assignees, viewer.id);
+
+  // The text of the field while it waits on the viewer and there is an agent to answer.
+  function fieldOf(values: Pick<BoardIssue, 'fieldValues' | 'answered'>): string | null {
+    const waiting = waitingOf(values, customFields, viewer);
+    const waitsOnViewer = waiting?.kind === 'waitingOnYou' || waiting?.answered;
+    return waitsOnViewer && agent ? waiting.question : null;
+  }
+
+  const onBoard = fieldOf(issue);
+  // What a refused send read. It stands until the board brings another text.
+  const [refusal, setRefusal] = useState<{ onBoard: string | null; field: string | null }>();
+  const field = refusal?.onBoard === onBoard ? refusal.field : onBoard;
+
   const queryKey = qk.issueQuestion(issueId);
   const read = async () => findIssueQuestion(await listComments(issueId), assignees, viewer);
 
   const query = useQuery({ queryKey, queryFn: read, staleTime: Infinity, gcTime: 0 });
+  const shown = query.data ? shownQuestion(query.data, field) : null;
 
-  // Resolves to false, with nothing sent, when `shown` is no longer the question as it stands.
-  // Without one, `body` goes as a comment of its own.
+  // Resolves to false, with nothing sent, when `asked` is no longer the question as it stands.
   const send = useMutation({
-    mutationFn: async ({ shown, body }: { shown: FeedItem | null; body: string }) => {
-      const current = await read();
-      if (current.question?.id !== shown?.id || current.question?.editedAt !== shown?.editedAt) {
+    mutationFn: async ({ asked, body }: { asked: ShownQuestion; body: string }) => {
+      const [current, stored] = await Promise.all([read(), getIssue(issueId)]);
+      // This route leaves `fieldValues` empty and has the values in `fields`.
+      const currentField = fieldOf({ fieldValues: stored.fields });
+      if (shownQuestion(current, currentField)?.key !== asked.key) {
         qc.setQueryData(queryKey, current);
+        setRefusal({ onBoard, field: currentField });
         return false;
       }
-      await createComment(issueId, { body, replyToId: shown?.id });
+      await createComment(
+        issueId,
+        asked.comment
+          ? { body, replyToId: asked.comment.id }
+          : { body: `@${agent?.username}\n\n${body}` },
+      );
       return true;
     },
     // Offline it fails at once: a paused answer would hold the dialog open.
@@ -49,5 +85,5 @@ export function useIssueQuestion(issueId: number, assignees: Assignee[], viewer:
     },
   });
 
-  return { query, send };
+  return { query, shown, field, agent, send };
 }

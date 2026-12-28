@@ -92,6 +92,15 @@ const FIELD_CARD = {
     { fieldId: 6, value: 'Which plan do we take?', valueEnd: null, optionIds: [] },
   ],
 } as BoardIssue;
+const fieldCard = (value: string, waitingOn = 'ada', patch: Partial<BoardIssue> = {}) =>
+  ({
+    ...FIELD_CARD,
+    fieldValues: [
+      { ...FIELD_CARD.fieldValues[0], value: waitingOn },
+      { ...FIELD_CARD.fieldValues[1], value },
+    ],
+    ...patch,
+  }) as BoardIssue;
 const AGENT = {
   userId: 'a-build',
   name: 'Build agent',
@@ -116,6 +125,9 @@ let opened: number[];
 let pages: FeedItem[][];
 let posted: { url: string; body: unknown }[];
 let postResponse: () => Promise<Response>;
+// The cards of the map, and what the server holds for the first when it is not the same.
+let onBoard: BoardIssue[];
+let stored: BoardIssue | null;
 // The marker of the issue, which every comment moves.
 let issueRev: number;
 let revReads: string[];
@@ -158,6 +170,10 @@ beforeEach(async () => {
         issueRev++;
         return postResponse();
       }
+      if (url.pathname === '/issues/1') {
+        const { fieldValues: fields, ...issue } = stored ?? onBoard[0];
+        return Response.json({ ...issue, fieldValues: [], fields });
+      }
       if (url.pathname === '/sync/rev') {
         revReads.push(url.searchParams.get('scopes')!);
         return Response.json({ revs: { 'issue:1': String(issueRev) } });
@@ -179,6 +195,7 @@ beforeEach(async () => {
   toasts = [];
   opened = [];
   posted = [];
+  stored = null;
   issueRev = 1;
   revReads = [];
   pages = [[QUESTION]];
@@ -219,6 +236,7 @@ function mapOf({
   visible = undefined as BoardIssue[] | undefined,
   agents = [AGENT],
 } = {}) {
+  onBoard = issues;
   const project = {
     project: {
       id: 1,
@@ -819,6 +837,95 @@ describe('answering from the map', () => {
       assert.equal(box()!.value, 'The small one');
       await click(button(text.reply));
       assert.deepEqual(posted[0].body, { body: 'The small one', replyToId: 10 });
+    });
+
+    it('shows a text the board changed, and sends no answer typed before it was seen', async () => {
+      await openField();
+      await type('The small one');
+      for (const next of ['Delete production?', 'Delete the backups?']) {
+        await show({ issues: [fieldCard(next)] });
+        assert.ok(shows(text.changed) && shows(next) && !shows('Which plan'));
+        assert.equal(box()!.value, 'The small one');
+        assert.notEqual(document.activeElement, box());
+        await pressKey(box()!, { key: 'Enter' });
+        await wait();
+        assert.equal(posted.length, 0);
+        // An edit for this text does not count for the next one.
+        await type('The small one.');
+        await type('The small one');
+      }
+      await type('No');
+      await pressKey(box()!, { key: 'Enter' });
+      await wait();
+      assert.deepEqual(posted[0].body, { body: '@build\n\nNo' });
+    });
+
+    it('sends nothing when the text changed only on the server, and shows it', async () => {
+      await openField();
+      await type('The small one');
+      stored = fieldCard('Delete production?');
+      for (let press = 0; press < 2; press++) {
+        await pressKey(box()!, { key: 'Enter' });
+        await wait();
+        assert.equal(posted.length, 0);
+        assert.ok(shows(text.changed) && shows('Delete production?') && !shows('Which plan'));
+        assert.equal(box()!.value, 'The small one');
+      }
+      // The board follows, with nothing new to read.
+      await show({ issues: [stored] });
+      await click(button(text.reply));
+      assert.deepEqual(posted[0].body, { body: '@build\n\nThe small one' });
+    });
+
+    it('sends nothing when the field waits on another only on the server', async () => {
+      await openField();
+      await type('The small one');
+      stored = fieldCard('Which plan do we take?', 'Bob Example');
+      await click(button(text.reply));
+      assert.equal(posted.length, 0);
+      assert.ok(shows(text.gone) && shows(text.noQuestion) && !shows('Which plan'));
+      assert.equal(box()!.value, 'The small one');
+    });
+
+    describe('after the viewer answered the question of a comment', () => {
+      const ANSWER = comment(12, 'Approved', { actorUserId: 'u-ada', replyToId: 10 });
+
+      beforeEach(() => {
+        pages = [[QUESTION, ANSWER]];
+      });
+
+      for (const answered of [false, true])
+        it(`takes the field, without Approve, on a ${answered ? 'quiet' : 'loud'} card`, async () => {
+          await openField(text.reply, { issues: [{ ...FIELD_CARD, answered }] });
+          assert.ok(shows('Which plan do we take?') && !shows('Deploy the'));
+          assert.ok(!findButton(dialog(), text.approve));
+          assert.ok(!shows(text.approvingMeans));
+          await type('The small one');
+          await click(button(text.reply));
+          assert.deepEqual(posted, [
+            { url: '/issues/1/comments', body: { body: '@build\n\nThe small one' } },
+          ]);
+        });
+
+      it('puts a comment that is not answered first', async () => {
+        await openField();
+        assert.ok(shows('Which plan do we take?'));
+        await type('The small one');
+        pages = [[comment(20, 'Delete the demo, @ada?\nApproved = delete it'), QUESTION, ANSWER]];
+        await click(button(text.reply));
+        assert.equal(posted.length, 0);
+        assert.ok(shows(text.changed) && shows('Delete the demo') && !shows('Which plan'));
+        await type('');
+        await click(button(text.approve));
+        assert.deepEqual(posted[0].body, { body: 'Approved', replyToId: 20 });
+      });
+
+      it('offers no Approve without an agent to mention', async () => {
+        await openField(text.approve, { agents: [AGENT, { ...AGENT, userId: 'a-test' }] });
+        assert.ok(shows('Deploy the') && shows(text.answered));
+        assert.ok(!findButton(dialog(), text.approve));
+        assert.ok(!shows(text.approvingMeans));
+      });
     });
 
     it('keeps the text when sending fails', async () => {
