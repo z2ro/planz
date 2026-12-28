@@ -11,6 +11,9 @@ const scimKey = (workspaceId: number | null) =>
 // or key scopes its entry. Kept in one registry so a mutation in one service can
 // invalidate another service's queries by the same key.
 export const qk = {
+  // The poll of the change markers. Invalidating it shows a write on every watching screen at
+  // once instead of at the next poll.
+  syncRevs: ['sync', 'rev'] as const,
   receivedInvites: ['receivedInvites'] as const,
   joinableWorkspaces: ['joinableWorkspaces'] as const,
   joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,

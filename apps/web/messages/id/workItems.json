@@ -99,6 +99,7 @@
       "session": "Sesi"
     },
     "waitingOn": "Menunggu {name}",
+    "answeredWaiting": "Sudah dijawab, menunggu agen",
     "proofCount": "{done} dari {total}",
     "goal": "Tujuan: {goal}",
     "declaredAndProven": "{declared}% dinyatakan · {proven}% terbukti",

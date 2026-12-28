@@ -99,6 +99,7 @@
       "session": "세션"
     },
     "waitingOn": "{name} 님을 기다리는 중",
+    "answeredWaiting": "답변 완료, 에이전트를 기다리는 중",
     "proofCount": "{total}개 중 {done}개",
     "goal": "목표: {goal}",
     "declaredAndProven": "선언 {declared}% · 증명 {proven}%",

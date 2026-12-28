@@ -42,7 +42,9 @@ export function useIssueQuestion(issueId: number, assignees: Assignee[], viewer:
     // Offline it fails at once: a paused answer would hold the dialog open.
     networkMode: 'always',
     onSuccess: (sent) => {
-      if (sent) void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      if (!sent) return;
+      void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.syncRevs });
     },
   });
 

@@ -295,6 +295,16 @@ export async function press(target: HTMLElement) {
   await act(async () => target.click());
   await wait();
 }
+// Presses a key in the box, and says whether the box itself would act on it.
+export async function pressKey(box: HTMLElement, init: KeyboardEventInit) {
+  let left = true;
+  await act(async () => {
+    left = box.dispatchEvent(
+      new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+    );
+  });
+  return left;
+}
 export async function escape() {
   await act(
     async () =>

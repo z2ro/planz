@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
+import { act } from 'react';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
@@ -15,6 +16,7 @@ import {
   OTHER_KEY,
   panelText,
   press,
+  pressKey,
   serve,
   SINCE,
   talk,
@@ -54,11 +56,11 @@ async function start(options?: { sessionTalk?: boolean }) {
   openedIssues = [];
 }
 
-async function show(issues: BoardIssue[], { readOnly = false } = {}) {
+async function show(issues: BoardIssue[], { readOnly = false, patch = {} } = {}) {
   const { default: MapView } = await import('./MapView');
   await browser.show(
     <MapView
-      project={demoProject({ issues })}
+      project={demoProject({ issues, ...patch })}
       allIssues={issues}
       filters={EMPTY_FILTER_SET}
       columnCounts={new Map()}
@@ -148,5 +150,63 @@ describe('a session on the map', () => {
       assert.ok(!browser.asked.includes(TALK_PATH));
       if (sessionTalk) await browser.close();
     }
+  });
+
+  const messageBox = () => document.querySelector('textarea')!;
+  async function write(value: string) {
+    const { set } = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!;
+    await act(async () => {
+      set!.call(messageBox(), value);
+      messageBox().dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+  }
+
+  it('sends a message with Enter, once for two, and keeps Shift+Enter for a new line', async () => {
+    await start();
+    await show([issueWith(MAIN)]);
+    await open('Main session');
+    await pressKey(messageBox(), { key: 'Enter' });
+    await write('  ');
+    await pressKey(messageBox(), { key: 'Enter' });
+    await write('Go on');
+    assert.equal(await pressKey(messageBox(), { key: 'Enter', shiftKey: true }), true);
+    assert.equal(await pressKey(messageBox(), { key: 'Enter', isComposing: true }), true);
+    await wait();
+    assert.deepEqual(browser.posted, []);
+
+    let respond = (_response: Response) => {};
+    browser.comment = () => new Promise((resolve) => (respond = resolve));
+    assert.equal(await pressKey(messageBox(), { key: 'Enter' }), false);
+    await pressKey(messageBox(), { key: 'Enter' });
+    await wait();
+    await act(async () => respond(Response.json({ id: 9 }, { status: 201 })));
+    await wait();
+    await pressKey(messageBox(), { key: 'Enter' });
+    await wait();
+    assert.deepEqual(browser.posted, [{ path: '/issues/1/comments', body: '@build\n\nGo on' }]);
+    assert.equal(messageBox().value, '');
+    assert.ok(document.activeElement === messageBox());
+  });
+
+  it('polls the change markers right after a message', async () => {
+    await start();
+    browser.api['/sync/rev'] = { revs: { 'issue:1': '1' } };
+    const asking = {
+      customFields: [
+        ...demoProject().customFields,
+        { id: 6, name: 'Esperando', fieldType: 'text', issueTypeId: null, options: [] },
+      ],
+    };
+    const issue = issueWith(MAIN);
+    issue.fieldValues.push({ fieldId: 6, value: 'ada', valueEnd: null, optionIds: [] });
+    await show([issue], { patch: asking });
+    await open('Main session');
+    const polls = () => browser.asked.filter((path) => path === '/sync/rev').length;
+    const before = polls();
+    await write('Yes');
+    await pressKey(messageBox(), { key: 'Enter' });
+    await wait();
+    assert.equal(browser.posted.length, 1);
+    assert.equal(polls(), before + 1);
   });
 });

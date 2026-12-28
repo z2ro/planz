@@ -1,4 +1,4 @@
-import { db, issue, revision } from '@repo/db';
+import { aiAgent, db, issue, issueActivity, revision } from '@repo/db';
 import { inArray, sql } from 'drizzle-orm';
 import { groupBy } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
@@ -18,6 +18,17 @@ const statusPercent = sql<number | null>`substring(
 // The first "Objetivo: ..." line near the start of the description, with its marks of bold.
 const goalLine = sql<string | null>`substring(
   left(${issue.description}, 2000) from '(?n)^(?:[*][*])?Objetivo:.*')`;
+
+// Whether a person wrote the newest comment of the issue, after one of an agent. Comments a sync
+// brought in, and those without an author, do not count. One aggregate, because Postgres runs an
+// EXISTS here as a scan of the comments of every project.
+const answered = sql<boolean>`(
+  SELECT coalesce((array_agg(g.id IS NULL ORDER BY a.created_at DESC, a.id DESC))[1]
+                  AND bool_or(g.id IS NOT NULL), false)
+    FROM ${issueActivity} a
+    LEFT JOIN ${aiAgent} g ON g.user_id = a.actor_user_id
+   WHERE a.issue_id = ${issue}.id AND a.kind = 'comment'
+     AND a.actor_user_id IS NOT NULL AND a.actor_source IS NULL)`;
 
 const GOAL_LENGTH = 200;
 const withoutBold = (text: string) =>
@@ -56,15 +67,17 @@ export async function boardIssuesByProject(projects: ProjectRow[]) {
     checklists,
     statusPercent,
     goalLine,
+    answered,
   });
   const issues = rows.map(
-    ({ links, subtaskCount, checklists, statusPercent, goalLine, ...row }) => ({
+    ({ links, subtaskCount, checklists, statusPercent, goalLine, answered, ...row }) => ({
       ...toIssueRow(row),
       links: toBoardLinks(links),
       subtaskCount,
       checklists,
       statusPercent,
       goal: goalOf(goalLine),
+      answered,
     }),
   );
   const groups = groupBy(await attachExtensionSources(issues), (issue) => issue.projectId);

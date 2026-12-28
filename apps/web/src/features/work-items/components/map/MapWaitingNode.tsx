@@ -9,6 +9,7 @@ import MapNodeShell from './MapNodeShell';
 export default function MapWaitingNode({ data }: NodeProps<MapWaitingFlowNode>) {
   const t = useTranslations('workItems.map');
   const onYou = data.kind === 'waitingOnYou';
+  const waitingOn = data.answered ? t('answeredWaiting') : t('waitingOn', { name: data.name });
   return (
     <MapNodeShell
       className={onYou ? 'map-node-waiting-on-you' : undefined}
@@ -42,7 +43,7 @@ export default function MapWaitingNode({ data }: NodeProps<MapWaitingFlowNode>) 
       >
         <MapKindIcon kind={data.kind} />
         <span dir="auto" className="truncate">
-          {onYou ? t('kinds.waitingOnYou') : t('waitingOn', { name: data.name })}
+          {onYou ? t('kinds.waitingOnYou') : waitingOn}
         </span>
       </span>
       {data.question && (

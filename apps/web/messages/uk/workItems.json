@@ -99,6 +99,7 @@
       "session": "Сесія"
     },
     "waitingOn": "Очікується: {name}",
+    "answeredWaiting": "Відповідь надано, очікується агент",
     "proofCount": "{done} з {total}",
     "goal": "Мета: {goal}",
     "declaredAndProven": "{declared}% заявлено · {proven}% доведено",

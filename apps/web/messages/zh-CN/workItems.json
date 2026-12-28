@@ -99,6 +99,7 @@
       "session": "会话"
     },
     "waitingOn": "等待 {name}",
+    "answeredWaiting": "已回答，等待代理",
     "proofCount": "{done}/{total}",
     "goal": "目标：{goal}",
     "declaredAndProven": "声明 {declared}% · 已证明 {proven}%",

@@ -99,6 +99,7 @@
       "session": "工作階段"
     },
     "waitingOn": "等待 {name}",
+    "answeredWaiting": "已回答，等待代理",
     "proofCount": "{done}/{total}",
     "goal": "目標：{goal}",
     "declaredAndProven": "宣告 {declared}% · 已證明 {proven}%",

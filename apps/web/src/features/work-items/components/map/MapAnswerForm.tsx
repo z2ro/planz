@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { enterToSend } from '@/utils/enterToSend';
 import type { QuestionApproval } from '../../utils/issueQuestion';
 
 export default function MapAnswerForm({
@@ -32,6 +33,9 @@ export default function MapAnswerForm({
           autoFocus={focusReply}
           value={reply}
           onChange={(e) => setReply(e.target.value)}
+          onKeyDown={enterToSend(() => {
+            if (canReply && text) onAnswer(text);
+          })}
           readOnly={pending}
           aria-label={t('reply')}
           placeholder={t('replyPlaceholder')}

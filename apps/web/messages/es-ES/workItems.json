@@ -99,6 +99,7 @@
       "session": "Sesión"
     },
     "waitingOn": "Esperando a {name}",
+    "answeredWaiting": "Respondida, esperando al agente",
     "proofCount": "{done} de {total}",
     "goal": "Objetivo: {goal}",
     "declaredAndProven": "{declared}% declarado · {proven}% probado",
