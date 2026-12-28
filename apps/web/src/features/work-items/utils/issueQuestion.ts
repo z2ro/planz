@@ -1,6 +1,7 @@
 import { MENTION_RE } from '@repo/editor';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import type { Assignee } from '@/lib/api/endpoints/projects';
+import { isQuestionField, type FieldQuestion } from './issueMap';
 
 export interface QuestionViewer {
   id: string;
@@ -20,6 +21,7 @@ export interface IssueQuestion {
   ending: QuestionApproval | 'conversation' | null;
   // The viewer's last reply to the question.
   answer: FeedItem | null;
+  firstAnswer: FeedItem | null;
 }
 
 const APPROVAL_RE = /^([`*]*)\s*(aprovado|approved)([\s`*]*)=\s*(.+)$/i;
@@ -49,13 +51,10 @@ function endingOf(body: string | null): IssueQuestion['ending'] {
   return { word: word.toLowerCase() === 'aprovado' ? 'Aprovado' : 'Approved', meaning };
 }
 
-function newest(comments: FeedItem[]): FeedItem | null {
-  return comments.reduce<FeedItem | null>((last, comment) => {
-    if (!last) return comment;
-    const age = Date.parse(comment.createdAt) - Date.parse(last.createdAt) || comment.id - last.id;
-    return age > 0 ? comment : last;
-  }, null);
-}
+const byAge = (a: FeedItem, b: FeedItem) =>
+  Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id - b.id;
+
+const newest = (comments: FeedItem[]) => [...comments].sort(byAge).at(-1) ?? null;
 
 function mentions(body: string | null, username: string): boolean {
   return [...(body ?? '').matchAll(MENTION_RE)].some(
@@ -79,11 +78,61 @@ export function findIssueQuestion(
     : [];
   const asked = newest(mentioning.filter((c) => c.replyToId === null && endingOf(c.body)));
   const question = asked ?? newest(mentioning);
+  const answers = question
+    ? comments.filter((c) => c.actorUserId === id && c.replyToId === question.id).sort(byAge)
+    : [];
   return {
     question,
     ending: asked && endingOf(asked.body),
-    answer:
-      question &&
-      newest(comments.filter((c) => c.actorUserId === id && c.replyToId === question.id)),
+    answer: answers.at(-1) ?? null,
+    firstAnswer: answers[0] ?? null,
   };
+}
+
+export interface ReadQuestion extends IssueQuestion {
+  // The change log up to the first answer, newest first. Empty without an answer.
+  history: FeedItem[];
+}
+
+export interface ShownQuestion {
+  // Differs between two questions, between two versions of one, and when Approve goes away.
+  key: string;
+  // The comment that asks, or null when the text of the field does.
+  comment: FeedItem | null;
+  field: string | null;
+  // Whether the field asks something newer than the comment. An approval would then be ambiguous.
+  asksAnew: boolean;
+}
+
+// Whether the field holds another text than at the first answer to the comment. An agent often
+// empties the field and sets the same text again. False when the change log does not tell.
+function fieldAsksAnew({ history }: ReadQuestion, field: FieldQuestion | null): boolean {
+  if (!field) return false;
+  const set = history.find(
+    ({ action, payload }) => action === 'field' && payload.subject?.id === field.fieldId,
+  );
+  // A field that had another name then may not have held a question.
+  if (!set || !isQuestionField({ name: set.payload.subject?.value ?? '', fieldType: 'text' }))
+    return false;
+  return set.payload.to?.value?.trim() !== field.text;
+}
+
+// The comment comes before the field, unless the field asks something newer. The field is shown
+// only when there is an agent for the answer to mention.
+export function shownQuestion(
+  read: ReadQuestion,
+  field: FieldQuestion | null,
+  hasAgent: boolean,
+): ShownQuestion | null {
+  const { question } = read;
+  const asksAnew = fieldAsksAnew(read, field);
+  if (question && !(asksAnew && hasAgent))
+    return {
+      key: `comment:${question.id}:${question.editedAt}:${asksAnew}`,
+      comment: question,
+      field: null,
+      asksAnew,
+    };
+  if (!field || !hasAgent) return null;
+  return { key: `field:${field.text}`, comment: null, field: field.text, asksAnew };
 }

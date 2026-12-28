@@ -188,7 +188,8 @@ export interface BoardIssue extends Issue {
   statusPercent?: number | null;
   // The text of the "Objetivo:" line of the description. Absent on a public board.
   goal?: string | null;
-  // Whether a person wrote the newest comment, after one of an agent. Absent on a public board.
+  // Whether a person wrote the newest comment, after a comment of an agent or a text set in the
+  // question field. Absent on a public board.
   answered?: boolean;
 }
 

@@ -370,7 +370,8 @@ export const BoardIssueResponse = t.Composite([
     // The text of the "Objetivo:" line near the start of the description, at most 200
     // characters. Absent on a public board.
     goal: t.Optional(t.Nullable(t.String())),
-    // Whether a person wrote the newest comment, after one of an agent. Absent on a public board.
+    // Whether a person wrote the newest comment, after a comment of an agent or a text set in the
+    // question field. Absent on a public board.
     answered: t.Optional(t.Boolean()),
   }),
 ]);

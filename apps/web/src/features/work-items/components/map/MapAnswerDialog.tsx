@@ -1,44 +1,59 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
-import type { Assignee } from '@/lib/api/endpoints/projects';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import Modal from '@/components/common/overlay/Modal';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useIssueQuestion } from '../../services/issueQuestion.service';
+import type { MapViewer } from '../../utils/issueMap';
 import type { QuestionViewer } from '../../utils/issueQuestion';
 import MapAnswerForm from './MapAnswerForm';
 import MapAnswerQuestion from './MapAnswerQuestion';
 
 export default function MapAnswerDialog({
   issue,
-  assignees,
+  project,
   viewer,
   focusReply,
   onOpenIssue,
   onClose,
 }: {
   issue: BoardIssue;
-  assignees: Assignee[];
-  viewer: QuestionViewer;
+  // The project of the issue.
+  project: ProjectDetail;
+  viewer: QuestionViewer & MapViewer;
   focusReply: boolean;
   onOpenIssue: (issueId: number) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('workItems.map.answer');
   const tIssue = useTranslations('issue');
-  const { query, send } = useIssueQuestion(issue.id, assignees, viewer);
+  const { query, shown, send } = useIssueQuestion(issue, project, viewer);
   // Set at once: `isPending` arrives a render later, after a second send could.
   const sending = useRef(false);
-  const question = query.data?.question ?? null;
-  const ending = query.data?.ending ?? null;
-  const refused = send.data === false;
+  const question = shown?.comment ?? null;
+  const ending = question && query.data!.ending;
+  const fieldQuestion = shown?.field ?? null;
+  const cannotApprove = ending === 'conversation' || question?.editedAt || shown?.asksAnew;
+
+  const shownKey = shown?.key ?? null;
+  // The question shown first, then the one last answered.
+  const [readKey, setReadKey] = useState(shownKey);
+  if (readKey === null && shownKey !== null) setReadKey(shownKey);
+  const changed = readKey !== null && shownKey !== readKey;
+  const alert = useRef<HTMLParagraphElement>(null);
+  // Takes the focus, so that keys pressed before the change was seen do not reach the form.
+  useEffect(() => {
+    if (changed) alert.current?.focus();
+  }, [changed, shownKey]);
 
   async function answer(body: string) {
-    if (!question || sending.current) return;
+    if (!shown || sending.current) return;
     sending.current = true;
+    setReadKey(shown.key);
     try {
-      if (await send.mutateAsync({ shown: question, body })) {
+      if (await send.mutateAsync({ asked: shown, body })) {
         toast.success(t('sent'));
         onClose();
       }
@@ -69,18 +84,24 @@ export default function MapAnswerDialog({
         {query.isError && (
           <p className="text-sm text-muted-foreground">{tIssue('activityLoadFailed')}</p>
         )}
-        {query.data && <MapAnswerQuestion {...query.data} assignees={assignees} />}
-        {refused && (
-          <p role="alert" className="text-sm text-warning">
-            {question ? t('changed') : t('gone')}
+        {query.data && (
+          <MapAnswerQuestion
+            {...query.data}
+            fieldQuestion={fieldQuestion}
+            assignees={project.assignees}
+          />
+        )}
+        {changed && (
+          <p ref={alert} role="alert" tabIndex={-1} className="text-sm text-warning outline-none">
+            {shown ? t('changed') : t('gone')}
           </p>
         )}
         <MapAnswerForm
-          canReply={question !== null && ending !== 'conversation'}
-          approval={ending === 'conversation' || question?.editedAt ? null : ending}
+          canReply={fieldQuestion !== null || (question !== null && ending !== 'conversation')}
+          approval={cannotApprove ? null : ending}
           focusReply={focusReply}
           pending={send.isPending}
-          refused={refused}
+          questionKey={shownKey}
           onAnswer={(body) => void answer(body)}
           onOpenIssue={() => {
             onClose();
