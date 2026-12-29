@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Sembunyikan yang ditutup ({count})",
     "showClosedFronts": "Tampilkan front yang ditutup ({count})",
     "hideClosedFronts": "Sembunyikan front yang ditutup ({count})",
+    "frontsShown": "{shown} dari {total}",
+    "showAllFronts": "Tampilkan semua front",
+    "hideAllFronts": "Sembunyikan semua front",
     "fitView": "Sesuaikan dengan layar",
     "minimap": "Peta mini",
     "answer": {

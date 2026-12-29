@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "پنهان کردن بسته‌شده‌ها ({count})",
     "showClosedFronts": "نمایش جبهه‌های بسته ({count})",
     "hideClosedFronts": "پنهان کردن جبهه‌های بسته ({count})",
+    "frontsShown": "{shown} از {total}",
+    "showAllFronts": "نمایش همه جبهه‌ها",
+    "hideAllFronts": "پنهان کردن همه جبهه‌ها",
     "fitView": "متناسب با صفحه",
     "minimap": "نقشهٔ کوچک",
     "answer": {

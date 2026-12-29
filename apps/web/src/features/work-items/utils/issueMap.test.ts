@@ -113,6 +113,7 @@ const build = (issues: BoardIssue[], options: Partial<Parameters<typeof buildIss
     sort: { field: 'manual', dir: 'asc' },
     viewer,
     expandedFronts: new Set(),
+    hiddenFronts: new Set(),
     showClosedFronts: false,
     readOnly: false,
     ...options,
@@ -306,6 +307,33 @@ describe('buildIssueMap', () => {
     // The API gives the issues by status, so one that moved comes at another place.
     assert.deepEqual(order(issues().reverse()), steady);
     assert.deepEqual(order(issues(), { field: 'title', dir: 'desc' }), [4, 6, 5, 3, 1]);
+  });
+
+  it('leaves out the hidden fronts with all under them, and says what they are', () => {
+    const issues = [
+      issue(1),
+      issue(2),
+      issue(3, { parentId: 2, checklists: [checklist(true)], ...waitingOn('Ada Example') }),
+      issue(4, { columnId: DONE }),
+    ];
+    const { nodes, edges, frontChoices, closedFronts, watched } = build(issues, {
+      hiddenFronts: new Set(['2', '99']),
+    });
+    assert.deepEqual([...new Set(nodes.map((node) => node.issueId))], [1]);
+    assert.equal(byId(nodes, 'issue:1').y, 0);
+    assert.deepEqual(edges, []);
+    assert.equal(closedFronts, 1);
+    assert.deepEqual(
+      watched.map(({ id }) => id),
+      [3],
+    );
+    assert.deepEqual(
+      frontChoices.map((front) => [front.issue.id, front.hidden, front.waitsOnViewer]),
+      [
+        [1, false, false],
+        [2, true, true],
+      ],
+    );
   });
 
   it('keeps the last column in its place when the deepest subtask closes', () => {

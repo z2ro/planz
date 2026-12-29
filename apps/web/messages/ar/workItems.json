@@ -101,6 +101,9 @@
     "hideClosedSubtasks": "إخفاء المغلقة ({count})",
     "showClosedFronts": "إظهار الجبهات المغلقة ({count})",
     "hideClosedFronts": "إخفاء الجبهات المغلقة ({count})",
+    "frontsShown": "{shown} من {total}",
+    "showAllFronts": "إظهار كل الجبهات",
+    "hideAllFronts": "إخفاء كل الجبهات",
     "fitView": "ملاءمة الشاشة",
     "minimap": "خريطة مصغّرة",
     "answer": {

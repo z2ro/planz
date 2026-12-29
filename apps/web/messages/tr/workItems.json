@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Kapalıları gizle ({count})",
     "showClosedFronts": "Kapalı cepheleri göster ({count})",
     "hideClosedFronts": "Kapalı cepheleri gizle ({count})",
+    "frontsShown": "{shown}/{total}",
+    "showAllFronts": "Tüm cepheleri göster",
+    "hideAllFronts": "Tüm cepheleri gizle",
     "fitView": "Ekrana sığdır",
     "minimap": "Mini harita",
     "answer": {

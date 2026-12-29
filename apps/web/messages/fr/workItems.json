@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Masquer les tâches fermées ({count})",
     "showClosedFronts": "Afficher les fronts fermés ({count})",
     "hideClosedFronts": "Masquer les fronts fermés ({count})",
+    "frontsShown": "{shown} sur {total}",
+    "showAllFronts": "Afficher tous les fronts",
+    "hideAllFronts": "Masquer tous les fronts",
     "fitView": "Ajuster à l’écran",
     "minimap": "Mini-carte",
     "answer": {

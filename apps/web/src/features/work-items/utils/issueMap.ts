@@ -109,6 +109,14 @@ export interface MapEdge {
   targetSide: MapSide;
 }
 
+// A front that the viewer can leave out of the map.
+export interface MapFrontChoice {
+  issue: BoardIssue;
+  hidden: boolean;
+  // Whether it or something under it waits on the viewer.
+  waitsOnViewer: boolean;
+}
+
 interface Branch {
   issue: BoardIssue;
   children: Branch[];
@@ -134,6 +142,15 @@ function mapOrder(issues: BoardIssue[], sort: Sort, project: ProjectDetail): Boa
 
 const depthOf = (branch: Branch): number =>
   Math.max(0, ...branch.children.map((child) => 1 + depthOf(child)));
+
+// The issues of the branch that wait on the viewer, or did until a person answered.
+function watchedIn({ issue, waiting, children }: Branch): BoardIssue[] {
+  const own = waiting?.kind === 'waitingOnYou' || waiting?.answered ? [issue] : [];
+  return [...own, ...children.flatMap(watchedIn)];
+}
+
+const waitsOnViewer = (branch: Branch): boolean =>
+  branch.waiting?.kind === 'waitingOnYou' || branch.children.some(waitsOnViewer);
 
 function closedBelow(branch: Branch): number {
   return branch.children.reduce(
@@ -255,6 +272,7 @@ export function buildIssueMap({
   sort,
   viewer,
   expandedFronts,
+  hiddenFronts,
   showClosedFronts,
   readOnly,
 }: {
@@ -263,9 +281,17 @@ export function buildIssueMap({
   sort: Sort;
   viewer: WaitingViewer | null;
   expandedFronts: ReadonlySet<number>;
+  hiddenFronts: ReadonlySet<string>;
   showClosedFronts: boolean;
   readOnly: boolean;
-}): { nodes: MapNode[]; edges: MapEdge[]; closedFronts: number } {
+}): {
+  nodes: MapNode[];
+  edges: MapEdge[];
+  closedFronts: number;
+  frontChoices: MapFrontChoice[];
+  // Those of the hidden fronts too, whose bell has to ring.
+  watched: BoardIssue[];
+} {
   const columnById = new Map(project.columns.map((column) => [column.id, column]));
   const branches = buildBranches(
     mapOrder(project.issues, sort, project),
@@ -273,7 +299,9 @@ export function buildIssueMap({
     columnById,
     viewer,
   );
-  const fronts = branches.filter((branch) => showClosedFronts || branch.holdsOpen);
+  const listed = branches.filter((branch) => showClosedFronts || branch.holdsOpen);
+  const isHidden = (branch: Branch) => hiddenFronts.has(String(branch.issue.id));
+  const fronts = listed.filter((branch) => !isHidden(branch));
 
   const subtasksOf = groupByParent(allIssues);
   const nodes: MapNode[] = [];
@@ -428,5 +456,11 @@ export function buildIssueMap({
     nodes,
     edges,
     closedFronts: branches.filter((branch) => !branch.holdsOpen).length,
+    watched: listed.flatMap(watchedIn),
+    frontChoices: listed.map((branch) => ({
+      issue: branch.issue,
+      hidden: isHidden(branch),
+      waitsOnViewer: waitsOnViewer(branch),
+    })),
   };
 }

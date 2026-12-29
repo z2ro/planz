@@ -30,6 +30,7 @@ const replacedGlobals = [
   'window',
   'document',
   'navigator',
+  'localStorage',
   'fetch',
   'ResizeObserver',
   'cancelAnimationFrame',
@@ -140,6 +141,7 @@ describe('MapView', () => {
       window: dom.window,
       document: dom.window.document,
       navigator: dom.window.navigator,
+      localStorage: dom.window.localStorage,
       fetch: async () => Response.json({ revs: {} }),
       ResizeObserver: class {
         observe() {}
@@ -302,12 +304,45 @@ describe('MapView', () => {
       assert.equal(loud(), 1);
       assert.ok(button(map.answer.approve) && button(map.answer.reply));
 
+      // A hidden front rings the bell of the filter, and is still watched for a new comment.
+      let watched = 0;
+      const reads = spyOn(client, 'invalidateQueries').mockImplementation(async () => {
+        watched += 1;
+      });
+      await act(async () => root.unmount());
+      root = createRoot(document.getElementById('root')!);
+      localStorage.setItem('map-fronts-hidden:1', '["1"]');
+      await show([asked(false), issue(2)], false);
+      assert.ok(button('1 of 2').querySelector('svg.lucide-bell-ring'));
+      assert.equal(loud(), 0);
+      assert.equal(watched, 1);
+      reads.mockRestore();
+      localStorage.clear();
+      await act(async () => root.unmount());
+      root = createRoot(document.getElementById('root')!);
+
       // The agent emptied the fields.
       await show([issue(1, { answered: true })], false);
       assert.doesNotMatch(document.body.textContent ?? '', /Deploy it|Answered/);
     } finally {
       signedIn.mockRestore();
     }
+  });
+
+  it('leaves out the fronts hidden before, and keeps the choice when all are', async () => {
+    const issues = [issue(1), issue(2)];
+    localStorage.setItem('map-fronts-hidden:1', '["2"]');
+    await show(issues);
+    assert.ok(button('Front1 of 2'));
+    assert.ok(document.body.textContent?.includes('Issue 1'));
+    assert.ok(!document.body.textContent?.includes('Issue 2'));
+
+    localStorage.setItem('map-fronts-hidden:1', '["1","2"]');
+    await act(async () => root.unmount());
+    root = createRoot(document.getElementById('root')!);
+    await show(issues);
+    assert.ok(button('Front0 of 2'));
+    assert.ok(!document.body.textContent?.includes('Issue 1'));
   });
 
   it('names each arrow with the text of the legend, for the eye only', async () => {

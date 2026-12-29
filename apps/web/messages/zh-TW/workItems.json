@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "隱藏已關閉 ({count})",
     "showClosedFronts": "顯示已關閉的主線 ({count})",
     "hideClosedFronts": "隱藏已關閉的主線 ({count})",
+    "frontsShown": "{shown}/{total}",
+    "showAllFronts": "顯示所有主線",
+    "hideAllFronts": "隱藏所有主線",
     "fitView": "符合螢幕大小",
     "minimap": "縮圖",
     "answer": {
