@@ -25,8 +25,8 @@ export interface IssueSession {
   key: string | null;
 }
 
-// The field whose lines are the sessions. An open issue shows them in a panel in its place, and
-// a public page leaves them out.
+// The field of the sessions and the wake-ups. An open issue shows the sessions in a panel in its
+// place, and a public page leaves the field out.
 export function isSessionField(field: Pick<CustomField, 'name' | 'fieldType'>): boolean {
   return isNamedField(field, SESSION_FIELDS, ['text']);
 }
