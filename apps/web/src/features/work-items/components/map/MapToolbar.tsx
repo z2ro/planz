@@ -8,8 +8,9 @@ import MapKindIcon from './MapKindIcon';
 
 const KINDS = Object.keys(MAP_KINDS) as MapKind[];
 
-// The legend, whose entry for the fronts chooses which ones show, and the switch for the closed fronts when there are any. A public map, which is
-// the read-only one, shows no session, so its legend names none.
+// The legend, whose entry for the fronts chooses which ones show, and the switch for the closed
+// fronts when there are any. A public map, which is the read-only one, shows no session, so its
+// legend names none.
 export default function MapToolbar({
   fronts,
   onShowFronts,

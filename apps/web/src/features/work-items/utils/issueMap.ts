@@ -143,6 +143,12 @@ function mapOrder(issues: BoardIssue[], sort: Sort, project: ProjectDetail): Boa
 const depthOf = (branch: Branch): number =>
   Math.max(0, ...branch.children.map((child) => 1 + depthOf(child)));
 
+// The issues of the branch that wait on the viewer, or did until a person answered.
+function watchedIn({ issue, waiting, children }: Branch): BoardIssue[] {
+  const own = waiting?.kind === 'waitingOnYou' || waiting?.answered ? [issue] : [];
+  return [...own, ...children.flatMap(watchedIn)];
+}
+
 const waitsOnViewer = (branch: Branch): boolean =>
   branch.waiting?.kind === 'waitingOnYou' || branch.children.some(waitsOnViewer);
 
@@ -278,7 +284,14 @@ export function buildIssueMap({
   hiddenFronts: ReadonlySet<string>;
   showClosedFronts: boolean;
   readOnly: boolean;
-}): { nodes: MapNode[]; edges: MapEdge[]; closedFronts: number; frontChoices: MapFrontChoice[] } {
+}): {
+  nodes: MapNode[];
+  edges: MapEdge[];
+  closedFronts: number;
+  frontChoices: MapFrontChoice[];
+  // Those of the hidden fronts too, whose bell has to ring.
+  watched: BoardIssue[];
+} {
   const columnById = new Map(project.columns.map((column) => [column.id, column]));
   const branches = buildBranches(
     mapOrder(project.issues, sort, project),
@@ -443,6 +456,7 @@ export function buildIssueMap({
     nodes,
     edges,
     closedFronts: branches.filter((branch) => !branch.holdsOpen).length,
+    watched: listed.flatMap(watchedIn),
     frontChoices: listed.map((branch) => ({
       issue: branch.issue,
       hidden: isHidden(branch),

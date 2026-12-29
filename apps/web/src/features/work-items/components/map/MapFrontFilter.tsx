@@ -73,7 +73,7 @@ export default function MapFrontFilter({
             onSelect={(e) => e.preventDefault()}
           >
             <span className="shrink-0 text-muted-foreground">{issue.identifier}</span>
-            <span className="truncate" title={issue.title}>
+            <span dir="auto" className="truncate" title={issue.title}>
               {issue.title}
             </span>
             {waitsOnViewer && (

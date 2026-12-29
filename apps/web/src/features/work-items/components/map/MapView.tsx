@@ -95,18 +95,7 @@ export default function MapView({
       readOnly,
     ],
   );
-  // The issues that wait on the viewer, or did until a person answered.
-  const watched = useMemo(() => {
-    if (readOnly) return [];
-    const ids = new Set(
-      map.nodes.flatMap((node) =>
-        node.kind === 'waitingOnYou' || (node.kind === 'waiting' && node.answered)
-          ? [node.issueId]
-          : [],
-      ),
-    );
-    return project.issues.filter((issue) => ids.has(issue.id));
-  }, [map, project.issues, readOnly]);
+  const watched = readOnly ? [] : map.watched;
   usePublishIssueOrder(
     map.nodes.flatMap((node) =>
       node.kind === 'front' || node.kind === 'item' ? [node.issueId] : [],

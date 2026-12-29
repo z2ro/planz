@@ -316,13 +316,17 @@ describe('buildIssueMap', () => {
       issue(3, { parentId: 2, checklists: [checklist(true)], ...waitingOn('Ada Example') }),
       issue(4, { columnId: DONE }),
     ];
-    const { nodes, edges, frontChoices, closedFronts } = build(issues, {
+    const { nodes, edges, frontChoices, closedFronts, watched } = build(issues, {
       hiddenFronts: new Set(['2', '99']),
     });
     assert.deepEqual([...new Set(nodes.map((node) => node.issueId))], [1]);
     assert.equal(byId(nodes, 'issue:1').y, 0);
     assert.deepEqual(edges, []);
     assert.equal(closedFronts, 1);
+    assert.deepEqual(
+      watched.map(({ id }) => id),
+      [3],
+    );
     assert.deepEqual(
       frontChoices.map((front) => [front.issue.id, front.hidden, front.waitsOnViewer]),
       [

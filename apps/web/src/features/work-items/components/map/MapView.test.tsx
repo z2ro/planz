@@ -304,6 +304,23 @@ describe('MapView', () => {
       assert.equal(loud(), 1);
       assert.ok(button(map.answer.approve) && button(map.answer.reply));
 
+      // A hidden front rings the bell of the filter, and is still watched for a new comment.
+      let watched = 0;
+      const reads = spyOn(client, 'invalidateQueries').mockImplementation(async () => {
+        watched += 1;
+      });
+      await act(async () => root.unmount());
+      root = createRoot(document.getElementById('root')!);
+      localStorage.setItem('map-fronts-hidden:1', '["1"]');
+      await show([asked(false), issue(2)], false);
+      assert.ok(button('1 of 2').querySelector('svg.lucide-bell-ring'));
+      assert.equal(loud(), 0);
+      assert.equal(watched, 1);
+      reads.mockRestore();
+      localStorage.clear();
+      await act(async () => root.unmount());
+      root = createRoot(document.getElementById('root')!);
+
       // The agent emptied the fields.
       await show([issue(1, { answered: true })], false);
       assert.doesNotMatch(document.body.textContent ?? '', /Deploy it|Answered/);
