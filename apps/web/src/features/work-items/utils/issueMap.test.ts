@@ -308,6 +308,20 @@ describe('buildIssueMap', () => {
     assert.deepEqual(order(issues(), { field: 'title', dir: 'desc' }), [4, 6, 5, 3, 1]);
   });
 
+  it('keeps the last column in its place when the deepest subtask closes', () => {
+    const x = (columnId?: number) => {
+      const deepest = issue(4, { parentId: 3, ...(columnId ? { columnId } : {}) });
+      const list = [
+        issue(1, waitingOn('Ada Example')),
+        issue(2),
+        issue(3, { parentId: 2 }),
+        deepest,
+      ];
+      return byId(build(list).nodes, 'waiting:1').x;
+    };
+    assert.equal(x(DONE), x());
+  });
+
   it('tells a wait on the viewer, by name or username, from a wait on someone else', () => {
     const { nodes } = build([
       issue(1, waitingOn(' ada example ')),
@@ -353,7 +367,7 @@ describe('buildIssueMap', () => {
 
     const again = build(asked(false));
     assert.equal(byId(again.nodes, 'waiting:3').kind, 'waitingOnYou');
-    assert.deepEqual(fronts(again.nodes), [3, 4, 2, 1]);
+    assert.deepEqual(fronts(again.nodes), [1, 2, 3, 4]);
   });
 
   it('shows no answer on a wait on someone else, and no card without the field', () => {
@@ -466,7 +480,7 @@ describe('buildIssueMap', () => {
     assert.deepEqual(sides('contains:4'), ['right', 'left']);
   });
 
-  it('puts a blocker ahead of the siblings it blocks and keeps the board order elsewhere', () => {
+  it('puts a blocker ahead of the siblings it blocks and keeps the order elsewhere', () => {
     const { nodes } = build([
       issue(1),
       issue(2, { parentId: 1 }),
@@ -712,7 +726,7 @@ describe('buildIssueMap', () => {
     const merged = mergeProjects([one, other], { id: 7, name: 'Board' });
     assert.ok(merged);
     const { nodes } = build(merged.issues, { project: merged });
-    assert.deepEqual(fronts(nodes), [2, 1]);
+    assert.deepEqual(fronts(nodes), [1, 2]);
     assert.equal(frontOf(nodes, 2).projectName, 'Other');
     assert.equal(frontOf(build([issue(1)]).nodes, 1).projectName, null);
   });

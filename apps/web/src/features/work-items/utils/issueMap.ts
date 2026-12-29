@@ -124,12 +124,16 @@ const FORWARD = { sourceSide: 'right', targetSide: 'left' } as const;
 
 const issueNodeId = (issueId: number) => `issue:${issueId}`;
 
-// Without a chosen sort, the issues in the order they were made. The board order goes by status
-// first, so a card would jump each time an agent moves its issue.
+// Without a chosen sort, the issues of each project in the order they were made. The board order
+// goes by status first, so a card would jump each time an agent moves its issue.
 function mapOrder(issues: BoardIssue[], sort: Sort, project: ProjectDetail): BoardIssue[] {
-  if (sort.field === 'manual') return [...issues].sort((a, b) => a.id - b.id);
+  if (sort.field === 'manual')
+    return [...issues].sort((a, b) => a.projectId - b.projectId || a.id - b.id);
   return sortIssues(issues, sort, project);
 }
+
+const depthOf = (branch: Branch): number =>
+  Math.max(0, ...branch.children.map((child) => 1 + depthOf(child)));
 
 function closedBelow(branch: Branch): number {
   return branch.children.reduce(
@@ -275,7 +279,8 @@ export function buildIssueMap({
   const nodes: MapNode[] = [];
   const edges: MapEdge[] = [];
   const shownIssues: BoardIssue[] = [];
-  let deepest = 0;
+  // Closed subtasks count too, or the last column would move when one closes.
+  const deepest = Math.max(0, ...fronts.map(depthOf));
 
   const addIssue = (branch: Branch, depth: number, y: number, expanded: boolean): number => {
     const { issue } = branch;
@@ -323,7 +328,6 @@ export function buildIssueMap({
       nodes.push({ ...base, kind: 'item', height });
     }
     shownIssues.push(issue);
-    deepest = Math.max(deepest, depth);
 
     // The subtasks start below the proof, the waiting card and the sessions, which share the
     // last column with theirs.
