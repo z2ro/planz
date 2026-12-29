@@ -279,25 +279,33 @@ describe('buildIssueMap', () => {
       issue(5, { columnId: CANCELED, fieldValues: [inSessions(RUNNING)] }),
     ];
     const { nodes } = build(issues, { showClosedFronts: true });
-    assert.deepEqual(fronts(nodes), [2, 1, 3, 4, 5]);
+    assert.deepEqual(fronts(nodes), [1, 2, 3, 4, 5]);
     assert.deepEqual(
       nodes.filter((node) => node.kind === 'session').map((node) => node.issueId),
       [3],
     );
   });
 
-  it('orders fronts by who they wait on, then by the board order', () => {
-    const issues = [
+  it('keeps each card in its place when it waits, is answered or changes status', () => {
+    const issues = (four: Partial<BoardIssue> = {}, five: Partial<BoardIssue> = {}) => [
       issue(1),
-      issue(2, waitingOn('Bob Example')),
       issue(3),
-      issue(4),
-      // The wait of a subtask counts for its front.
-      issue(5, { parentId: 4, ...waitingOn('Ada Example') }),
+      issue(4, four),
+      issue(5, { parentId: 4, ...five }),
+      issue(6, { parentId: 4 }),
     ];
-    assert.deepEqual(fronts(build(issues).nodes), [4, 2, 1, 3]);
-    const sort: Sort = { field: 'title', dir: 'desc' };
-    assert.deepEqual(fronts(build(issues, { sort }).nodes), [4, 2, 3, 1]);
+    const order = (list: BoardIssue[], sort: Sort = { field: 'manual', dir: 'asc' }) =>
+      build(list, { sort }).nodes.flatMap((node) =>
+        node.kind === 'front' || node.kind === 'item' ? [node.issueId] : [],
+      );
+    const steady = [1, 3, 4, 5, 6];
+    assert.deepEqual(order(issues()), steady);
+    assert.deepEqual(order(issues(waitingOn('Ada Example'))), steady);
+    assert.deepEqual(order(issues({}, waitingOn('Ada Example'))), steady);
+    assert.deepEqual(order(issues({}, { ...waitingOn('Ada Example'), answered: true })), steady);
+    // The API gives the issues by status, so one that moved comes at another place.
+    assert.deepEqual(order(issues().reverse()), steady);
+    assert.deepEqual(order(issues(), { field: 'title', dir: 'desc' }), [4, 6, 5, 3, 1]);
   });
 
   it('tells a wait on the viewer, by name or username, from a wait on someone else', () => {
@@ -341,7 +349,7 @@ describe('buildIssueMap', () => {
     assert.ok(publicNode.height < node.height);
     assertNoOverlap(nodes);
     assert.equal(edges.find(({ id }) => id === 'waiting:3')?.kind, 'waiting');
-    assert.deepEqual(fronts(nodes), [4, 2, 3, 1]);
+    assert.deepEqual(fronts(nodes), [1, 2, 3, 4]);
 
     const again = build(asked(false));
     assert.equal(byId(again.nodes, 'waiting:3').kind, 'waitingOnYou');

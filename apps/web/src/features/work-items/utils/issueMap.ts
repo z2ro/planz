@@ -124,11 +124,11 @@ const FORWARD = { sourceSide: 'right', targetSide: 'left' } as const;
 
 const issueNodeId = (issueId: number) => `issue:${issueId}`;
 
-// 0 when something in the branch waits on the viewer, 1 when it waits on someone else.
-function waitingRank(branch: Branch): number {
-  let own = 2;
-  if (branch.waiting) own = branch.waiting.kind === 'waitingOnYou' ? 0 : 1;
-  return Math.min(own, ...branch.children.map(waitingRank));
+// Without a chosen sort, the issues in the order they were made. The board order goes by status
+// first, so a card would jump each time an agent moves its issue.
+function mapOrder(issues: BoardIssue[], sort: Sort, project: ProjectDetail): BoardIssue[] {
+  if (sort.field === 'manual') return [...issues].sort((a, b) => a.id - b.id);
+  return sortIssues(issues, sort, project);
 }
 
 function closedBelow(branch: Branch): number {
@@ -264,14 +264,12 @@ export function buildIssueMap({
 }): { nodes: MapNode[]; edges: MapEdge[]; closedFronts: number } {
   const columnById = new Map(project.columns.map((column) => [column.id, column]));
   const branches = buildBranches(
-    sortIssues(project.issues, sort, project),
+    mapOrder(project.issues, sort, project),
     project,
     columnById,
     viewer,
   );
-  const fronts = branches
-    .filter((branch) => showClosedFronts || branch.holdsOpen)
-    .sort((a, b) => waitingRank(a) - waitingRank(b));
+  const fronts = branches.filter((branch) => showClosedFronts || branch.holdsOpen);
 
   const subtasksOf = groupByParent(allIssues);
   const nodes: MapNode[] = [];

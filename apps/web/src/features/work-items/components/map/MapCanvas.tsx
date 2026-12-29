@@ -62,7 +62,7 @@ export default function MapCanvas({
       deleteKeyCode={null}
       selectionKeyCode={null}
       onlyRenderVisibleElements
-      // Opens on the first fronts, the ones that wait on the viewer, at a readable size.
+      // Opens on the first fronts at a readable size.
       defaultViewport={{ x: 24, y: 24, zoom: 1 }}
       minZoom={0.1}
       // globals.css sets the canvas colors (see NoteCanvas).
