@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { db, notificationDelivery } from '@repo/db';
+import { db, notificationDelivery, userTelegramAccount } from '@repo/db';
 import { asc, eq } from 'drizzle-orm';
-import { authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
+import { createAgent } from '#tests/helpers/agents';
+import { apiKeyApi, authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { createRole } from '#tests/helpers/roles';
 import { resetDb } from '#tests/helpers/db';
@@ -1136,5 +1137,353 @@ describe('discord notifications', () => {
       ['discord-settings'].put({ enabled: false, own: false });
     await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
     expect(await queuedDiscord()).toEqual([]);
+  });
+});
+
+// An agent's mention says in Telegram what it wants; its other mentions are as they were.
+describe('telegram notifications', () => {
+  const none = {
+    assigned: false,
+    mentioned: false,
+    commented: false,
+    state_changed: false,
+    reacted: false,
+  };
+  const SECRET = 'Internal detail';
+
+  beforeEach(resetDb);
+
+  async function setupTelegram(locale: 'en' | 'pt-BR' = 'pt-BR') {
+    const { owner, project, columnId } = await setup();
+    await owner.api
+      .teams({ teamId: project.teamId })
+      ['notification-settings'].put({ telegram: { enabled: true, botToken: '123:test' } });
+    const created = await createAgent(owner.api, 'MKT', {
+      name: 'Bot',
+      username: 'bot',
+      kind: 'external',
+    });
+    await owner.api.account.preferences.patch({ locale });
+    await listen(owner, 'chat-owner');
+    return { owner, project, columnId, asAgent: apiKeyApi(created.data!.apiKey!) };
+  }
+
+  // A link ends in the bot, so no route completes one.
+  async function listen(member: Member, chatId: string, mentioned = true) {
+    await db
+      .insert(userTelegramAccount)
+      .values({ userId: member.userId, chatId, linkedAt: new Date() });
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: { ...none, mentioned },
+    });
+  }
+
+  function queued() {
+    return db
+      .select({ recipient: notificationDelivery.recipient, payload: notificationDelivery.payload })
+      .from(notificationDelivery)
+      .where(eq(notificationDelivery.channel, 'telegram'))
+      .orderBy(notificationDelivery.id);
+  }
+
+  async function issueIn(owner: Member, columnId: number, title: string, parentId?: number) {
+    const issue = (await createIssue(owner.api, columnId, { title, parentId })).data!;
+    expect(issue.title).toBe(title);
+    return issue;
+  }
+
+  async function comment(client: Api, issueId: number, body: string, replyToId?: number) {
+    const res = await client.issues({ issueId }).comments.post({ body, replyToId });
+    expect(res.status).toBe(201);
+    return res.data!;
+  }
+
+  // The first text of each question sent, in order.
+  async function questions() {
+    return (await queued()).map(({ payload }) => payload.text!.split('\n\n')[1]);
+  }
+
+  async function setField(
+    owner: Member,
+    issueId: number,
+    name: string,
+    value: string,
+    fieldType: 'text' | 'select' = 'text',
+  ) {
+    const options = fieldType === 'select' ? ['Other', value] : undefined;
+    const field = (
+      await owner.api
+        .projects({ projectKey: 'MKT' })
+        ['custom-fields'].post({ name, fieldType, options })
+    ).data!;
+    const option = field.options.find((o) => o.value === value);
+    const res = await owner.api
+      .issues({ issueId })
+      .fields({ fieldId: field.id })
+      .put(option ? { optionIds: [option.id] } : { value });
+    expect(res.status).toBe(200);
+  }
+
+  function linkOf(project: { workspaceSlug: string; teamRef: string }, identifier: string) {
+    return `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${identifier}`;
+  }
+
+  it('sends a question with the front from a parent two levels up', async () => {
+    const { owner, project, columnId, asAgent } = await setupTelegram();
+    const front = await issueIn(owner, columnId, 'FRENTE 21 — Avisos');
+    const middle = await issueIn(owner, columnId, 'Middle', front.id);
+    const issue = await issueIn(owner, columnId, 'Title of <the> issue', middle.id);
+    const sent = await comment(
+      asAgent,
+      issue.id,
+      `@${owner.username}\n\n**você pode colar o link no canal?** ${SECRET}\n\n${SECRET}?`,
+    );
+
+    const url = `${linkOf(project, issue.identifier)}#comment-${sent.id}`;
+    expect(await queued()).toEqual([
+      {
+        recipient: 'chat-owner',
+        payload: {
+          text: `🔴 Precisa de você · Frente 21\n\nVocê pode colar o link no canal?\n\n${issue.identifier} Title of <the> issue`,
+          html: `🔴 <b>Precisa de você</b> · Frente 21\n\n<b>Você pode colar o link no canal?</b>\n\n<a href="${url}">${issue.identifier}</a> Title of &lt;the&gt; issue`,
+          url,
+        },
+      },
+    ]);
+  });
+
+  it('sends a daily summary without its text, even when its line asks something', async () => {
+    const { owner, project, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'F20: Resumos');
+    const sent = await comment(
+      asAgent,
+      issue.id,
+      `@${owner.username} **Resumo de 28/12**: ok? ${SECRET}\n${SECRET}`,
+    );
+    for (const line of ['Resumo diário', 'Summary of today', '## Daily summary'])
+      await comment(asAgent, issue.id, `@${owner.username} ${line}`);
+
+    const url = `${linkOf(project, issue.identifier)}#comment-${sent.id}`;
+    const rows = await queued();
+    expect(rows).toHaveLength(4);
+    expect(rows[0]!.payload).toEqual({
+      text: `📋 Resumo do dia · Frente 20\n\n${issue.identifier} Resumos`,
+      html: `📋 <b>Resumo do dia</b> · Frente 20\n\n<a href="${url}">${issue.identifier}</a> Resumos`,
+      url,
+    });
+    expect(new Set(rows.map((row) => row.payload.text)).size).toBe(1);
+  });
+
+  it('sends nothing for a reply that asks nothing, and still tells the inbox', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    const asked = await comment(owner.api, issue.id, 'Is it done?');
+    await comment(asAgent, issue.id, `@${owner.username} Done.\n\nMore?`, asked.id);
+
+    expect(await queued()).toEqual([]);
+    const inbox = await owner.api.notifications.get({ query: { types: 'mentioned' } });
+    expect(inbox.data!.items).toHaveLength(1);
+
+    await comment(asAgent, issue.id, `@${owner.username} Which one?`, asked.id);
+    expect(await questions()).toEqual(['Which one?']);
+  });
+
+  it("keeps the message of a mention for an agent's own comment of no known form", async () => {
+    const { owner, project, columnId, asAgent } = await setupTelegram('en');
+    const issue = await issueIn(owner, columnId, 'F21: Task');
+    const sent = await comment(asAgent, issue.id, `@${owner.username} ${SECRET}`);
+
+    const url = `${linkOf(project, issue.identifier)}#comment-${sent.id}`;
+    expect((await queued())[0]!.payload).toEqual({
+      text: `💬 ${issue.identifier} F21: Task\n\nMentioned by Bot`,
+      html: `💬 <a href="${url}"><b>${issue.identifier}</b></a> F21: Task\n\n<i>Mentioned by Bot</i>`,
+      url,
+    });
+  });
+
+  it('keeps the message of a mention by a person', async () => {
+    const { owner, columnId } = await setupTelegram('en');
+    const member = await addMember(owner);
+    const issue = await issueIn(owner, columnId, 'F21: Task');
+    const first = await comment(member.api, issue.id, `@${owner.username} Can you look?`);
+    await comment(member.api, issue.id, `@${owner.username} Done`, first.id);
+
+    const texts = (await queued()).map((row) => row.payload.text!);
+    expect(texts).toHaveLength(2);
+    for (const text of texts) {
+      expect(text).toStartWith(`💬 ${issue.identifier} F21: Task\n\n`);
+      expect(text).toContain('\n\nMentioned by Test User');
+    }
+  });
+
+  it('writes English for another language, and no front when no title names one', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    await owner.api.account.preferences.patch({ locale: 'fr' });
+    const plain = await issueIn(owner, columnId, 'F16-jets');
+    const front = await issueIn(owner, columnId, 'F21: Notices');
+    await comment(asAgent, plain.id, `@${owner.username} Which one?`);
+    await comment(asAgent, front.id, `@${owner.username} Which one?`);
+    await comment(asAgent, front.id, `@${owner.username} Daily summary`);
+
+    expect((await queued()).map((row) => row.payload.text)).toEqual([
+      `🔴 Needs you\n\nWhich one?\n\n${plain.identifier} F16-jets`,
+      `🔴 Needs you · Front 21\n\nWhich one?\n\n${front.identifier} Notices`,
+      `📋 Daily summary · Front 21\n\n${front.identifier} Notices`,
+    ]);
+  });
+
+  it('takes the question from the field when the issue waits on the reader', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const member = await addMember(owner);
+    await listen(member, 'chat-member');
+    const issue = await issueIn(owner, columnId, 'Task');
+    await setField(owner, issue.id, 'Esperando', owner.username.toUpperCase());
+    const both = `@${owner.username} @${member.username}`;
+    const first = await comment(asAgent, issue.id, `${both} ${SECRET}`);
+    await setField(owner, issue.id, ' Pergunta ', '**aprova** o [plano](https://x.test/?a=1)');
+    await comment(asAgent, issue.id, `${both} ${SECRET}`, first.id);
+    await comment(asAgent, issue.id, `${both} Qual?`, first.id);
+
+    const rows = await queued();
+    const of = (chat: string) =>
+      rows.filter((row) => row.recipient === chat).map((row) => row.payload.text!.split('\n')[2]);
+    // With no question in the field the wait alone changes nothing.
+    expect(of('chat-owner')).toEqual(['Bot mencionou você', 'Aprova o plano', 'Qual?']);
+    expect(of('chat-member')).toEqual(['Mentioned by Bot', 'Qual?']);
+    expect(JSON.stringify(rows)).not.toContain(SECRET);
+    expect(JSON.stringify(rows)).not.toContain('x.test');
+  });
+
+  it('reads the question without mentions, markup and URLs', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram('en');
+    const issue = await issueIn(owner, columnId, 'Task');
+    const cases = [
+      ['**merge** `a?b` or [the plan](https://x.test/p?q=1)? Then this', 'Merge a?b or the plan?'],
+      ['see https://x.test/a?b=1 and say if it is ok? yes', 'See and say if it is ok?'],
+      ['can you open https://x.test/a? thanks', 'Can you open?'],
+      ['is `ready?` the state? or not', 'Is ready? the state?'],
+      ['is a?b the key? or not', 'Is a?'],
+      ['[Wiki](https://x.test/a_(b)?c=1) is right? yes', 'Wiki is right?'],
+      ['use <b> & "c"? yes', 'Use <b> & "c"?'],
+      ['\n\n- **Which?**\nThis one?', 'Which?'],
+      [`${'a'.repeat(299)}?`, `A${'a'.repeat(298)}?`],
+      [`${'a'.repeat(300)}?`, `A${'a'.repeat(298)}…`],
+    ];
+    for (const [body] of cases) await comment(asAgent, issue.id, `**@${owner.username}**, ${body}`);
+
+    expect(await questions()).toEqual(cases.map(([, question]) => question!));
+    const rows = await queued();
+    expect(rows[6]!.payload.html).toContain('<b>Use &lt;b&gt; &amp; &quot;c&quot;?</b>');
+    expect(JSON.stringify(rows)).not.toContain('x.test');
+  });
+
+  it('sends a reply that asks, up to its first ? whatever stands around it', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    const first = await comment(owner.api, issue.id, 'Start');
+    const cases = [
+      ['Posso seguir ?', 'Posso seguir ?'],
+      ['Posso abrir https://x.test/a ?', 'Posso abrir ?'],
+      [`Posso seguir?(${SECRET})`, 'Posso seguir?'],
+      [`**Posso seguir?**${SECRET}`, 'Posso seguir?'],
+      [`Posso seguir?${SECRET}, certo?`, 'Posso seguir?'],
+    ];
+    for (const [body] of cases)
+      await comment(asAgent, issue.id, `@${owner.username} ${body}`, first.id);
+
+    expect(await questions()).toEqual(cases.map(([, question]) => question!));
+    expect(JSON.stringify(await queued())).not.toContain(SECRET);
+  });
+
+  it('leaves out HTML comments and the target of a link with brackets in its label', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    const cases = [
+      [`<!-- ${SECRET}? --> Posso?`, 'Posso?'],
+      [`<!-- ${SECRET}\n${SECRET}? -->\nPosso <!-- ${SECRET} -->seguir?`, 'Posso seguir?'],
+      ['`<!--` abre e `-->` fecha?', '<!-- abre e --> fecha?'],
+      ['<!-- sem fim?', '<!-- sem fim?'],
+      ['[a [b] c](https://x.test/?a=1) ok?', 'A [b] c ok?'],
+      ['[a [b] c](/x.test?a=1) ok?', 'A [b] c ok?'],
+      ['abre www.y.test/?a=1 agora?', 'Abre www.y.test/?a=1 agora?'],
+    ];
+    for (const [body] of cases) await comment(asAgent, issue.id, `@${owner.username} ${body}`);
+
+    expect(await questions()).toEqual(cases.map(([, question]) => question!));
+    expect(JSON.stringify(await queued())).not.toContain(SECRET);
+    expect(JSON.stringify(await queued())).not.toContain('x.test');
+  });
+
+  it.each([
+    ['text', 'username'],
+    ['text', 'name'],
+    ['select', 'username'],
+    ['select', 'name'],
+  ] as const)('reads whom the issue waits on from a %s field with the %s', async (type, held) => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const member = await addMember(owner);
+    await listen(member, 'chat-member');
+    const issue = await issueIn(owner, columnId, 'Task');
+    const first = await comment(owner.api, issue.id, 'Start');
+    const members = (await owner.api.projects({ projectKey: 'MKT' }).members.get()).data!.items;
+    const { name } = members.find((m) => m.username === owner.username)!;
+    await setField(owner, issue.id, 'Esperando', held === 'name' ? name : owner.username, type);
+    await setField(owner, issue.id, 'Pergunta', 'Aprova?');
+    await comment(asAgent, issue.id, `@${owner.username} @${member.username} Feito`, first.id);
+
+    expect(await questions()).toEqual(['Aprova?']);
+    expect((await queued())[0]!.recipient).toBe('chat-owner');
+  });
+
+  it('finds no question in a URL, in code or after the first line', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram('en');
+    const issue = await issueIn(owner, columnId, 'Task');
+    const first = await comment(owner.api, issue.id, 'Start');
+    for (const body of [
+      'See https://x.test/a?b=1',
+      'See www.x.test/a?b=1',
+      '`ready?` is a state',
+      'Done\nOk?',
+    ])
+      await comment(asAgent, issue.id, `@${owner.username} ${body}`, first.id);
+
+    expect(await queued()).toEqual([]);
+  });
+
+  it('queues nothing for a member who turned the event off', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const member = await addMember(owner);
+    await listen(member, 'chat-member', false);
+    const issue = await issueIn(owner, columnId, 'Task');
+    await comment(asAgent, issue.id, `@${member.username} Can you look?`);
+
+    expect(await queued()).toEqual([]);
+    const inbox = await member.api.notifications.get({ query: { types: 'mentioned' } });
+    expect(inbox.data!.items).toHaveLength(1);
+  });
+
+  it('sends the message of a mention when the parents cannot be read', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram('en');
+    const issue = await issueIn(owner, columnId, 'F21: Task');
+    const real = db.execute;
+    let failed = 0;
+    db.execute = ((query: Parameters<typeof real>[0]) => {
+      if (JSON.stringify(query).includes('RECURSIVE up(parent_id')) {
+        failed += 1;
+        throw new Error('no parents');
+      }
+      return real.call(db, query);
+    }) as typeof real;
+    try {
+      await comment(asAgent, issue.id, `@${owner.username} Which one?`);
+    } finally {
+      db.execute = real;
+    }
+
+    expect(failed).toBe(1);
+    expect((await queued())[0]!.payload.text).toBe(
+      `💬 ${issue.identifier} F21: Task\n\nMentioned by Bot`,
+    );
   });
 });

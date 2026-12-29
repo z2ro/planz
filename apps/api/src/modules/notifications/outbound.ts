@@ -33,6 +33,8 @@ import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
+import { isProjectAgent } from '#modules/agents/core/service';
+import { issueFront, issueWait, readFirstLine, type IssueWait } from './agent-comment';
 import type { EventType, NewNotificationRow } from './service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
@@ -162,6 +164,47 @@ function excerptOf(comment: string | null): string {
     : chars.join('');
 }
 
+const AGENT_WORDS = {
+  en: { question: 'Needs you', summary: 'Daily summary', front: 'Front' },
+  'pt-BR': { question: 'Precisa de você', summary: 'Resumo do dia', front: 'Frente' },
+};
+
+// Telegram copy of a mention in an agent's comment: a question to the reader, or the daily
+// summary when `question` is null. The rest of the comment stays out of the message.
+function agentTelegramPayload(
+  locale: Locale,
+  question: string | null,
+  front: string | null,
+  ref: string,
+  title: string,
+  url: string,
+): DeliveryPayload {
+  const words = AGENT_WORDS[locale === 'pt-BR' ? 'pt-BR' : 'en'];
+  const emoji = question === null ? '📋' : '🔴';
+  const kind = question === null ? words.summary : words.question;
+  const where = front === null ? '' : ` · ${words.front} ${front}`;
+  const chars = [...(question ?? '')];
+  const cut =
+    chars.length > QUOTE_MAX
+      ? `${chars
+          .slice(0, QUOTE_MAX - 1)
+          .join('')
+          .trimEnd()}…`
+      : chars.join('');
+  const asked = cut.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(locale));
+  const link = `<a href="${escapeHtml(url)}">${escapeHtml(ref)}</a>`;
+  const paragraphs = (...parts: string[]) => parts.filter(Boolean).join('\n\n');
+  return {
+    text: paragraphs(`${emoji} ${kind}${where}`, asked, `${ref} ${title}`),
+    html: paragraphs(
+      `${emoji} <b>${kind}</b>${where}`,
+      asked && `<b>${escapeHtml(asked)}</b>`,
+      `${link} ${escapeHtml(title)}`,
+    ),
+    url,
+  };
+}
+
 // Slack copy: the Telegram words, with the issue reference or the document title as the
 // link. The action is not set in italics: an underscore in a name would end them early.
 // An event about a comment quotes its text under the action. `text` is the plain
@@ -235,9 +278,15 @@ function pushPayload(
   return { title, text: action, url, tag: `inbox-${notificationId}` };
 }
 
+interface Reader {
+  name: string;
+  username: string | null;
+}
+
 interface Messages {
   email: (type: EventType, locale: Locale) => Promise<DeliveryPayload>;
-  telegram: (type: EventType, locale: Locale) => DeliveryPayload;
+  // Null when the reader gets no Telegram message about the event.
+  telegram: (type: EventType, locale: Locale, reader: Reader) => Promise<DeliveryPayload | null>;
   slack: (type: EventType, locale: Locale) => DeliveryPayload;
   discord: (type: EventType, locale: Locale) => DeliveryPayload;
   push: (type: EventType, locale: Locale, notificationId: number) => DeliveryPayload;
@@ -286,7 +335,8 @@ async function composeMessages(
         };
         return { ...(await composeEmail(template, locale, vars, url)), url };
       },
-      telegram: (_type, locale) => documentTelegramPayload(titleIn(locale), actionIn(locale), url),
+      telegram: async (_type, locale) =>
+        documentTelegramPayload(titleIn(locale), actionIn(locale), url),
       slack: (_type, locale) =>
         slackPayload('💬', titleIn(locale), '', actionIn(locale), url, comment),
       discord: (_type, locale) =>
@@ -295,12 +345,13 @@ async function composeMessages(
         pushPayload(titleIn(locale), actionIn(locale), url, notificationId),
     };
   }
-  if (first.issueId == null) return null;
+  const { issueId, projectId } = first;
+  if (issueId == null) return null;
   const [issueRow] = await db
     .select({ seq: issue.sequenceNumber, title: issue.title, projectId: issue.projectId })
     .from(issue)
-    .where(eq(issue.id, first.issueId));
-  if (!issueRow || issueRow.projectId !== first.projectId) return null;
+    .where(eq(issue.id, issueId));
+  if (!issueRow || issueRow.projectId !== projectId) return null;
   const issueKey = issueRef(projectRow.key, issueRow.seq);
   const url =
     commentId != null
@@ -316,12 +367,42 @@ async function composeMessages(
   const [commentRow] =
     commentId != null
       ? await db
-          .select({ body: issueActivity.body })
+          .select({
+            body: issueActivity.body,
+            replyToId: issueActivity.replyToId,
+            actorUserId: issueActivity.actorUserId,
+          })
           .from(issueActivity)
           .where(eq(issueActivity.id, commentId))
       : [];
   const actionIn = (type: EventType, locale: Locale) =>
     eventAction(type, locale, actorName, stateChange, emoji);
+
+  // Read for the first Telegram message that needs them, and shared by the rest.
+  let byAgent: Promise<boolean> | undefined;
+  let wait: Promise<IssueWait | null> | undefined;
+  let front: ReturnType<typeof issueFront> | undefined;
+  // The message about an agent's comment. Null: no message. 'plain': the message of any mention.
+  const agentTelegram = async (
+    comment: NonNullable<typeof commentRow>,
+    locale: Locale,
+    reader: Reader,
+  ): Promise<DeliveryPayload | null | 'plain'> => {
+    if (!comment.actorUserId) return 'plain';
+    byAgent ??= isProjectAgent(issueRow.projectId, comment.actorUserId);
+    if (!(await byAgent)) return 'plain';
+    const line = readFirstLine(comment.body ?? '');
+    let question = line.question;
+    if (!line.summary && question === null) {
+      const waiting = await (wait ??= issueWait(issueRow.projectId, issueId));
+      const names = [reader.username, reader.name].map((own) => own?.trim().toLowerCase());
+      if (waiting && names.includes(waiting.name)) question = waiting.question;
+      else return comment.replyToId === null ? 'plain' : null;
+    }
+    const { front: number, title } = await (front ??= issueFront(issueId, issueRow.title));
+    return agentTelegramPayload(locale, question, number, issueKey, title, url);
+  };
+
   return {
     email: async (type, locale) => {
       const vars = {
@@ -334,8 +415,17 @@ async function composeMessages(
       };
       return { ...(await composeEmail(EMAIL_TEMPLATE[type], locale, vars, url)), url };
     },
-    telegram: (type, locale) =>
-      telegramPayload(type, issueKey, issueRow.title, actionIn(type, locale), url),
+    telegram: async (type, locale, reader) => {
+      if (type === 'mentioned' && commentRow) {
+        try {
+          const payload = await agentTelegram(commentRow, locale, reader);
+          if (payload !== 'plain') return payload;
+        } catch (err) {
+          console.error("[notifications] reading an agent's comment failed:", err);
+        }
+      }
+      return telegramPayload(type, issueKey, issueRow.title, actionIn(type, locale), url);
+    },
     slack: (type, locale) =>
       slackPayload(
         EVENT_EMOJI[type],
@@ -430,7 +520,13 @@ export async function enqueueOutbound(
     pushByUser,
   ] = await Promise.all([
     db
-      .select({ id: user.id, email: user.email, active: user.active })
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        username: user.username,
+        active: user.active,
+      })
       .from(user)
       .where(inArray(user.id, userIds)),
     getPreferencesForUsers(projectId, userIds),
@@ -445,9 +541,7 @@ export async function enqueueOutbound(
       : Promise.resolve(new Map<string, number[]>()),
   ]);
   // A deactivated account keeps its projects, but nothing from them reaches it.
-  const emailById = new Map(
-    users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u.email]),
-  );
+  const userById = new Map(users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u]));
 
   // Everyone told the same thing in one language gets the same email, composed once.
   const emails = new Map<string, Promise<DeliveryPayload>>();
@@ -461,15 +555,15 @@ export async function enqueueOutbound(
   const out: OutboxRow[] = [];
   for (const n of notifications) {
     const prefs = prefsByUser.get(n.userId);
-    const email = emailById.get(n.userId);
-    if (!prefs || !email) continue; // not opted in, or deactivated
+    const reader = userById.get(n.userId);
+    if (!prefs || !reader?.email) continue; // not opted in, or deactivated
     const locale = localeByUser.get(n.userId) ?? DEFAULT_LOCALE;
 
     if (emailEnabled && prefs.emailEvents[n.type]) {
       out.push({
         projectId,
         channel: 'email',
-        recipient: email,
+        recipient: reader.email,
         payload: await emailFor(n.type, locale),
       });
     }
@@ -477,13 +571,9 @@ export async function enqueueOutbound(
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);
-      if (chatId) {
-        out.push({
-          projectId,
-          channel: 'telegram',
-          recipient: chatId,
-          payload: messages.telegram(n.type, locale),
-        });
+      const payload = chatId && (await messages.telegram(n.type, locale, reader));
+      if (chatId && payload) {
+        out.push({ projectId, channel: 'telegram', recipient: chatId, payload });
       }
     }
     if (slackApp && prefs.slackEvents[n.type]) {
