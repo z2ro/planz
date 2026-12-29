@@ -183,9 +183,15 @@ function agentTelegramPayload(
   const emoji = question === null ? '📋' : '🔴';
   const kind = question === null ? words.summary : words.question;
   const where = front === null ? '' : ` · ${words.front} ${front}`;
-  const asked = excerptOf(question).replace(/^\p{L}/u, (letter) =>
-    letter.toLocaleUpperCase(locale),
-  );
+  const chars = [...(question ?? '')];
+  const cut =
+    chars.length > QUOTE_MAX
+      ? `${chars
+          .slice(0, QUOTE_MAX - 1)
+          .join('')
+          .trimEnd()}…`
+      : chars.join('');
+  const asked = cut.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(locale));
   const link = `<a href="${escapeHtml(url)}">${escapeHtml(ref)}</a>`;
   const paragraphs = (...parts: string[]) => parts.filter(Boolean).join('\n\n');
   return {
@@ -272,14 +278,15 @@ function pushPayload(
   return { title, text: action, url, tag: `inbox-${notificationId}` };
 }
 
+interface Reader {
+  name: string;
+  username: string | null;
+}
+
 interface Messages {
   email: (type: EventType, locale: Locale) => Promise<DeliveryPayload>;
   // Null when the reader gets no Telegram message about the event.
-  telegram: (
-    type: EventType,
-    locale: Locale,
-    username: string | null,
-  ) => Promise<DeliveryPayload | null>;
+  telegram: (type: EventType, locale: Locale, reader: Reader) => Promise<DeliveryPayload | null>;
   slack: (type: EventType, locale: Locale) => DeliveryPayload;
   discord: (type: EventType, locale: Locale) => DeliveryPayload;
   push: (type: EventType, locale: Locale, notificationId: number) => DeliveryPayload;
@@ -379,7 +386,7 @@ async function composeMessages(
   const agentTelegram = async (
     comment: NonNullable<typeof commentRow>,
     locale: Locale,
-    username: string | null,
+    reader: Reader,
   ): Promise<DeliveryPayload | null | 'plain'> => {
     if (!comment.actorUserId) return 'plain';
     byAgent ??= isProjectAgent(issueRow.projectId, comment.actorUserId);
@@ -387,8 +394,9 @@ async function composeMessages(
     const line = readFirstLine(comment.body ?? '');
     let question = line.question;
     if (!line.summary && question === null) {
-      const waiting = await (wait ??= issueWait(issueId));
-      if (waiting && waiting.username === username?.toLowerCase()) question = waiting.question;
+      const waiting = await (wait ??= issueWait(issueRow.projectId, issueId));
+      const names = [reader.username, reader.name].map((own) => own?.trim().toLowerCase());
+      if (waiting && names.includes(waiting.name)) question = waiting.question;
       else return comment.replyToId === null ? 'plain' : null;
     }
     const { front: number, title } = await (front ??= issueFront(issueId, issueRow.title));
@@ -407,10 +415,10 @@ async function composeMessages(
       };
       return { ...(await composeEmail(EMAIL_TEMPLATE[type], locale, vars, url)), url };
     },
-    telegram: async (type, locale, username) => {
+    telegram: async (type, locale, reader) => {
       if (type === 'mentioned' && commentRow) {
         try {
-          const payload = await agentTelegram(commentRow, locale, username);
+          const payload = await agentTelegram(commentRow, locale, reader);
           if (payload !== 'plain') return payload;
         } catch (err) {
           console.error("[notifications] reading an agent's comment failed:", err);
@@ -512,7 +520,13 @@ export async function enqueueOutbound(
     pushByUser,
   ] = await Promise.all([
     db
-      .select({ id: user.id, email: user.email, username: user.username, active: user.active })
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        username: user.username,
+        active: user.active,
+      })
       .from(user)
       .where(inArray(user.id, userIds)),
     getPreferencesForUsers(projectId, userIds),
@@ -557,7 +571,7 @@ export async function enqueueOutbound(
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);
-      const payload = chatId && (await messages.telegram(n.type, locale, reader.username));
+      const payload = chatId && (await messages.telegram(n.type, locale, reader));
       if (chatId && payload) {
         out.push({ projectId, channel: 'telegram', recipient: chatId, payload });
       }

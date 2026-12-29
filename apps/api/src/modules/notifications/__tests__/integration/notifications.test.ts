@@ -1204,13 +1204,24 @@ describe('telegram notifications', () => {
     return (await queued()).map(({ payload }) => payload.text!.split('\n\n')[1]);
   }
 
-  async function setField(owner: Member, issueId: number, name: string, value: string) {
+  async function setField(
+    owner: Member,
+    issueId: number,
+    name: string,
+    value: string,
+    fieldType: 'text' | 'select' = 'text',
+  ) {
+    const options = fieldType === 'select' ? ['Other', value] : undefined;
     const field = (
       await owner.api
         .projects({ projectKey: 'MKT' })
-        ['custom-fields'].post({ name, fieldType: 'text' })
+        ['custom-fields'].post({ name, fieldType, options })
     ).data!;
-    const res = await owner.api.issues({ issueId }).fields({ fieldId: field.id }).put({ value });
+    const option = field.options.find((o) => o.value === value);
+    const res = await owner.api
+      .issues({ issueId })
+      .fields({ fieldId: field.id })
+      .put(option ? { optionIds: [option.id] } : { value });
     expect(res.status).toBe(200);
   }
 
@@ -1352,12 +1363,12 @@ describe('telegram notifications', () => {
       ['see https://x.test/a?b=1 and say if it is ok? yes', 'See and say if it is ok?'],
       ['can you open https://x.test/a? thanks', 'Can you open?'],
       ['is `ready?` the state? or not', 'Is ready? the state?'],
-      ['is a?b the key? or not', 'Is a?b the key?'],
+      ['is a?b the key? or not', 'Is a?'],
       ['[Wiki](https://x.test/a_(b)?c=1) is right? yes', 'Wiki is right?'],
       ['use <b> & "c"? yes', 'Use <b> & "c"?'],
       ['\n\n- **Which?**\nThis one?', 'Which?'],
       [`${'a'.repeat(299)}?`, `A${'a'.repeat(298)}?`],
-      [`${'a'.repeat(300)}?`, `A${'a'.repeat(299)}…`],
+      [`${'a'.repeat(300)}?`, `A${'a'.repeat(298)}…`],
     ];
     for (const [body] of cases) await comment(asAgent, issue.id, `**@${owner.username}**, ${body}`);
 
@@ -1367,11 +1378,74 @@ describe('telegram notifications', () => {
     expect(JSON.stringify(rows)).not.toContain('x.test');
   });
 
+  it('sends a reply that asks, up to its first ? whatever stands around it', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    const first = await comment(owner.api, issue.id, 'Start');
+    const cases = [
+      ['Posso seguir ?', 'Posso seguir ?'],
+      ['Posso abrir https://x.test/a ?', 'Posso abrir ?'],
+      [`Posso seguir?(${SECRET})`, 'Posso seguir?'],
+      [`**Posso seguir?**${SECRET}`, 'Posso seguir?'],
+      [`Posso seguir?${SECRET}, certo?`, 'Posso seguir?'],
+    ];
+    for (const [body] of cases)
+      await comment(asAgent, issue.id, `@${owner.username} ${body}`, first.id);
+
+    expect(await questions()).toEqual(cases.map(([, question]) => question!));
+    expect(JSON.stringify(await queued())).not.toContain(SECRET);
+  });
+
+  it('leaves out HTML comments and the target of a link with brackets in its label', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    const cases = [
+      [`<!-- ${SECRET}? --> Posso?`, 'Posso?'],
+      [`<!-- ${SECRET}\n${SECRET}? -->\nPosso <!-- ${SECRET} -->seguir?`, 'Posso seguir?'],
+      ['`<!--` abre e `-->` fecha?', '<!-- abre e --> fecha?'],
+      ['<!-- sem fim?', '<!-- sem fim?'],
+      ['[a [b] c](https://x.test/?a=1) ok?', 'A [b] c ok?'],
+      ['[a [b] c](/x.test?a=1) ok?', 'A [b] c ok?'],
+      ['abre www.y.test/?a=1 agora?', 'Abre www.y.test/?a=1 agora?'],
+    ];
+    for (const [body] of cases) await comment(asAgent, issue.id, `@${owner.username} ${body}`);
+
+    expect(await questions()).toEqual(cases.map(([, question]) => question!));
+    expect(JSON.stringify(await queued())).not.toContain(SECRET);
+    expect(JSON.stringify(await queued())).not.toContain('x.test');
+  });
+
+  it.each([
+    ['text', 'username'],
+    ['text', 'name'],
+    ['select', 'username'],
+    ['select', 'name'],
+  ] as const)('reads whom the issue waits on from a %s field with the %s', async (type, held) => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const member = await addMember(owner);
+    await listen(member, 'chat-member');
+    const issue = await issueIn(owner, columnId, 'Task');
+    const first = await comment(owner.api, issue.id, 'Start');
+    const members = (await owner.api.projects({ projectKey: 'MKT' }).members.get()).data!.items;
+    const { name } = members.find((m) => m.username === owner.username)!;
+    await setField(owner, issue.id, 'Esperando', held === 'name' ? name : owner.username, type);
+    await setField(owner, issue.id, 'Pergunta', 'Aprova?');
+    await comment(asAgent, issue.id, `@${owner.username} @${member.username} Feito`, first.id);
+
+    expect(await questions()).toEqual(['Aprova?']);
+    expect((await queued())[0]!.recipient).toBe('chat-owner');
+  });
+
   it('finds no question in a URL, in code or after the first line', async () => {
     const { owner, columnId, asAgent } = await setupTelegram('en');
     const issue = await issueIn(owner, columnId, 'Task');
     const first = await comment(owner.api, issue.id, 'Start');
-    for (const body of ['See https://x.test/a?b=1', '`ready?` is a state', 'Done\nOk?'])
+    for (const body of [
+      'See https://x.test/a?b=1',
+      'See www.x.test/a?b=1',
+      '`ready?` is a state',
+      'Done\nOk?',
+    ])
       await comment(asAgent, issue.id, `@${owner.username} ${body}`, first.id);
 
     expect(await queued()).toEqual([]);

@@ -1,6 +1,13 @@
-import { customField, db, issueFieldValue, MAX_SUBTASK_DEPTH } from '@repo/db';
+import {
+  customField,
+  customFieldOption,
+  db,
+  issueFieldOption,
+  issueFieldValue,
+  MAX_SUBTASK_DEPTH,
+} from '@repo/db';
 import { MENTION_RE } from '@repo/editor';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 
 // What an agent's comment asks of the person it mentions, read from its first line, and the
 // front its issue belongs to. The Telegram message shows these and no other part of the comment.
@@ -9,29 +16,35 @@ const LEADING_MENTIONS_RE = new RegExp(
   `^(?:[\\s*,:—–-]*${MENTION_RE.source})+(?:\\*\\*)?[\\s,:—–-]*`,
 );
 const SUMMARY_RE = /^(?:Resumo de |Resumo diário|Summary of |Daily summary)/;
-// A `?` before a letter or a digit, as in `a?b`, ends no word.
-const QUESTION_RE = /^.*?\S\?(?![^\p{L}\p{N}\s]{0,3}[\p{L}\p{N}])/u;
+const QUESTION_RE = /^[^?]*\?/;
 
-// A code span, a link or an image, an autolink, a bare URL, bold and a lone backtick. A URL
-// ends before the punctuation of its sentence. An unclosed link stops at the next [, so a text
-// of unclosed openers is scanned once.
+// A code span, which keeps its text, or an HTML comment. An unclosed comment matches to the end
+// and is kept, so a text of unclosed openers is scanned once.
+const HTML_COMMENT_RE = /`[^`\n]*`|<!--[\s\S]*?(?:-->|$)/g;
+
+// A code span, a link or an image, an autolink, a bare URL, an address without http, bold and a
+// lone backtick. A label may hold one level of brackets. A URL ends before the punctuation of
+// its sentence. An unclosed link stops at the next unclosed [, so a text of unclosed openers is
+// scanned once.
 const MARKUP_RE =
-  /`([^`]*)`|!?\[([^[\]]*)\]\((?:[^()[]|\([^()[]*\))*\)| ?<https?:[^<>\s]*>| ?\bhttps?:\/\/\S*[^\s?!.,:;)*"'”»]|\*{2,}|`/gi;
+  /`([^`]*)`|!?\[((?:[^[\]]|\[[^[\]]*\])*)\]\((?:[^()[]|\([^()[]*\))*\)| ?<https?:[^<>\s]*>| ?\bhttps?:\/\/\S*[^\s?!.,:;)*"'”»]|\b((?:www\.|ftp:\/\/)\S*[^\s?!.,:;)*"'”»])|\*{2,}|`/gi;
 
-// Stands for a `?` inside code while the end of the question is looked for.
-const CODE_QUESTION_MARK = '\uE000';
+// Stands for a `?` inside code or a shown address while the end of the question is looked for.
+const INNER_QUESTION_MARK = '\uE000';
 
 function withoutMarkup(line: string): string {
-  return line.replace(MARKUP_RE, (_match, code?: string, label?: string) => {
-    if (code !== undefined) return code.replaceAll('?', CODE_QUESTION_MARK);
+  return line.replace(MARKUP_RE, (_match, code?: string, label?: string, address?: string) => {
+    const kept = code ?? address;
+    if (kept !== undefined) return kept.replaceAll('?', INNER_QUESTION_MARK);
     return label === undefined ? '' : withoutMarkup(label);
   });
 }
 
-const shown = (text: string) => text.replaceAll(CODE_QUESTION_MARK, '?').trim();
+const shown = (text: string) => text.replaceAll(INNER_QUESTION_MARK, '?').trim();
 
 function firstLine(text: string): string {
-  const [line = ''] = text.replace(LEADING_MENTIONS_RE, '').trimStart().split('\n', 1);
+  const visible = text.replace(HTML_COMMENT_RE, (match) => (match.endsWith('-->') ? '' : match));
+  const [line = ''] = visible.replace(LEADING_MENTIONS_RE, '').trimStart().split('\n', 1);
   return withoutMarkup(line.replace(/^(?:#{1,6}|>|[-*]) +/, '')).trim();
 }
 
@@ -47,30 +60,44 @@ const WAITING_FIELDS = ['waiting on', 'esperando'];
 const QUESTION_FIELDS = ['question', 'pergunta'];
 
 export interface IssueWait {
-  username: string;
+  // A username or a display name, in lower case.
+  name: string;
   question: string;
 }
 
 // Whom the fields of the issue wait on and for what, or null when either is empty.
-export async function issueWait(issueId: number): Promise<IssueWait | null> {
+export async function issueWait(projectId: number, issueId: number): Promise<IssueWait | null> {
   const name = sql<string>`lower(btrim(${customField.name}))`;
   const rows = await db
-    .select({ name, value: issueFieldValue.valueText })
-    .from(issueFieldValue)
-    .innerJoin(customField, eq(customField.id, issueFieldValue.fieldId))
+    .select({
+      name,
+      value: sql<string | null>`coalesce(${issueFieldValue.valueText}, ${customFieldOption.value})`,
+    })
+    .from(customField)
+    .leftJoin(
+      issueFieldValue,
+      and(eq(issueFieldValue.fieldId, customField.id), eq(issueFieldValue.issueId, issueId)),
+    )
+    .leftJoin(
+      issueFieldOption,
+      and(eq(issueFieldOption.fieldId, customField.id), eq(issueFieldOption.issueId, issueId)),
+    )
+    .leftJoin(customFieldOption, eq(customFieldOption.id, issueFieldOption.optionId))
     .where(
       and(
-        eq(issueFieldValue.issueId, issueId),
-        eq(customField.fieldType, 'text'),
-        inArray(name, [...WAITING_FIELDS, ...QUESTION_FIELDS]),
+        eq(customField.projectId, projectId),
+        or(
+          and(inArray(name, WAITING_FIELDS), inArray(customField.fieldType, ['select', 'text'])),
+          and(inArray(name, QUESTION_FIELDS), eq(customField.fieldType, 'text')),
+        ),
       ),
     )
     .orderBy(asc(customField.position));
   const textOf = (names: string[]) =>
     rows.find((row) => names.includes(row.name) && row.value?.trim())?.value?.trim();
-  const username = textOf(WAITING_FIELDS)?.toLowerCase();
+  const waitsOn = textOf(WAITING_FIELDS)?.toLowerCase();
   const question = shown(firstLine(textOf(QUESTION_FIELDS) ?? ''));
-  return username && question ? { username, question } : null;
+  return waitsOn && question ? { name: waitsOn, question } : null;
 }
 
 // "FRENTE 21 — Title" or "F21: Title".
