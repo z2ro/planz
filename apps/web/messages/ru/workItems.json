@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Скрыть закрытые ({count})",
     "showClosedFronts": "Показать закрытые направления ({count})",
     "hideClosedFronts": "Скрыть закрытые направления ({count})",
+    "frontsShown": "{shown} из {total}",
+    "showAllFronts": "Показать все направления",
+    "hideAllFronts": "Скрыть все направления",
     "fitView": "По размеру экрана",
     "minimap": "Мини-карта",
     "answer": {

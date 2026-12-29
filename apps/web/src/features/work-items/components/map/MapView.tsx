@@ -4,6 +4,7 @@ import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { useSession } from '@/lib/auth-client';
 import WaitingRefresh from '@/components/common/live-refresh/WaitingRefresh';
 import type { WorkItemsViewProps } from '@/utils/project';
+import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
 import { projectOfIssue } from '@/utils/mergedProjects';
@@ -28,6 +29,10 @@ export default function MapView({
   const viewer = useSession().data?.user ?? null;
   const [expandedFronts, setExpandedFronts] = useState<ReadonlySet<number>>(new Set());
   const [showClosedFronts, setShowClosedFronts] = useState(false);
+  // The hidden ones are kept, not the shown, so a new front shows.
+  const { values: hiddenFronts, setMember: setHiddenFront } = usePersistedSet(
+    `map-fronts-hidden:${project.project.id}`,
+  );
   const [answering, setAnswering] = useState<MapAnswerRequest | null>(null);
   const answeredIssue = allIssues.find((issue) => issue.id === answering?.issueId);
   // Or the dialog reopens when the card returns.
@@ -75,10 +80,20 @@ export default function MapView({
         sort: settings.sort,
         viewer,
         expandedFronts,
+        hiddenFronts,
         showClosedFronts,
         readOnly,
       }),
-    [project, allIssues, settings.sort, viewer, expandedFronts, showClosedFronts, readOnly],
+    [
+      project,
+      allIssues,
+      settings.sort,
+      viewer,
+      expandedFronts,
+      hiddenFronts,
+      showClosedFronts,
+      readOnly,
+    ],
   );
   // The issues that wait on the viewer, or did until a person answered.
   const watched = useMemo(() => {
@@ -109,6 +124,10 @@ export default function MapView({
       ))}
       {project.issues.length > 0 && (
         <MapToolbar
+          fronts={map.frontChoices}
+          onShowFronts={(issueIds, shown) =>
+            issueIds.forEach((id) => setHiddenFront(String(id), !shown))
+          }
           closedFronts={map.closedFronts}
           showClosedFronts={showClosedFronts}
           onToggleClosedFronts={() => setShowClosedFronts((shown) => !shown)}
@@ -116,7 +135,7 @@ export default function MapView({
         />
       )}
       <div className="min-h-0 flex-1">
-        {map.nodes.length === 0 ? (
+        {map.frontChoices.length === 0 ? (
           <WorkItemsEmpty filters={filters} />
         ) : (
           <MapCanvas

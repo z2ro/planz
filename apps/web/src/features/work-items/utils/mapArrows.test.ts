@@ -65,6 +65,7 @@ function layout(issues: BoardIssue[]) {
     sort: { field: 'manual', dir: 'asc' },
     viewer: { name: 'Ada Example' },
     expandedFronts: new Set(),
+    hiddenFronts: new Set(),
     showClosedFronts: false,
     readOnly: true,
   });

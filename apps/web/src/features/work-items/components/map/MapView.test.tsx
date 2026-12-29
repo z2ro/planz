@@ -30,6 +30,7 @@ const replacedGlobals = [
   'window',
   'document',
   'navigator',
+  'localStorage',
   'fetch',
   'ResizeObserver',
   'cancelAnimationFrame',
@@ -140,6 +141,7 @@ describe('MapView', () => {
       window: dom.window,
       document: dom.window.document,
       navigator: dom.window.navigator,
+      localStorage: dom.window.localStorage,
       fetch: async () => Response.json({ revs: {} }),
       ResizeObserver: class {
         observe() {}
@@ -308,6 +310,22 @@ describe('MapView', () => {
     } finally {
       signedIn.mockRestore();
     }
+  });
+
+  it('leaves out the fronts hidden before, and keeps the choice when all are', async () => {
+    const issues = [issue(1), issue(2)];
+    localStorage.setItem('map-fronts-hidden:1', '["2"]');
+    await show(issues);
+    assert.ok(button('Front1 of 2'));
+    assert.ok(document.body.textContent?.includes('Issue 1'));
+    assert.ok(!document.body.textContent?.includes('Issue 2'));
+
+    localStorage.setItem('map-fronts-hidden:1', '["1","2"]');
+    await act(async () => root.unmount());
+    root = createRoot(document.getElementById('root')!);
+    await show(issues);
+    assert.ok(button('Front0 of 2'));
+    assert.ok(!document.body.textContent?.includes('Issue 1'));
   });
 
   it('names each arrow with the text of the legend, for the eye only', async () => {

@@ -1,20 +1,25 @@
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import type { MapKind } from '../../utils/issueMap';
+import type { MapFrontChoice, MapKind } from '../../utils/issueMap';
 import { BLOCKS_COLOR, MAP_KINDS } from '../../utils/mapKinds';
+import MapFrontFilter from './MapFrontFilter';
 import MapKindIcon from './MapKindIcon';
 
 const KINDS = Object.keys(MAP_KINDS) as MapKind[];
 
-// The legend, and the switch for the closed fronts when there are any. A public map, which is
+// The legend, whose entry for the fronts chooses which ones show, and the switch for the closed fronts when there are any. A public map, which is
 // the read-only one, shows no session, so its legend names none.
 export default function MapToolbar({
+  fronts,
+  onShowFronts,
   closedFronts,
   showClosedFronts,
   onToggleClosedFronts,
   readOnly,
 }: {
+  fronts: MapFrontChoice[];
+  onShowFronts: (issueIds: number[], shown: boolean) => void;
   closedFronts: number;
   showClosedFronts: boolean;
   onToggleClosedFronts: () => void;
@@ -24,7 +29,10 @@ export default function MapToolbar({
   const tRelation = useTranslations('issueLinks.relations');
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b border-divider px-3 py-1.5 text-xs text-muted-foreground">
-      {KINDS.filter((kind) => !(readOnly && kind === 'session')).map((kind) => (
+      {fronts.length > 0 && <MapFrontFilter fronts={fronts} onShow={onShowFronts} />}
+      {KINDS.filter(
+        (kind) => !(readOnly && kind === 'session') && !(kind === 'front' && fronts.length > 0),
+      ).map((kind) => (
         <span key={kind} className="flex items-center gap-1.5">
           <MapKindIcon kind={kind} />
           {t(`kinds.${kind}`)}

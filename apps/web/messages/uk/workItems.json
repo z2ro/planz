@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Приховати закриті ({count})",
     "showClosedFronts": "Показати закриті напрями ({count})",
     "hideClosedFronts": "Приховати закриті напрями ({count})",
+    "frontsShown": "{shown} з {total}",
+    "showAllFronts": "Показати всі напрями",
+    "hideAllFronts": "Приховати всі напрями",
     "fitView": "За розміром екрана",
     "minimap": "Мінімапа",
     "answer": {

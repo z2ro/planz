@@ -109,6 +109,9 @@
     "hideClosedSubtasks": "Ocultar cerradas ({count})",
     "showClosedFronts": "Mostrar frentes cerrados ({count})",
     "hideClosedFronts": "Ocultar frentes cerrados ({count})",
+    "frontsShown": "{shown} de {total}",
+    "showAllFronts": "Mostrar todos los frentes",
+    "hideAllFronts": "Ocultar todos los frentes",
     "fitView": "Ajustar a la pantalla",
     "minimap": "Minimapa",
     "answer": {
