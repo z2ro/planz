@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
-import { issueSessions } from './issueSessions';
+import { issueSessions, issueWakeUps } from './issueSessions';
 
 const columnById = new Map(
   ['started', 'completed', 'canceled'].map((stateType, id) => [
@@ -11,13 +11,17 @@ const columnById = new Map(
   ]),
 );
 
-const read = (value: string | null, { name = 'Sessions', fieldType = 'text', columnId = 0 } = {}) =>
-  issueSessions(
-    { columnId },
-    [{ fieldId: 5, value, valueEnd: null, optionIds: [] }],
-    [{ id: 5, name, fieldType, options: [] } as unknown as CustomField],
-    columnById,
-  );
+const readWith =
+  <T>(reader: (...issue: Parameters<typeof issueSessions>) => T) =>
+  (value: string | null, { name = 'Sessions', fieldType = 'text', columnId = 0 } = {}) =>
+    reader(
+      { columnId },
+      [{ fieldId: 5, value, valueEnd: null, optionIds: [] }],
+      [{ id: 5, name, fieldType, options: [] } as unknown as CustomField],
+      columnById,
+    );
+const read = readWith(issueSessions);
+const wakeUps = readWith(issueWakeUps);
 
 const LINK = 'https://claude.ai/code/session_demo';
 const GOOD = 'main | idle | 2026-01-01T09:00:00Z | demo-laptop | | |';
@@ -133,5 +137,39 @@ describe('issueSessions', () => {
   it('gives a completed or canceled issue no session', () => {
     assert.deepEqual(read(GOOD, { columnId: 1 }), []);
     assert.deepEqual(read(GOOD, { columnId: 2 }), []);
+  });
+});
+
+describe('issueWakeUps', () => {
+  const LATER = 'later | 2026-01-02T09:00:00Z | Read the build again';
+
+  it('reads the wake-ups between the sessions, which stay the sessions they were', () => {
+    const text = `${LATER}\r\n${GOOD}\r\nlater|2026-01-01T09:00Z|`;
+    assert.deepEqual(wakeUps(text), [
+      { time: '2026-01-02T09:00:00Z', reason: 'Read the build again' },
+      { time: '2026-01-01T09:00Z', reason: '' },
+    ]);
+    assert.deepEqual(read(text), read(GOOD));
+    assert.equal(read(GOOD).length, 1);
+  });
+
+  it('leaves out a line in another form', () => {
+    for (const line of [
+      GOOD,
+      'later | 2026-01-02T09:00:00Z',
+      `${LATER} | more`,
+      LATER.replace('later', 'Later on'),
+      LATER.replace('2026-01-02T09:00:00Z', 'tomorrow'),
+      LATER.replace('2026-01-02T09:00:00Z', '2026-01-02T09:00:00-03:00'),
+      LATER.replace('2026-01-02', '2026-02-30'),
+    ])
+      assert.deepEqual(wakeUps(line), [], line);
+  });
+
+  it('gives a closed issue none, nor one whose field has another name', () => {
+    assert.equal(wakeUps(LATER, { name: 'Sessões' }).length, 1);
+    assert.deepEqual(wakeUps(LATER, { columnId: 1 }), []);
+    assert.deepEqual(wakeUps(LATER, { name: 'Session log' }), []);
+    assert.deepEqual(wakeUps(null), []);
   });
 });

@@ -88,7 +88,8 @@
       "proof": "إثبات",
       "waiting": "انتظار",
       "waitingOnYou": "بانتظارك",
-      "session": "جلسة"
+      "session": "جلسة",
+      "agenda": "المواعيد"
     },
     "waitingOn": "بانتظار {name}",
     "answeredWaiting": "تمت الإجابة، بانتظار الوكيل",
@@ -97,6 +98,7 @@
     "declaredAndProven": "المعلن {declared}% · المثبت {proven}%",
     "missing": "الناقص",
     "moreEntries": "+{count} أخرى",
+    "checksAgain": "معاودة التحقق",
     "showClosedSubtasks": "إظهار المغلقة ({count})",
     "hideClosedSubtasks": "إخفاء المغلقة ({count})",
     "showClosedFronts": "إظهار الجبهات المغلقة ({count})",

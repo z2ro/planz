@@ -96,7 +96,8 @@
       "proof": "Kanıt",
       "waiting": "Bekliyor",
       "waitingOnYou": "Sizi bekliyor",
-      "session": "Oturum"
+      "session": "Oturum",
+      "agenda": "Ajanda"
     },
     "waitingOn": "Beklenen: {name}",
     "answeredWaiting": "Yanıtlandı, ajan bekleniyor",
@@ -105,6 +106,7 @@
     "declaredAndProven": "%{declared} beyan · %{proven} kanıtlı",
     "missing": "Eksik",
     "moreEntries": "+{count} tane daha",
+    "checksAgain": "Yeniden kontrol eder",
     "showClosedSubtasks": "Kapalıları göster ({count})",
     "hideClosedSubtasks": "Kapalıları gizle ({count})",
     "showClosedFronts": "Kapalı cepheleri göster ({count})",

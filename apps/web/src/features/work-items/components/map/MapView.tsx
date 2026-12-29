@@ -9,11 +9,13 @@ import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { issueSessions, type IssueSession } from '@/utils/issueSessions';
 import { projectOfIssue } from '@/utils/mergedProjects';
 import { runtimeEnv } from '@/utils/runtimeEnv';
+import { useMapAgendas } from '../../hooks/useMapAgendas';
 import { buildIssueMap } from '../../utils/issueMap';
 import type { MapAnswerRequest } from '../../utils/mapFlow';
 import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
 import MapAnswerDialog from './MapAnswerDialog';
 import MapCanvas from './MapCanvas';
+import MapSchedulesRefresh from './MapSchedulesRefresh';
 import MapToolbar from './MapToolbar';
 
 const SessionPanel = dynamic(() => import('@/components/common/sessions/SessionPanel'));
@@ -72,6 +74,7 @@ export default function MapView({
     });
   }, []);
 
+  const { agendas, scheduleProjects } = useMapAgendas(project, readOnly);
   const map = useMemo(
     () =>
       buildIssueMap({
@@ -79,6 +82,7 @@ export default function MapView({
         allIssues,
         sort: settings.sort,
         viewer,
+        agendas,
         expandedFronts,
         hiddenFronts,
         showClosedFronts,
@@ -89,6 +93,7 @@ export default function MapView({
       allIssues,
       settings.sort,
       viewer,
+      agendas,
       expandedFronts,
       hiddenFronts,
       showClosedFronts,
@@ -110,6 +115,9 @@ export default function MapView({
           issueId={id}
           projectRef={projectOfIssue(project, projectId).project.ref}
         />
+      ))}
+      {scheduleProjects.map(({ id, ref }) => (
+        <MapSchedulesRefresh key={id} projectId={id} projectRef={ref} />
       ))}
       {project.issues.length > 0 && (
         <MapToolbar

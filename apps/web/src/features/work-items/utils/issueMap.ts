@@ -9,6 +9,7 @@ import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
 import { sortIssues } from '@/utils/project';
 import { groupByParent, openSubtasks, subtaskProgress } from '@/utils/subtasks';
 import type { Sort } from '@/utils/viewTypes';
+import type { AgendaEntry } from './issueAgenda';
 
 export const CARD_WIDTH = 260;
 // Holds the longest name of an arrow in any language, with a head at each side of it.
@@ -30,9 +31,12 @@ const QUESTION_HEIGHT = 36;
 const ANSWER_HEIGHT = 36;
 const SESSION_HEIGHT = 88;
 const SESSION_PLACE_HEIGHT = 20;
+const AGENDA_HEIGHT = 48;
+const AGENDA_LINE_HEIGHT = 20;
+const AGENDA_LINES = 3;
 
 type MapWaitingKind = IssueWaiting['kind'];
-export type MapKind = 'front' | 'item' | 'proof' | MapWaitingKind | 'session';
+export type MapKind = 'front' | 'item' | 'proof' | MapWaitingKind | 'session' | 'agenda';
 
 interface MapNodeBase {
   id: string;
@@ -96,13 +100,21 @@ export interface MapSessionNode extends MapNodeBase {
   session: IssueSession;
 }
 
-export type MapNode = MapFrontNode | MapItemNode | MapProofNode | MapWaitingNode | MapSessionNode;
+export interface MapAgendaNode extends MapNodeBase {
+  kind: 'agenda';
+  // The first ones, and how many more there are.
+  entries: AgendaEntry[];
+  leftOut: number;
+}
+
+type MapDetailNode = MapProofNode | MapWaitingNode | MapSessionNode | MapAgendaNode;
+export type MapNode = MapFrontNode | MapItemNode | MapDetailNode;
 
 export type MapSide = 'left' | 'right';
 
 export interface MapEdge {
   id: string;
-  kind: 'contains' | 'proof' | MapWaitingKind | 'session' | 'blocks';
+  kind: 'contains' | 'proof' | MapWaitingKind | 'session' | 'agenda' | 'blocks';
   source: string;
   target: string;
   sourceSide: MapSide;
@@ -264,13 +276,14 @@ function issuePercents(
 }
 
 // Lays the board's issues out in columns: fronts, their subtasks by depth, then the proof,
-// the waiting card and the sessions of each. `project` holds the filtered issues; `allIssues`
-// the unfiltered ones, which a front's progress counts.
+// the waiting card, the sessions and the agenda of each. `project` holds the filtered issues;
+// `allIssues` the unfiltered ones, which a front's progress counts.
 export function buildIssueMap({
   project,
   allIssues,
   sort,
   viewer,
+  agendas,
   expandedFronts,
   hiddenFronts,
   showClosedFronts,
@@ -280,6 +293,8 @@ export function buildIssueMap({
   allIssues: BoardIssue[];
   sort: Sort;
   viewer: WaitingViewer | null;
+  // By the id of the issue, each soonest first.
+  agendas: ReadonlyMap<number, AgendaEntry[]>;
   expandedFronts: ReadonlySet<number>;
   hiddenFronts: ReadonlySet<string>;
   showClosedFronts: boolean;
@@ -357,10 +372,9 @@ export function buildIssueMap({
     }
     shownIssues.push(issue);
 
-    // The subtasks start below the proof, the waiting card and the sessions, which share the
-    // last column with theirs.
+    // The subtasks start below the details of the issue, which share the last column with theirs.
     let nextY = y;
-    const addDetail = (node: MapProofNode | MapWaitingNode | MapSessionNode) => {
+    const addDetail = (node: MapDetailNode) => {
       nodes.push(node);
       edges.push({ id: node.id, kind: node.kind, source: base.id, target: node.id, ...FORWARD });
       nextY += node.height + ROW_GAP;
@@ -414,6 +428,20 @@ export function buildIssueMap({
         session,
       });
     });
+    const agenda = agendas.get(issue.id);
+    if (agenda) {
+      const entries = agenda.slice(0, AGENDA_LINES);
+      addDetail({
+        id: `agenda:${issue.id}`,
+        issueId: issue.id,
+        kind: 'agenda',
+        x: 0,
+        y: nextY,
+        height: AGENDA_HEIGHT + entries.length * AGENDA_LINE_HEIGHT,
+        entries,
+        leftOut: agenda.length - entries.length,
+      });
+    }
 
     for (const child of branch.children) {
       if (!expanded && !child.holdsOpen) continue;

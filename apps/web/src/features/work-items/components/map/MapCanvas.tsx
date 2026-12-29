@@ -6,6 +6,7 @@ import type { IssueSession } from '@/utils/issueSessions';
 import type { MapEdge, MapKind, MapNode } from '../../utils/issueMap';
 import { toFlowEdges, toFlowNodes, type MapAnswerRequest } from '../../utils/mapFlow';
 import { MAP_KINDS } from '../../utils/mapKinds';
+import MapAgendaNode from './MapAgendaNode';
 import MapArrow from './MapArrow';
 import MapIssueNode from './MapIssueNode';
 import MapProofNode from './MapProofNode';
@@ -19,6 +20,7 @@ const NODE_TYPES = {
   waiting: MapWaitingNode,
   waitingOnYou: MapWaitingNode,
   session: MapSessionNode,
+  agenda: MapAgendaNode,
 } satisfies Record<MapKind, unknown>;
 
 const EDGE_TYPES = { arrow: MapArrow };

@@ -96,7 +96,8 @@
       "proof": "Preuve",
       "waiting": "En attente",
       "waitingOnYou": "En attente de vous",
-      "session": "Session"
+      "session": "Session",
+      "agenda": "Agenda"
     },
     "waitingOn": "En attente de {name}",
     "answeredWaiting": "Répondu, en attente de l'agent",
@@ -105,6 +106,7 @@
     "declaredAndProven": "{declared} % déclaré · {proven} % prouvé",
     "missing": "Manquant",
     "moreEntries": "+{count} de plus",
+    "checksAgain": "Nouvelle vérification",
     "showClosedSubtasks": "Afficher les tâches fermées ({count})",
     "hideClosedSubtasks": "Masquer les tâches fermées ({count})",
     "showClosedFronts": "Afficher les fronts fermés ({count})",

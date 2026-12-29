@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react';
 import type { IssueSession } from '@/utils/issueSessions';
 import {
   CARD_WIDTH,
+  type MapAgendaNode,
   type MapEdge,
   type MapFrontNode,
   type MapItemNode,
@@ -33,6 +34,7 @@ export type MapIssueFlowNode = FlowNode<
 >;
 export type MapProofFlowNode = FlowNode<MapProofNode>;
 export type MapSessionFlowNode = FlowNode<MapSessionNode & Pick<MapNodeActions, 'onOpenSession'>>;
+export type MapAgendaFlowNode = FlowNode<MapAgendaNode>;
 export type MapWaitingFlowNode = FlowNode<MapWaitingNode & Pick<MapNodeActions, 'onAnswer'>>;
 
 export type MapArrowFlowEdge = Edge<MapArrow & Pick<MapEdge, 'kind'> & Record<string, unknown>>;

@@ -1,5 +1,6 @@
 import {
   BellRing,
+  Clock3,
   CornerDownRight,
   Flag,
   Hourglass,
@@ -17,6 +18,7 @@ export const MAP_KINDS: Record<MapKind, { icon: LucideIcon; color: string }> = {
   waiting: { icon: Hourglass, color: 'var(--warning)' },
   waitingOnYou: { icon: BellRing, color: 'var(--warning)' },
   session: { icon: SquareTerminal, color: 'var(--map-session)' },
+  agenda: { icon: Clock3, color: 'var(--map-agenda)' },
 };
 
 export const BLOCKS_COLOR = 'var(--destructive-text)';

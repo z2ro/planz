@@ -92,6 +92,8 @@ describe('IssueSessionsPanel', () => {
   it('shows nothing without a session, or on a closed issue', async () => {
     await show(null);
     assert.equal(document.getElementById('root')?.innerHTML, '');
+    await show('later | 2026-01-01T09:00:00Z | Read the build again');
+    assert.equal(document.getElementById('root')?.innerHTML, '');
     await show('not a session');
     assert.equal(document.getElementById('root')?.innerHTML, '');
     await show(SESSIONS, 2);

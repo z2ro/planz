@@ -25,8 +25,8 @@ export interface IssueSession {
   key: string | null;
 }
 
-// The field whose lines are the sessions. An open issue shows them in a panel in its place, and
-// a public page leaves them out.
+// The field of the sessions and the wake-ups. An open issue shows the sessions in a panel in its
+// place, and a public page leaves the field out.
 export function isSessionField(field: Pick<CustomField, 'name' | 'fieldType'>): boolean {
   return isNamedField(field, SESSION_FIELDS, ['text']);
 }
@@ -38,8 +38,10 @@ export function isUtcTime(text: string): boolean {
   return new Date(day).toISOString().startsWith(day);
 }
 
+const cellsOf = (line: string) => line.split('|').map((cell) => cell.trim());
+
 function parseLine(line: string): IssueSession | null {
-  const cells = line.split('|').map((cell) => cell.trim());
+  const cells = cellsOf(line);
   if (cells.length !== 7 && cells.length !== 8) return null;
   const [kindCell, stateCell, since, machine, repository, branch, link, key = ''] = cells;
   const kind = SESSION_KINDS.find((each) => each === kindCell);
@@ -58,16 +60,35 @@ function parseLine(line: string): IssueSession | null {
   };
 }
 
-// The open Claude Code sessions scripts write into a text field of the issue, one per line:
-// kind | state | since | machine | repository | branch | link | key
-// The key may be left out. A line in another format is ignored, and a closed issue has no session.
-export function issueSessions(
+// The lines of the field, or none for a closed issue.
+function sessionLines(
   issue: { columnId: number },
   values: IssueFieldValueEntry[],
   fields: CustomField[],
   columnById: Map<number, Column>,
-): IssueSession[] {
+): string[] {
   if (openSubtasks([issue], columnById).length === 0) return [];
-  const text = namedFieldText(values, fields, SESSION_FIELDS, ['text']) ?? '';
-  return text.split('\n').flatMap((line) => parseLine(line) ?? []);
+  return (namedFieldText(values, fields, SESSION_FIELDS, ['text']) ?? '').split('\n');
+}
+
+// The open Claude Code sessions scripts write into a text field of the issue, one per line:
+// kind | state | since | machine | repository | branch | link | key
+// The key may be left out. A line in another format is ignored, and a closed issue has no session.
+export function issueSessions(...issue: Parameters<typeof sessionLines>): IssueSession[] {
+  return sessionLines(...issue).flatMap((line) => parseLine(line) ?? []);
+}
+
+// When an agent goes on with the issue, and why. The reason may be empty.
+export interface IssueWakeUp {
+  time: string;
+  reason: string;
+}
+
+// The wake-ups scripts write into the same field, one per line: later | time | reason
+export function issueWakeUps(...issue: Parameters<typeof sessionLines>): IssueWakeUp[] {
+  return sessionLines(...issue).flatMap((line) => {
+    const [kind, time, reason, ...rest] = cellsOf(line);
+    if (kind !== 'later' || reason === undefined || rest.length > 0 || !isUtcTime(time)) return [];
+    return { time, reason };
+  });
 }

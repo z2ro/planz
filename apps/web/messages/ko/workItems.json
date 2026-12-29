@@ -96,7 +96,8 @@
       "proof": "증빙",
       "waiting": "대기 중",
       "waitingOnYou": "내 응답 대기 중",
-      "session": "세션"
+      "session": "세션",
+      "agenda": "일정"
     },
     "waitingOn": "{name} 님을 기다리는 중",
     "answeredWaiting": "답변 완료, 에이전트를 기다리는 중",
@@ -105,6 +106,7 @@
     "declaredAndProven": "선언 {declared}% · 증명 {proven}%",
     "missing": "남은 항목",
     "moreEntries": "외 {count}개",
+    "checksAgain": "다시 확인",
     "showClosedSubtasks": "종료된 항목 표시 ({count})",
     "hideClosedSubtasks": "종료된 항목 숨기기 ({count})",
     "showClosedFronts": "종료된 프런트 표시 ({count})",

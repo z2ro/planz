@@ -11,17 +11,20 @@ const BODY_CLASS =
 // The click on the card reaches the canvas, which opens the issue; the button makes that
 // work from the keyboard. With `href` the card is a link that opens in a new tab, and its click
 // stays off the canvas. With `onOpen` the card is a button that opens a dialog of its own, link
-// or not. `action` is a control of its own, outside the button or the link.
+// or not. With `still` a click on the card does nothing. `action` is a control of its own, outside
+// the button or the link.
 export default function MapNodeShell({
   className,
   href,
   onOpen,
+  still,
   action,
   children,
 }: {
   className?: string;
   href?: string | null;
   onOpen?: () => void;
+  still?: boolean;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -30,7 +33,13 @@ export default function MapNodeShell({
       {children}
     </button>
   );
-  if (onOpen) {
+  if (still) {
+    body = (
+      <div onClick={(e) => e.stopPropagation()} className={cn(BODY_CLASS, 'cursor-default')}>
+        {children}
+      </div>
+    );
+  } else if (onOpen) {
     body = (
       <button
         type="button"

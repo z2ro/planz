@@ -148,6 +148,7 @@ describe('built-in palettes', () => {
           '--map-front',
           '--map-proof',
           '--map-session',
+          '--map-agenda',
           '--warning',
           '--destructive-text',
           '--subtle-foreground',

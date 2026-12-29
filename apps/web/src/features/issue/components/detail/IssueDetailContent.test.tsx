@@ -124,6 +124,7 @@ type Layout = ComponentProps<(typeof import('./IssueDetailContent'))['default']>
 
 async function show({
   name = 'Sessions',
+  line = LINE,
   filled = true,
   showInBody = false,
   layout = 'panel' as Layout,
@@ -153,7 +154,7 @@ async function show({
     watchers: [],
     fields: filled
       ? [
-          { fieldId: 1, value: LINE, optionIds: [] },
+          { fieldId: 1, value: line, optionIds: [] },
           { fieldId: 2, value: 'demo-browser', optionIds: [] },
           { fieldId: 3, value: 7, optionIds: [] },
           { fieldId: 4, value: 'demo-note', optionIds: [] },
@@ -232,6 +233,14 @@ describe('IssueDetailContent session field', () => {
       });
     }
   }
+
+  it('shows neither the field nor a session for a wake-up alone', async () => {
+    await show({ line: 'later | 2026-01-01T09:00:00Z | Read the build', showInBody: true });
+    assert.ok(text().includes('demo-browser'));
+    assert.doesNotMatch(text(), /later|Read the build/);
+    assert.deepEqual(namesIn(textsOf('h3'), 'Sessions'), OTHER_NAMES);
+    assert.equal(sessionsPanel(), null);
+  });
 
   for (const name of ['Sessions', 'Sessões']) {
     it(`does not offer the empty field "${name}" in the menu that adds one`, async () => {

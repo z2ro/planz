@@ -96,7 +96,8 @@
       "proof": "Prova",
       "waiting": "Em espera",
       "waitingOnYou": "Esperando você",
-      "session": "Sessão"
+      "session": "Sessão",
+      "agenda": "Agenda"
     },
     "waitingOn": "Esperando {name}",
     "answeredWaiting": "Respondida, esperando o agente",
@@ -105,6 +106,7 @@
     "declaredAndProven": "{declared}% declarado · {proven}% provado",
     "missing": "Falta",
     "moreEntries": "+{count} a mais",
+    "checksAgain": "Volta a conferir",
     "showClosedSubtasks": "Mostrar encerradas ({count})",
     "hideClosedSubtasks": "Ocultar encerradas ({count})",
     "showClosedFronts": "Mostrar frentes encerradas ({count})",
