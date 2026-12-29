@@ -96,7 +96,8 @@
       "proof": "證明",
       "waiting": "等待中",
       "waitingOnYou": "等你處理",
-      "session": "工作階段"
+      "session": "工作階段",
+      "agenda": "行程"
     },
     "waitingOn": "等待 {name}",
     "answeredWaiting": "已回答，等待代理",
@@ -105,6 +106,7 @@
     "declaredAndProven": "宣告 {declared}% · 已證明 {proven}%",
     "missing": "缺少",
     "moreEntries": "還有 {count} 項",
+    "checksAgain": "再次檢查",
     "showClosedSubtasks": "顯示已關閉 ({count})",
     "hideClosedSubtasks": "隱藏已關閉 ({count})",
     "showClosedFronts": "顯示已關閉的主線 ({count})",

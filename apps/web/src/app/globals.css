@@ -107,6 +107,7 @@
   --map-front: oklch(0.5 0.14 255);
   --map-proof: oklch(0.5 0.11 155);
   --map-session: oklch(0.5 0.15 305);
+  --map-agenda: oklch(0.5 0.09 200);
   /* One pair for light and dark: .dark does not override it. */
   --pro: oklch(0.87 0.16 92);
   --pro-foreground: oklch(0.25 0.05 80);
@@ -184,6 +185,7 @@
   --map-front: oklch(0.76 0.12 255);
   --map-proof: oklch(0.8 0.13 155);
   --map-session: oklch(0.78 0.12 305);
+  --map-agenda: oklch(0.8 0.1 200);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.62 0 0);

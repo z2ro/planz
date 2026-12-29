@@ -64,6 +64,14 @@ function layout(issues: BoardIssue[]) {
     allIssues: issues,
     sort: { field: 'manual', dir: 'asc' },
     viewer: { name: 'Ada Example' },
+    agendas: new Map(
+      issues
+        .filter(({ fieldValues }) => fieldValues.length > 0)
+        .map(({ id }) => [
+          id,
+          [{ time: '2026-01-02T09:00:00Z', text: 'Look at it', scheduleOf: null }],
+        ]),
+    ),
     expandedFronts: new Set(),
     hiddenFronts: new Set(),
     showClosedFronts: false,
@@ -124,7 +132,7 @@ function longestName(): number {
     const { front: _, ...kinds } = read('workItems').map.kinds;
     return [...Object.values<string>(kinds), read('issueLinks').relations.blocks as string];
   });
-  assert.equal(names.length, LOCALES.length * 6);
+  assert.equal(names.length, LOCALES.length * 7);
   return Math.max(...names.map(cautiousWidth));
 }
 
@@ -174,6 +182,7 @@ describe('the arrows of the map', () => {
       waiting: ['var(--warning)', 2, '6 5'],
       waitingOnYou: ['var(--warning)', 2, '6 5'],
       session: ['var(--map-session)', 2, '6 5'],
+      agenda: ['var(--map-agenda)', 2, '6 5'],
     });
   });
 

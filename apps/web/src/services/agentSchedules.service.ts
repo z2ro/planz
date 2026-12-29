@@ -1,9 +1,11 @@
 import {
   keepPreviousData,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 import {
   listAgentSchedules,
@@ -49,6 +51,24 @@ export function useAgentSchedules(
     enabled,
     placeholderData: keepPreviousData,
     refetchInterval: pollWhilePending,
+  });
+}
+
+const ACTIVE_CRON: AgentScheduleFilter = { types: ['cron'], agentIds: [], statuses: ['active'] };
+const FIRST_100: PageParams = { page: 1, pageSize: 100 };
+
+const itemsOfAll = (pages: UseQueryResult<Page<AgentSchedule>>[]) =>
+  pages.flatMap((page) => page.data?.items ?? []);
+
+// The active cron schedules of several projects, the newest 100 of each. A project whose read
+// fails adds none.
+export function useActiveCronSchedules(projectKeys: string[]): AgentSchedule[] {
+  return useQueries({
+    queries: projectKeys.map((projectKey) => ({
+      queryKey: qk.agentSchedulePage(projectKey, { filter: ACTIVE_CRON, params: FIRST_100 }),
+      queryFn: () => listAgentSchedules(projectKey, ACTIVE_CRON, FIRST_100),
+    })),
+    combine: itemsOfAll,
   });
 }
 

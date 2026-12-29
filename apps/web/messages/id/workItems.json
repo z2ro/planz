@@ -96,7 +96,8 @@
       "proof": "Bukti",
       "waiting": "Menunggu",
       "waitingOnYou": "Menunggu Anda",
-      "session": "Sesi"
+      "session": "Sesi",
+      "agenda": "Agenda"
     },
     "waitingOn": "Menunggu {name}",
     "answeredWaiting": "Sudah dijawab, menunggu agen",
@@ -105,6 +106,7 @@
     "declaredAndProven": "{declared}% dinyatakan · {proven}% terbukti",
     "missing": "Belum ada",
     "moreEntries": "+{count} lagi",
+    "checksAgain": "Memeriksa lagi",
     "showClosedSubtasks": "Tampilkan yang ditutup ({count})",
     "hideClosedSubtasks": "Sembunyikan yang ditutup ({count})",
     "showClosedFronts": "Tampilkan front yang ditutup ({count})",

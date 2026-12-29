@@ -96,7 +96,8 @@
       "proof": "مدرک",
       "waiting": "در انتظار",
       "waitingOnYou": "منتظر شما",
-      "session": "نشست"
+      "session": "نشست",
+      "agenda": "برنامه"
     },
     "waitingOn": "منتظر {name}",
     "answeredWaiting": "پاسخ داده شده، منتظر ایجنت",
@@ -105,6 +106,7 @@
     "declaredAndProven": "اعلام‌شده {declared}% · اثبات‌شده {proven}%",
     "missing": "باقی‌مانده",
     "moreEntries": "+{count} مورد دیگر",
+    "checksAgain": "بررسی دوباره",
     "showClosedSubtasks": "نمایش بسته‌شده‌ها ({count})",
     "hideClosedSubtasks": "پنهان کردن بسته‌شده‌ها ({count})",
     "showClosedFronts": "نمایش جبهه‌های بسته ({count})",

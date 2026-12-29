@@ -96,7 +96,8 @@
       "proof": "Підтвердження",
       "waiting": "Очікування",
       "waitingOnYou": "Чекає на вас",
-      "session": "Сесія"
+      "session": "Сесія",
+      "agenda": "Розклад"
     },
     "waitingOn": "Очікується: {name}",
     "answeredWaiting": "Відповідь надано, очікується агент",
@@ -105,6 +106,7 @@
     "declaredAndProven": "{declared}% заявлено · {proven}% доведено",
     "missing": "Бракує",
     "moreEntries": "ще {count}",
+    "checksAgain": "Повторна перевірка",
     "showClosedSubtasks": "Показати закриті ({count})",
     "hideClosedSubtasks": "Приховати закриті ({count})",
     "showClosedFronts": "Показати закриті напрями ({count})",

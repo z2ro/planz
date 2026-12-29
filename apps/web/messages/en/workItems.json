@@ -96,7 +96,8 @@
       "proof": "Proof",
       "waiting": "Waiting",
       "waitingOnYou": "Waiting on you",
-      "session": "Session"
+      "session": "Session",
+      "agenda": "Agenda"
     },
     "waitingOn": "Waiting on {name}",
     "answeredWaiting": "Answered, waiting on the agent",
@@ -105,6 +106,7 @@
     "declaredAndProven": "{declared}% declared · {proven}% proven",
     "missing": "Missing",
     "moreEntries": "+{count} more",
+    "checksAgain": "Checks again",
     "showClosedSubtasks": "Show closed ({count})",
     "hideClosedSubtasks": "Hide closed ({count})",
     "showClosedFronts": "Show closed fronts ({count})",

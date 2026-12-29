@@ -112,6 +112,7 @@ const build = (issues: BoardIssue[], options: Partial<Parameters<typeof buildIss
     allIssues: issues,
     sort: { field: 'manual', dir: 'asc' },
     viewer,
+    agendas: new Map(),
     expandedFronts: new Set(),
     hiddenFronts: new Set(),
     showClosedFronts: false,
@@ -539,6 +540,48 @@ describe('buildIssueMap', () => {
   it('gives a front room for the closed count only when it has one', () => {
     const { nodes } = build([issue(1), issue(2), issue(3, { parentId: 2, columnId: DONE })]);
     assert.ok(frontOf(nodes, 1).height < frontOf(nodes, 2).height);
+  });
+
+  it('puts the agenda after the sessions, with room for three lines at most', () => {
+    const entries = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        time: `2026-01-02T0${index}:00:00Z`,
+        text: `Step ${index}`,
+        scheduleOf: null,
+      }));
+    const issues = [
+      issue(1, { fieldValues: [inSessions(IDLE, RUNNING)] }),
+      issue(2, { parentId: 1 }),
+      issue(3),
+    ];
+    const { nodes, edges } = build(issues, {
+      agendas: new Map([
+        [1, entries(5)],
+        [2, entries(3)],
+        [3, entries(1)],
+      ]),
+    });
+    const agendaOf = (id: number) => {
+      const node = byId(nodes, `agenda:${id}`);
+      assert.ok(node.kind === 'agenda');
+      return node;
+    };
+    assert.deepEqual(agendaOf(1).entries, entries(3));
+    assert.deepEqual(
+      [1, 2, 3].map((id) => agendaOf(id).leftOut),
+      [2, 0, 0],
+    );
+    const session = byId(nodes, 'session:1:1');
+    assert.equal(agendaOf(1).x, session.x);
+    assert.ok(agendaOf(1).y >= session.y + session.height);
+    assert.equal(agendaOf(3).y, byId(nodes, 'issue:3').y);
+    assert.equal(agendaOf(1).height, agendaOf(2).height);
+    assert.ok(agendaOf(3).height < agendaOf(2).height);
+    assertNoOverlap(nodes);
+    assert.deepEqual(
+      edges.filter(({ kind }) => kind === 'agenda').map(({ source, target }) => [source, target]),
+      [1, 2, 3].map((id) => [`issue:${id}`, `agenda:${id}`]),
+    );
   });
 
   it('gives a front that can be paused room for the button, beside the closed count or not', () => {

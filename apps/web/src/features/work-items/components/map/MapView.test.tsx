@@ -11,6 +11,8 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import { SyncProvider } from '@/context/syncContext';
 import * as auth from '@/lib/auth-client';
+import { qk } from '@/services/queryKeys';
+import { formatDateTime, formatTime, setDisplayTimezone } from '@/utils/dates';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
 import { defaultViewSettings } from '@/utils/viewSettings';
 import common from '../../../../../messages/en/common.json';
@@ -33,6 +35,7 @@ const replacedGlobals = [
   'localStorage',
   'fetch',
   'ResizeObserver',
+  'IntersectionObserver',
   'cancelAnimationFrame',
   'IS_REACT_ACT_ENVIRONMENT',
 ];
@@ -40,6 +43,9 @@ let saved: Map<string, PropertyDescriptor | undefined>;
 let root: Root;
 let client: QueryClient;
 let opened: number[];
+let requests: URL[];
+let schedules: () => Response;
+let boardRev: string;
 
 const issue = (id: number, patch: object = {}) =>
   ({
@@ -55,9 +61,16 @@ const issue = (id: number, patch: object = {}) =>
     ...patch,
   }) as unknown as BoardIssue;
 
-async function show(issues: BoardIssue[], readOnly = true) {
+async function show(issues: BoardIssue[], readOnly = true, permissions = {}) {
   const project = {
-    project: { id: 1, name: 'Demo', subtasksEnabled: true, checklistsEnabled: true },
+    project: {
+      id: 1,
+      key: 'DEMO',
+      ref: 'team.DEMO',
+      name: 'Demo',
+      subtasksEnabled: true,
+      checklistsEnabled: true,
+    },
     columns: [
       { id: 1, name: 'Todo', stateType: 'unstarted', color: '#888888' },
       { id: 2, name: 'Done', stateType: 'completed', color: '#888888' },
@@ -67,7 +80,7 @@ async function show(issues: BoardIssue[], readOnly = true) {
       { id: 6, name: 'Esperando', fieldType: 'text', options: [] },
       { id: 7, name: 'Pergunta', fieldType: 'text', options: [] },
     ],
-    permissions: { work_items: { edit: true } },
+    permissions: { work_items: { edit: true }, ...permissions },
     viewer: { role: 'member' },
     issues,
   } as unknown as ProjectDetail;
@@ -129,6 +142,32 @@ function measureCards() {
     disconnect() {}
   };
 }
+const READS_SCHEDULES = { agent_schedules: { read: true } };
+const schedule = (id: number, name: string, nextRunAt: string) => ({
+  id,
+  projectId: 1,
+  name,
+  type: 'cron',
+  prompt: '',
+  cron: '0 9 * * *',
+  status: 'active',
+  supported: true,
+  nextRunAt,
+});
+const answerWith = (...items: object[]) => {
+  schedules = () => Response.json({ items, total: items.length, page: 1, pageSize: 100 });
+};
+const scheduleReads = () =>
+  requests.filter(({ pathname }) => pathname.endsWith('/agent-schedules'));
+const agendaCard = () => document.querySelector<HTMLElement>('.react-flow__node-agenda');
+const agendaRows = () =>
+  [...(agendaCard()?.querySelectorAll('time') ?? [])].map((time) => [
+    time.textContent,
+    time.nextElementSibling?.textContent,
+  ]);
+const inTime = (ms: number) => new Date(Date.now() + ms).toISOString();
+const DAY = 24 * 60 * 60_000;
+const settle = (ms = 20) => act(async () => new Promise((done) => setTimeout(done, ms)));
 const click = (text: string) => act(async () => button(text).click());
 
 describe('MapView', () => {
@@ -137,17 +176,25 @@ describe('MapView', () => {
       replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
     );
     const dom = new JSDOM('<div id="root"></div>', { url: 'http://web.test' });
+    class Observer {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
     const globals: Record<string, unknown> = {
       window: dom.window,
       document: dom.window.document,
       navigator: dom.window.navigator,
       localStorage: dom.window.localStorage,
-      fetch: async () => Response.json({ revs: {} }),
-      ResizeObserver: class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
+      fetch: async (input: string) => {
+        const url = new URL(input);
+        requests.push(url);
+        return url.pathname.endsWith('/agent-schedules')
+          ? schedules()
+          : Response.json({ revs: { 'board:1': boardRev } });
       },
+      ResizeObserver: Observer,
+      IntersectionObserver: Observer,
       cancelAnimationFrame: () => {},
       IS_REACT_ACT_ENVIRONMENT: true,
     };
@@ -155,6 +202,9 @@ describe('MapView', () => {
       Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     }
     opened = [];
+    requests = [];
+    schedules = () => Response.json({ items: [], total: 0, page: 1, pageSize: 100 });
+    boardRev = '1';
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     root = createRoot(document.getElementById('root')!);
   });
@@ -194,6 +244,129 @@ describe('MapView', () => {
     assert.match(card.textContent, /Main session \(opens in a new tab\).*Idle.*ago.*demo-laptop$/);
     await act(async () => card.click());
     assert.deepEqual(opened, []);
+  });
+
+  it('shows the wake-ups and the schedules of an issue, soonest first, on a card that opens nothing', async () => {
+    const [first, second, third, fourth] = [1, 2, 3, 4].map((days) => inTime(days * DAY));
+    answerWith(
+      schedule(1, 'DEMO-1: read the metrics', second),
+      schedule(2, 'Daily summary', inTime(DAY / 2)),
+      schedule(3, 'DEMO-1: close it', fourth),
+    );
+    const lines = `later | ${third} | Read the build\nlater | ${first} |`;
+    await show([issue(1, inSession(lines))], false, READS_SCHEDULES);
+    await settle();
+    assert.deepEqual(agendaRows(), [
+      [formatDateTime(first), workItems.map.checksAgain],
+      [formatDateTime(second), 'DEMO-1: read the metrics'],
+      [formatDateTime(third), 'Read the build'],
+    ]);
+    const card = agendaCard()!;
+    assert.ok(card.textContent.endsWith('+1 more'));
+    assert.ok(card.querySelector('svg.lucide-clock-3'));
+    assert.equal(card.querySelector('[title="Read the build"]')?.tagName, 'SPAN');
+    assert.equal(card.querySelectorAll('button').length, 0);
+    const links = [...card.querySelectorAll('a')];
+    assert.deepEqual(
+      links.map((link) => [link.title, new URL(link.href).pathname.endsWith('/agents/schedules')]),
+      [['DEMO-1: read the metrics', true]],
+    );
+    await act(async () => card.querySelector('time')!.click());
+    assert.deepEqual(opened, []);
+    assert.ok(button('Issue 1'));
+
+    const [read, ...more] = scheduleReads();
+    assert.deepEqual(more, []);
+    assert.ok(read.pathname.endsWith('/projects/team.DEMO/agent-schedules'));
+    assert.deepEqual(Object.fromEntries(read.searchParams), {
+      page: '1',
+      pageSize: '100',
+      type: 'cron',
+      status: 'active',
+    });
+  });
+
+  it('shows only the hour of a time that is today', async () => {
+    const now = spyOn(Date, 'now').mockImplementation(() => Date.parse('2026-01-01T12:00:00Z'));
+    const RealDate = Date;
+    setDisplayTimezone('UTC');
+    globalThis.Date = class extends RealDate {
+      constructor(...args: unknown[]) {
+        super(...((args.length ? args : ['2026-01-01T12:00:00Z']) as [string]));
+      }
+    } as DateConstructor;
+    try {
+      const lines = 'later | 2026-01-01T15:30:00Z | Today\nlater | 2026-01-02T15:30:00Z | Then';
+      await show([issue(1, inSession(lines))], false);
+      const [[today], [then]] = agendaRows();
+      assert.equal(today, formatTime('2026-01-01T15:30:00Z'));
+      assert.equal(then, formatDateTime('2026-01-02T15:30:00Z'));
+      assert.match(then!, /Jan 2/);
+      assert.doesNotMatch(today!, /Jan/);
+    } finally {
+      globalThis.Date = RealDate;
+      setDisplayTimezone('');
+      now.mockRestore();
+    }
+  });
+
+  it('drops each line when its time passes, then the card, without a request', async () => {
+    answerWith(schedule(1, 'DEMO-1: soon', inTime(900)));
+    const lines = `later | ${inTime(400)} | First\nlater | ${inTime(-DAY)} | Over`;
+    await show([issue(1, inSession(lines))], false, READS_SCHEDULES);
+    await settle();
+    const texts = () => agendaRows().map(([, text]) => text);
+    assert.deepEqual(texts(), ['First', 'DEMO-1: soon']);
+    await settle(500);
+    assert.deepEqual(texts(), ['DEMO-1: soon']);
+    await settle(500);
+    assert.equal(agendaCard(), null);
+    assert.equal(scheduleReads().length, 1);
+  });
+
+  it('reads the schedules again when the board of their project moves', async () => {
+    await show([issue(1)], false, READS_SCHEDULES);
+    await settle();
+    assert.equal(agendaCard(), null);
+    answerWith(schedule(1, 'DEMO-1: read the metrics', inTime(DAY)));
+    boardRev = '2';
+    await act(async () => client.invalidateQueries({ queryKey: qk.syncRevs }));
+    await settle();
+    assert.equal(scheduleReads().length, 2);
+    assert.ok(agendaCard());
+  });
+
+  it('shows the wake-ups alone without the right to read schedules, or when their read fails', async () => {
+    const wakes = [issue(1, inSession(`later | ${inTime(DAY)} | Read the build`))];
+    const onlyWakeUp = () =>
+      assert.deepEqual(
+        agendaRows().map(([, text]) => text),
+        ['Read the build'],
+      );
+    answerWith(schedule(1, 'DEMO-1: read the metrics', inTime(DAY / 2)));
+    await show(wakes, false);
+    await settle();
+    onlyWakeUp();
+    assert.equal(scheduleReads().length, 0);
+
+    schedules = () => Response.json({ error: 'Broken' }, { status: 500 });
+    await show(wakes, false, READS_SCHEDULES);
+    await settle();
+    assert.equal(scheduleReads().length, 1);
+    onlyWakeUp();
+    assert.doesNotMatch(document.body.textContent ?? '', /Broken|error/i);
+  });
+
+  it('shows no agenda on a public map, nor in its legend, and asks for no schedule', async () => {
+    const wakes = [issue(1, inSession(`later | ${inTime(DAY)} | Read the build`))];
+    const { agenda } = workItems.map.kinds;
+    await show(wakes, true, READS_SCHEDULES);
+    await settle();
+    assert.equal(agendaCard(), null);
+    assert.ok(!document.body.textContent?.includes(agenda));
+    assert.equal(scheduleReads().length, 0);
+    await show([issue(1)], false);
+    assert.ok(document.body.textContent?.includes(agenda));
   });
 
   it('opens the issue of a session without a link', async () => {
