@@ -2,12 +2,19 @@
 
 # planz
 
-**See all your work, and the work of your AI agents, on one map.**
+### Your work and your AI agents, on one map
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/map-dark.png" />
-  <img src="assets/screenshots/map-light.png" alt="The map: a front, its items, the proof of each item, a question that waits on you, and an item that blocks another" width="100%" />
-</picture>
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-1f63b5?style=flat-square)](LICENSE)
+[![Self-hosted with Docker](https://img.shields.io/badge/self--hosted-Docker-1f7a45?style=flat-square)](#run-it)
+[![Works with AI agents over MCP](https://img.shields.io/badge/AI%20agents-MCP-7440a8?style=flat-square)](docs/ai-agent-guide.md)
+[![Based on It's a Plan](https://img.shields.io/badge/based%20on-It's%20a%20Plan-93600a?style=flat-square)](https://github.com/croffasia/itsaplan)
+
+**[Run it](#run-it)** ·
+**[How it works](#how-the-flow-works)** ·
+**[First front](#create-your-first-front)** ·
+**[Read the map](#read-the-map)** ·
+**[Answer an agent](#answer-from-the-map)** ·
+**[Guide for AI agents](docs/ai-agent-guide.md)**
 
 </div>
 
@@ -15,26 +22,23 @@ planz is a modified version of [It's a Plan](https://github.com/croffasia/itsapl
 issue tracker you run on your own server. It adds a **map** that answers four questions without
 opening an issue:
 
-- What is each line of work for, and how far is it?
-- What is proven, and what is missing?
-- What blocks what?
-- What waits on me?
+| 🎯 Goal | ✅ Proof | ⛔ Order | 🔔 You |
+| :-: | :-: | :-: | :-: |
+| What is each line of work for, and how far is it? | What is proven, and what is missing? | What blocks what? | What waits on me? |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/map-dark.png" />
+  <img src="assets/screenshots/map-light.png" alt="The map: a front, its items, the proof of each item, a question that waits on you, and an item that blocks another" width="100%" />
+</picture>
 
 The rest of the tracker works as in the original: boards, timelines, docs, AI agents, the API and
 the MCP server. This is not an official release of It's a Plan. See
 [what this version adds](#what-this-version-adds).
 
-## Contents
-
-- [Run it](#run-it)
-- [How the flow works](#how-the-flow-works)
-- [Set up a project](#set-up-a-project)
-- [Create your first front](#create-your-first-front)
-- [Read the map](#read-the-map)
-- [Answer from the map](#answer-from-the-map)
-- [Let an agent ask you](#let-an-agent-ask-you)
-- [Optional: sessions and agenda](#optional-sessions-and-agenda)
-- [Reference](#reference)
+> [!TIP]
+> **Let your AI do the setup.** Tell it: *"Read
+> https://github.com/z2ro/planz/blob/main/docs/ai-agent-guide.md and set up planz for me."* The guide
+> installs planz, creates a sample project and connects the agent.
 
 ## Run it
 
@@ -58,10 +62,10 @@ Ports 3000 and 3001 have to be free. For other ports, change `API_PORT` together
 > Keep `--build`, and do not choose "Try it" in the setup. Otherwise Docker downloads the images of
 > the original project, which do not have the map.
 >
-> planz has the same Docker Compose name and image names as the original. On a machine that already
-> runs It's a Plan it takes over that instance and its data. To keep the two apart, do all three
-> before the first start: set `VERSION=planz` in `.env`, use other ports, and add `-p planz` after
-> each `docker compose`.
+> planz has the same Docker Compose name and image names as the original. On a machine that runs
+> It's a Plan, or still has its data, it takes over that instance and its data. To keep the two apart, do this
+> before the first start: add `VERSION=planz` and `COMPOSE_PROJECT_NAME=planz` to `.env`, and use other
+> ports.
 
 To update, run `git pull` and then `docker compose up -d --build`. The update notice inside the app is
 about the original project, not about planz.
@@ -83,15 +87,22 @@ lists what is in it and how to turn it off.
 | **Waiting** | Who the item needs, and for what | Two custom fields |
 | **Blocks** | An item that has to come first | A "blocks" link between two issues |
 
-The work goes in a loop:
+```mermaid
+flowchart LR
+  P["📝 <b>Plan</b><br/>front, items, proof"] --> W["🔨 <b>Work</b><br/>an item nothing blocks"]
+  W --> R["✅ <b>Prove</b><br/>tick what was seen"]
+  R -->|proof complete| C["🏁 <b>Close</b>"]
+  R -->|something missing| W
+  W -->|a decision is needed| A["🔔 <b>Ask</b><br/>the card lights up"]
+  A --> Y["💬 <b>Answer</b><br/>from the map"]
+  Y --> W
+  C -->|next item| W
+```
 
-1. **Plan.** Create the front, its items, and the proof of each item before the work starts.
-2. **Work.** A person or an agent takes an item that nothing blocks.
-3. **Prove.** Tick a proof entry only when it was seen to be true, and say where in a comment.
-4. **Ask.** When a decision is needed, set the two waiting fields. The card lights up on the map of
-   that person.
-5. **Answer.** The person answers from the map, and the work goes on.
-6. **Close.** Move the item to done. Closed items fold away.
+- **Plan.** Create the front, its items, and the proof of each item before the work starts.
+- **Prove.** Tick a proof entry only when it was seen to be true, and say where in a comment.
+- **Ask.** Set the two waiting fields. The card lights up on the map of that person.
+- **Close.** Move the item to done. Closed items fold away.
 
 ## Set up a project
 
@@ -135,14 +146,18 @@ one result that you can check.
 
 ## Read the map
 
-| On the map | What it means |
-| --- | --- |
-| Percentage on a card | The one of the `Status` line. Without that line, the part of the proof that is ticked |
-| `n% declared · m% proven` | The `Status` line and the checklist disagree. One of them is out of date |
-| **Proof** card | Up to three entries that are done and three that are missing |
-| **Waiting on you** card | The issue needs you. It has a strong border |
-| **Waiting on …** card | The issue needs somebody else |
-| **Blocks** arrow | The first issue has to be done before the second |
+<table>
+<tr><th width="300">On the map</th><th align="left">What it means</th></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/front-dark.png"><img src="assets/map/front-light.png" alt="A front card" width="270"></picture></td><td><b>Front.</b> The goal, the state, the percentage and how many items are done. The percentage is the one of the <code>Status</code> line. Without that line it is the part of the proof that is ticked.<br><br><code>n% declared · m% proven</code> means that the line and the checklist disagree: one of them is out of date.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/item-dark.png"><img src="assets/map/item-light.png" alt="An item card" width="270"></picture></td><td><b>Item.</b> One step of the front, with its own goal, state and percentage.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/proof-dark.png"><img src="assets/map/proof-light.png" alt="A proof card" width="270"></picture></td><td><b>Proof.</b> Up to three entries that are done and three that are missing.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/waiting-on-you-dark.png"><img src="assets/map/waiting-on-you-light.png" alt="A card that waits on you" width="270"></picture></td><td><b>Waiting on you.</b> The issue needs your answer. You can give it right here.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/waiting-dark.png"><img src="assets/map/waiting-light.png" alt="A card that waits on somebody else" width="270"></picture></td><td><b>Waiting on somebody else.</b> Who the issue needs, and for what.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/session-dark.png"><img src="assets/map/session-light.png" alt="A session card" width="270"></picture></td><td><b>Session.</b> A coding session that works on the issue. <a href="#optional-sessions-and-agenda">Optional</a>.</td></tr>
+<tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/map/agenda-dark.png"><img src="assets/map/agenda-light.png" alt="An agenda card" width="270"></picture></td><td><b>Agenda.</b> When the work goes on, and why. <a href="#optional-sessions-and-agenda">Optional</a>.</td></tr>
+</table>
+
+The red **Blocks** arrow goes from the item that has to be done first to the one that waits for it.
 
 - The **Front** menu hides the fronts you do not follow. The choice is kept in your browser.
 - Closed items and closed fronts are hidden. Each has a button that shows them.
@@ -164,13 +179,15 @@ After you answer, the card says **Answered, waiting on the agent** until the age
 
 ## Let an agent ask you
 
-Any [AI agent of the project](docs/runner.md) can use this flow. Give it this text as part of its
-instructions, with your username in place of `ada`:
+Any [AI agent of the project](docs/runner.md) can use this flow. The
+[guide for AI agents](docs/ai-agent-guide.md) teaches all of it. For questions alone, give the agent
+this text as part of its instructions, with your username in place of `ada`:
 
 ```text
 When you need a decision, do these three things on the issue:
 
-1. Write a comment that mentions @ada, asks one question, and ends with one of these lines:
+1. Write a new comment, not a reply, that mentions @ada, asks one question, and ends with one of
+   these lines:
    Approved = <what you will do after a yes>
    Answer on this card
 2. Set the field "Waiting on" to ada.
@@ -199,6 +216,9 @@ Your answer starts the agent while its "React to mentions" setting is on, which 
 The map can also show coding sessions and planned times. planz only displays them: a script of yours
 writes the lines. Create the fields you want and leave out the others.
 
+<details>
+<summary><b>Fields and line formats</b></summary>
+
 | Field | Type | What you see |
 | --- | --- | --- |
 | `Sessions` | Text | Session cards, agenda entries, and the **Sessions** page |
@@ -223,7 +243,8 @@ shop!12 | approved | 2026-01-05T09:30:00Z | https://git.example.com/shop/12
 
 - **Session:** kind, state, since, machine, repository, branch, link. The kind is `main`, `implement`
   or `review`. The state is `running`, `queued` or `idle`. The kind, the state, the time and
-  the machine are required. The repository, the branch and the link may be empty, but keep their `|`. Only links to `https://claude.ai/` are opened.
+  the machine are required. The repository, the branch and the link may be empty, but keep their
+  `|`. Only links to `https://claude.ai/` are opened.
 - **Agenda:** the word `later`, the time and the reason. The entry leaves the map when its time
   passes. A schedule of the project shows there too when its name has the key of the issue.
 
@@ -231,6 +252,8 @@ planz can also show the conversation of a session. This needs a key as an eighth
 line, files that your script writes, and `SESSION_TALK_DIR` set on the `web` service with that folder
 mounted. `docker-compose.yml` does neither. See [`apps/web/.env.example`](apps/web/.env.example),
 and [`sessionTalk.ts`](apps/web/src/utils/sessionTalk.ts) for the form of the files.
+
+</details>
 
 > [!WARNING]
 > Whoever may read an issue may read these fields and conversations. Keep secrets out of them. A
@@ -251,8 +274,9 @@ dates.
 
 ### Documentation of the tracker
 
-These pages come from the original project. Commands that download ready images give you the original
-version, without the map.
+The [guide for AI agents](docs/ai-agent-guide.md) is about planz. The pages below come from the
+original project. Commands in them that download ready images give you the original version, without
+the map.
 
 - [Self-hosting](docs/self-hosting.md)
 - [Local development](docs/development.md)
