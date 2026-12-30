@@ -1,8 +1,9 @@
 <div align="center">
 
-# planz
-
-### Your work and your AI agents, on one map
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/map/banner-dark.svg" />
+  <img src="assets/map/banner-light.svg" alt="planz: your work and your AI agents, on one map" width="100%" />
+</picture>
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-1f63b5?style=flat-square)](LICENSE)
 [![Self-hosted with Docker](https://img.shields.io/badge/self--hosted-Docker-1f7a45?style=flat-square)](#run-it)
