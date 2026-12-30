@@ -99,7 +99,7 @@ describe('findIssueQuestion', () => {
       '@ada **Resumo de 30/12**',
       '**@ada** Resumo diário',
       '## Daily summary @ada',
-      '@ada\n\nSummary of today',
+      '@ada\n\nSummary of Dec 30',
     ]) {
       const summary = comment(2, 'a-build', `${line}\n\nAll done.\nApproved = deploy`);
       assert.equal(find([asked, summary]).question?.id, 1, line);
@@ -107,6 +107,16 @@ describe('findIssueQuestion', () => {
     }
     const about = comment(2, 'a-build', '@ada Posso mudar o resumo de 30/12?');
     assert.equal(find([asked, about]).question?.id, 2);
+  });
+
+  it('takes a question that begins like a summary but has no date', () => {
+    const asked = comment(1, 'a-build', '@ada which plan?');
+    const costs = comment(2, 'a-build', '@ada Resumo de custos: qual plano?');
+    assert.equal(find([asked, costs]).question?.id, 2);
+    const approvable = { ...costs, body: `${costs.body}\n\nAprovado = o menor` };
+    const found = find([asked, approvable]);
+    assert.equal(found.question?.id, 2);
+    assert.deepEqual(found.ending, { word: 'Aprovado', meaning: 'o menor' });
   });
 
   it('reads the last line that is not empty', () => {

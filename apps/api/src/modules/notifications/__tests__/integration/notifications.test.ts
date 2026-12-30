@@ -1261,7 +1261,7 @@ describe('telegram notifications', () => {
       issue.id,
       `Resumo de 28/12: ${SECRET} @${owner.username}\n\n**Dois** [planos](https://x.test/p) <i>prontos</i>. Qual?\n\n${SECRET}`,
     );
-    for (const line of ['Resumo diário', 'Summary of today', '## Daily summary'])
+    for (const line of ['Resumo diário', 'Summary of Dec 30', '## Daily summary'])
       await comment(asAgent, issue.id, `@${owner.username} ${line}`);
 
     const url = `${linkOf(project, issue.identifier)}#comment-${sent.id}`;
@@ -1274,6 +1274,16 @@ describe('telegram notifications', () => {
     });
     for (const row of rows.slice(1))
       expect(row.payload.text).toBe(`📋 Resumo do dia · Frente 20\n\n${issue.identifier} Resumos`);
+  });
+
+  it('sends a question that begins like a summary but has no date', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    for (const ending of ['', '\n\nAprovado = o menor'])
+      await comment(asAgent, issue.id, `@${owner.username} Resumo de custos: qual plano?${ending}`);
+
+    const text = `🔴 Precisa de você\n\nResumo de custos: qual plano?\n\n${issue.identifier} Task`;
+    expect((await queued()).map(({ payload }) => payload.text)).toEqual([text, text]);
   });
 
   it('cuts a long summary at 300 characters with an ellipsis when no sentence ends', async () => {

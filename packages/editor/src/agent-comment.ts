@@ -6,7 +6,15 @@ import { MENTION_RE } from './rules';
 const LEADING_MENTIONS_RE = new RegExp(
   `^(?:[\\s*,:—–-]*${MENTION_RE.source})+(?:\\*\\*)?[\\s,:—–-]*`,
 );
-const SUMMARY_RE = /^(?:Resumo de |Resumo diário|Summary of |Daily summary)/;
+const MONTH_PT =
+  '(?:janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
+const MONTH_EN =
+  '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+const DAY = `(?:\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}º? de ${MONTH_PT}|${MONTH_EN} \\d{1,2})(?!\\w)`;
+// "Resumo de custos: qual plano?" is a question, so "Resumo de" and "Summary of" need a date.
+const SUMMARY_RE = new RegExp(
+  `^(?:(?:Resumo de|Summary of) (?=${DAY})|Resumo diário|Daily summary)`,
+);
 const QUESTION_RE = /^[^?]*\?/;
 
 // A code span, which keeps its text, or an HTML comment. An unclosed comment matches to the end
@@ -90,7 +98,7 @@ const SENTENCES_RE = /^.{80,}[.!?…](?= )/u;
 
 // The main sentence of a daily summary, as plain text: its first paragraph, or the text after the
 // date when nothing follows the first line. '' when there is none. A text over `max` characters
-// ends with its last sentence that fits, and is returned whole when only a short one does.
+// ends with its last sentence that fits, and is returned whole when none over 80 characters does.
 export function summarySentence(body: string, max: number): string {
   const { line, rest } = splitFirstLine(body);
   const start = rest.findIndex(hasText);

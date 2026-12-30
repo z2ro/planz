@@ -10,8 +10,28 @@ describe('readFirstLine', () => {
       'Resumo de 30/12 @zero',
       '**@zero** Resumo diário',
       '<!-- x --> ## Daily summary',
+      'Resumo de 2026-12-30: pronto?',
+      'Resumo de 30/12/2026',
+      'Resumo de 30 de dezembro',
+      'Resumo de 1º de março',
+      'Summary of Dec 30',
+      'Summary of **December 30**, 2026',
     ])
       expect(readFirstLine(`${line}\n\nText?`)).toEqual({ summary: true, question: null });
+  });
+
+  it('takes a first line without a date for a question', () => {
+    for (const line of [
+      'Resumo de custos: qual plano?',
+      'Resumo de 3 planos: qual?',
+      'Resumo de 2-3 planos: qual?',
+      'Resumo de 3 de maiores custos: qual?',
+      'Summary of costs: which plan?',
+      'Summary of version 2.0: ship it?',
+      'Summary of Decisions 30: which?',
+    ])
+      for (const ending of ['', '\n\nAprovado = publicar'])
+        expect(readFirstLine(`@zero ${line}${ending}`)).toEqual({ summary: false, question: line });
   });
 
   it('takes a question about a summary for a question', () => {
