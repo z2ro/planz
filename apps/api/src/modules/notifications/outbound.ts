@@ -17,6 +17,7 @@ import {
   type DeliveryPayload,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
+import { readFirstLine, summarySentence } from '@repo/editor';
 import { composeEmail, isAccountDeactivated, savedLocales } from '@repo/auth';
 import {
   DEFAULT_LOCALE,
@@ -34,7 +35,7 @@ import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
 import { isProjectAgent } from '#modules/agents/core/service';
-import { issueFront, issueWait, readFirstLine, type IssueWait } from './agent-comment';
+import { issueFront, issueWait, type IssueWait } from './agent-comment';
 import type { EventType, NewNotificationRow } from './service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
@@ -169,21 +170,21 @@ const AGENT_WORDS = {
   'pt-BR': { question: 'Precisa de você', summary: 'Resumo do dia', front: 'Frente' },
 };
 
-// Telegram copy of a mention in an agent's comment: a question to the reader, or the daily
-// summary when `question` is null. The rest of the comment stays out of the message.
+// Telegram copy of a mention in an agent's comment: a question to the reader, or the main
+// sentence of a daily summary, '' for none. The rest of the comment stays out of the message.
 function agentTelegramPayload(
   locale: Locale,
-  question: string | null,
+  about: 'question' | 'summary',
+  sentence: string,
   front: string | null,
   ref: string,
   title: string,
   url: string,
 ): DeliveryPayload {
   const words = AGENT_WORDS[locale === 'pt-BR' ? 'pt-BR' : 'en'];
-  const emoji = question === null ? '📋' : '🔴';
-  const kind = question === null ? words.summary : words.question;
+  const emoji = about === 'summary' ? '📋' : '🔴';
   const where = front === null ? '' : ` · ${words.front} ${front}`;
-  const chars = [...(question ?? '')];
+  const chars = [...sentence];
   const cut =
     chars.length > QUOTE_MAX
       ? `${chars
@@ -191,14 +192,14 @@ function agentTelegramPayload(
           .join('')
           .trimEnd()}…`
       : chars.join('');
-  const asked = cut.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(locale));
+  const said = cut.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(locale));
   const link = `<a href="${escapeHtml(url)}">${escapeHtml(ref)}</a>`;
   const paragraphs = (...parts: string[]) => parts.filter(Boolean).join('\n\n');
   return {
-    text: paragraphs(`${emoji} ${kind}${where}`, asked, `${ref} ${title}`),
+    text: paragraphs(`${emoji} ${words[about]}${where}`, said, `${ref} ${title}`),
     html: paragraphs(
-      `${emoji} <b>${kind}</b>${where}`,
-      asked && `<b>${escapeHtml(asked)}</b>`,
+      `${emoji} <b>${words[about]}</b>${where}`,
+      said && (about === 'summary' ? escapeHtml(said) : `<b>${escapeHtml(said)}</b>`),
       `${link} ${escapeHtml(title)}`,
     ),
     url,
@@ -391,16 +392,18 @@ async function composeMessages(
     if (!comment.actorUserId) return 'plain';
     byAgent ??= isProjectAgent(issueRow.projectId, comment.actorUserId);
     if (!(await byAgent)) return 'plain';
-    const line = readFirstLine(comment.body ?? '');
-    let question = line.question;
-    if (!line.summary && question === null) {
+    const body = comment.body ?? '';
+    const { summary, question } = readFirstLine(body);
+    let sentence = summary ? summarySentence(body, QUOTE_MAX) : question;
+    if (sentence === null) {
       const waiting = await (wait ??= issueWait(issueRow.projectId, issueId));
       const names = [reader.username, reader.name].map((own) => own?.trim().toLowerCase());
-      if (waiting && names.includes(waiting.name)) question = waiting.question;
+      if (waiting && names.includes(waiting.name)) sentence = waiting.question;
       else return comment.replyToId === null ? 'plain' : null;
     }
     const { front: number, title } = await (front ??= issueFront(issueId, issueRow.title));
-    return agentTelegramPayload(locale, question, number, issueKey, title, url);
+    const about = summary ? 'summary' : 'question';
+    return agentTelegramPayload(locale, about, sentence, number, issueKey, title, url);
   };
 
   return {

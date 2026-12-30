@@ -6,54 +6,8 @@ import {
   issueFieldValue,
   MAX_SUBTASK_DEPTH,
 } from '@repo/db';
-import { MENTION_RE } from '@repo/editor';
+import { plainFirstLine } from '@repo/editor';
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
-
-// What an agent's comment asks of the person it mentions, read from its first line, and the
-// front its issue belongs to. The Telegram message shows these and no other part of the comment.
-
-const LEADING_MENTIONS_RE = new RegExp(
-  `^(?:[\\s*,:—–-]*${MENTION_RE.source})+(?:\\*\\*)?[\\s,:—–-]*`,
-);
-const SUMMARY_RE = /^(?:Resumo de |Resumo diário|Summary of |Daily summary)/;
-const QUESTION_RE = /^[^?]*\?/;
-
-// A code span, which keeps its text, or an HTML comment. An unclosed comment matches to the end
-// and is kept, so a text of unclosed openers is scanned once.
-const HTML_COMMENT_RE = /`[^`\n]*`|<!--[\s\S]*?(?:-->|$)/g;
-
-// A code span, a link or an image, an autolink, a bare URL, an address without http, bold and a
-// lone backtick. A label may hold one level of brackets. A URL ends before the punctuation of
-// its sentence. An unclosed link stops at the next unclosed [, so a text of unclosed openers is
-// scanned once.
-const MARKUP_RE =
-  /`([^`]*)`|!?\[((?:[^[\]]|\[[^[\]]*\])*)\]\((?:[^()[]|\([^()[]*\))*\)| ?<https?:[^<>\s]*>| ?\bhttps?:\/\/\S*[^\s?!.,:;)*"'”»]|\b((?:www\.|ftp:\/\/)\S*[^\s?!.,:;)*"'”»])|\*{2,}|`/gi;
-
-// Stands for a `?` inside code or a shown address while the end of the question is looked for.
-const INNER_QUESTION_MARK = '\uE000';
-
-function withoutMarkup(line: string): string {
-  return line.replace(MARKUP_RE, (_match, code?: string, label?: string, address?: string) => {
-    const kept = code ?? address;
-    if (kept !== undefined) return kept.replaceAll('?', INNER_QUESTION_MARK);
-    return label === undefined ? '' : withoutMarkup(label);
-  });
-}
-
-const shown = (text: string) => text.replaceAll(INNER_QUESTION_MARK, '?').trim();
-
-function firstLine(text: string): string {
-  const visible = text.replace(HTML_COMMENT_RE, (match) => (match.endsWith('-->') ? '' : match));
-  const [line = ''] = visible.replace(LEADING_MENTIONS_RE, '').trimStart().split('\n', 1);
-  return withoutMarkup(line.replace(/^(?:#{1,6}|>|[-*]) +/, '')).trim();
-}
-
-export function readFirstLine(body: string): { summary: boolean; question: string | null } {
-  const line = firstLine(body);
-  const summary = SUMMARY_RE.test(line);
-  const question = summary ? undefined : QUESTION_RE.exec(line)?.[0];
-  return { summary, question: question ? shown(question) : null };
-}
 
 // The web finds these fields by the same names, in apps/web/src/utils/issueWaiting.ts.
 const WAITING_FIELDS = ['waiting on', 'esperando'];
@@ -96,7 +50,7 @@ export async function issueWait(projectId: number, issueId: number): Promise<Iss
   const textOf = (names: string[]) =>
     rows.find((row) => names.includes(row.name) && row.value?.trim())?.value?.trim();
   const waitsOn = textOf(WAITING_FIELDS)?.toLowerCase();
-  const question = shown(firstLine(textOf(QUESTION_FIELDS) ?? ''));
+  const question = plainFirstLine(textOf(QUESTION_FIELDS) ?? '');
   return waitsOn && question ? { name: waitsOn, question } : null;
 }
 

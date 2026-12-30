@@ -65,10 +65,58 @@ describe('findIssueQuestion', () => {
     const later = comment(5, 'a-build', '@ada which?\nAnswer in the conversation');
     assert.equal(find([asked, done, later]).question?.id, 5);
     assert.equal(find([asked, done, later]).ending, 'conversation');
-    // Without one, the newest mention stands and cannot be approved, whatever a reply says.
-    const fallback = find([done, reply]);
+  });
+
+  it('without a known ending prefers a top-level comment to a newer reply', () => {
+    const older = comment(1, 'a-build', '@ada which plan?');
+    const done = comment(2, 'a-build', 'Done, @ada');
+    const reply = comment(3, 'a-build', '@ada ok?\nApproved = delete', { replyToId: 1 });
+    const newerReply = comment(4, 'a-build', '@ada and now?', { replyToId: 1 });
+    assert.equal(find([older, done, reply]).question?.id, 2);
+    // A reply cannot be approved, whatever it says.
+    const fallback = find([reply]);
     assert.equal(fallback.question?.id, 3);
     assert.equal(fallback.ending, null);
+    assert.equal(find([reply, newerReply]).question?.id, 4);
+  });
+
+  it('takes the question that asks for an answer on the card, not a newer summary', () => {
+    const asked = comment(
+      1,
+      'a-build',
+      '@ada qual plano?\n\n1. Menor\n2. Maior\n\nResponda neste card: "1" ou "2".',
+    );
+    const summary = comment(2, 'a-build', 'Resumo de 30/12 @ada\n\nDois planos prontos.');
+    const found = find([asked, summary]);
+    assert.equal(found.question?.id, 1);
+    assert.equal(found.ending, 'card');
+  });
+
+  it('never takes a summary, wherever its mention and marks stand', () => {
+    const asked = comment(1, 'a-build', '@ada which plan?');
+    for (const line of [
+      'Resumo de 30/12 @ada',
+      '@ada **Resumo de 30/12**',
+      '**@ada** Resumo diário',
+      '## Daily summary @ada',
+      '@ada\n\nSummary of Dec 30',
+    ]) {
+      const summary = comment(2, 'a-build', `${line}\n\nAll done.\nApproved = deploy`);
+      assert.equal(find([asked, summary]).question?.id, 1, line);
+      assert.equal(find([summary]).question, null, line);
+    }
+    const about = comment(2, 'a-build', '@ada Posso mudar o resumo de 30/12?');
+    assert.equal(find([asked, about]).question?.id, 2);
+  });
+
+  it('takes a question that begins like a summary but has no date', () => {
+    const asked = comment(1, 'a-build', '@ada which plan?');
+    const costs = comment(2, 'a-build', '@ada Resumo de custos: qual plano?');
+    assert.equal(find([asked, costs]).question?.id, 2);
+    const approvable = { ...costs, body: `${costs.body}\n\nAprovado = o menor` };
+    const found = find([asked, approvable]);
+    assert.equal(found.question?.id, 2);
+    assert.deepEqual(found.ending, { word: 'Aprovado', meaning: 'o menor' });
   });
 
   it('reads the last line that is not empty', () => {
@@ -91,6 +139,13 @@ describe('findIssueQuestion', () => {
       ['Responda na conversa.', 'conversation'],
       ['**Answer in the conversation.**', 'conversation'],
       ['`Answer in the conversation`.', 'conversation'],
+      ['Responda neste card: "1" ou "2".', 'card'],
+      ['Responda neste card', 'card'],
+      ['**Responda neste card:** 1 ou 2', 'card'],
+      ['`answer on this CARD`.', 'card'],
+      ['Answer on this card: yes or no?', 'card'],
+      ['Answer on this card today', null],
+      ['Please answer on this card', null],
       ['Approved = deploy\nThanks', null],
       ['Approved =', null],
       ['Approved = **', null],
@@ -116,7 +171,7 @@ describe('findIssueQuestion', () => {
     const answer = comment(2, 'u-ada', 'Approved', { replyToId: 1 });
     assert.equal(find([question, answer]).answer?.id, 2);
     assert.equal(find([question, comment(3, 'u-bob', 'Yes', { replyToId: 1 })]).answer, null);
-    const newer = comment(4, 'a-build', '@ada and now?', { replyToId: 1 });
+    const newer = comment(4, 'a-build', '@ada and now?');
     assert.equal(find([question, answer, newer]).answer, null);
     const elsewhere = comment(6, 'u-ada', 'Thanks', { replyToId: 5 });
     const second = comment(3, 'u-ada', 'Wait', { replyToId: 1 });
