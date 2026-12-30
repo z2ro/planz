@@ -1253,13 +1253,13 @@ describe('telegram notifications', () => {
     ]);
   });
 
-  it('sends a daily summary without its text, even when its line asks something', async () => {
+  it('sends the main sentence of a daily summary and no other text of it', async () => {
     const { owner, project, columnId, asAgent } = await setupTelegram();
     const issue = await issueIn(owner, columnId, 'F20: Resumos');
     const sent = await comment(
       asAgent,
       issue.id,
-      `@${owner.username} **Resumo de 28/12**: ok? ${SECRET}\n${SECRET}`,
+      `Resumo de 28/12: ${SECRET} @${owner.username}\n\n**Dois** [planos](https://x.test/p) <i>prontos</i>. Qual?\n\n${SECRET}`,
     );
     for (const line of ['Resumo diário', 'Summary of today', '## Daily summary'])
       await comment(asAgent, issue.id, `@${owner.username} ${line}`);
@@ -1268,11 +1268,20 @@ describe('telegram notifications', () => {
     const rows = await queued();
     expect(rows).toHaveLength(4);
     expect(rows[0]!.payload).toEqual({
-      text: `📋 Resumo do dia · Frente 20\n\n${issue.identifier} Resumos`,
-      html: `📋 <b>Resumo do dia</b> · Frente 20\n\n<a href="${url}">${issue.identifier}</a> Resumos`,
+      text: `📋 Resumo do dia · Frente 20\n\nDois planos <i>prontos</i>. Qual?\n\n${issue.identifier} Resumos`,
+      html: `📋 <b>Resumo do dia</b> · Frente 20\n\nDois planos &lt;i&gt;prontos&lt;/i&gt;. Qual?\n\n<a href="${url}">${issue.identifier}</a> Resumos`,
       url,
     });
-    expect(new Set(rows.map((row) => row.payload.text)).size).toBe(1);
+    for (const row of rows.slice(1))
+      expect(row.payload.text).toBe(`📋 Resumo do dia · Frente 20\n\n${issue.identifier} Resumos`);
+  });
+
+  it('cuts a long summary at 300 characters with an ellipsis when no sentence ends', async () => {
+    const { owner, columnId, asAgent } = await setupTelegram();
+    const issue = await issueIn(owner, columnId, 'Task');
+    await comment(asAgent, issue.id, `@${owner.username} Resumo de 28/12\n\n${'a'.repeat(301)}`);
+
+    expect(await questions()).toEqual([`A${'a'.repeat(298)}…`]);
   });
 
   it('sends nothing for a reply that asks nothing, and still tells the inbox', async () => {

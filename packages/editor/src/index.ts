@@ -1,4 +1,5 @@
 export * from './rules';
+export { plainFirstLine, readFirstLine, summarySentence } from './agent-comment';
 export { BlockId } from './block-id';
 export { DocumentBlock, documentBlockMarkdown } from './document-block';
 export { MarkdownImage } from './image';

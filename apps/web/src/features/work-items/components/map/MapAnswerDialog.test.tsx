@@ -521,7 +521,22 @@ describe('answering from the map', () => {
     assert.deepEqual(posted[0].body, { body: 'Wait for Monday', replyToId: 10 });
   });
 
-  it('reads every page for the question, and for a newer mention among the replies', async () => {
+  it('replies to the question that asks for an answer on the card, not to a newer summary', async () => {
+    pages = [
+      [
+        comment(12, 'Resumo de 30/12 @ada\n\nDois planos prontos.'),
+        comment(10, '@ada qual plano?\n\nResponda neste card: "1" ou "2".'),
+      ],
+    ];
+    await open(text.reply);
+    assert.ok(shows('qual plano?') && !shows('Dois planos'));
+    assert.equal(findButton(dialog(), text.approve), undefined);
+    await type('1');
+    await click(button(text.reply));
+    assert.deepEqual(posted[0].body, { body: '1', replyToId: 10 });
+  });
+
+  it('reads every page for the question, and prefers a top-level one to a newer reply', async () => {
     pages = [[comment(30, 'Done, @ada')], [comment(5, '@ada older?\nApproved = go')]];
     await open(text.approve);
     assert.ok(shows('older?') && !shows('Done'));
@@ -532,7 +547,7 @@ describe('answering from the map', () => {
       [comment(1, 'Started'), comment(31, '@ada newest', { replyToId: 1 })],
     ];
     await open(text.reply);
-    assert.ok(shows('newest') && !shows('first'));
+    assert.ok(shows('first') && !shows('newest'));
   });
 
   it('shows an edited question without Approve', async () => {
@@ -1053,6 +1068,15 @@ describe('answering from the map', () => {
       await openField();
       assert.ok(shows('Deploy the') && !shows('Which plan'));
       assert.ok(findButton(dialog(), text.approve));
+    });
+
+    it('stays when only a summary mentions the viewer', async () => {
+      pages = [[comment(10, '@ada **Resumo de 30/12**\n\nDois planos prontos.')]];
+      await openField();
+      assert.ok(shows('Which plan do we take?') && !shows('Dois planos'));
+      await type('The small one');
+      await click(button(text.reply));
+      assert.deepEqual(posted[0].body, { body: '@build\n\nThe small one' });
     });
 
     it('takes no reply without the one agent to mention, or once it waits on another', async () => {

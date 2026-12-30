@@ -35,7 +35,8 @@ export default function MapAnswerDialog({
   const question = shown?.comment ?? null;
   const ending = question && query.data!.ending;
   const fieldQuestion = shown?.field ?? null;
-  const cannotApprove = ending === 'conversation' || question?.editedAt || shown?.asksAnew;
+  const cannotApprove =
+    ending === 'conversation' || ending === 'card' || question?.editedAt || shown?.asksAnew;
 
   const shownKey = shown?.key ?? null;
   // The question shown first, then the one last answered.

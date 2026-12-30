@@ -1,4 +1,4 @@
-import { MENTION_RE } from '@repo/editor';
+import { MENTION_RE, readFirstLine } from '@repo/editor';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import { isQuestionField, type FieldQuestion } from '@/utils/issueWaiting';
@@ -16,9 +16,9 @@ export interface QuestionApproval {
 
 export interface IssueQuestion {
   question: FeedItem | null;
-  // What the last line of the question allows. Null when it has neither known form: the
-  // question then takes a reply only.
-  ending: QuestionApproval | 'conversation' | null;
+  // What the last line of the question allows. Null when it has no known form: the
+  // question then takes a reply only, as it does for 'card'.
+  ending: QuestionApproval | 'conversation' | 'card' | null;
   // The viewer's last reply to the question.
   answer: FeedItem | null;
   firstAnswer: FeedItem | null;
@@ -27,6 +27,7 @@ export interface IssueQuestion {
 const APPROVAL_RE = /^([`*]*)\s*(aprovado|approved)([\s`*]*)=\s*(.+)$/i;
 const CONVERSATION_RE =
   /^[\s`*]*(?:responda na conversa|answer in the conversation)[\s`*]*(?:\.[\s`*]*)?$/i;
+const CARD_RE = /^[\s`*]*(?:responda neste card|answer on this card)[\s`*]*(?::.*|\.[\s`*]*)?$/i;
 
 // The meaning without the marks around it. Marks inside it stay: in `rm *.log` they are text.
 function plainMeaning(raw: string, opened: string): string {
@@ -43,6 +44,7 @@ function plainMeaning(raw: string, opened: string): string {
 function endingOf(body: string | null): IssueQuestion['ending'] {
   const line = (body ?? '').trim().split('\n').at(-1)!;
   if (CONVERSATION_RE.test(line)) return 'conversation';
+  if (CARD_RE.test(line)) return 'card';
   const match = APPROVAL_RE.exec(line.trim());
   if (!match) return null;
   const [, opened, word, closed, raw] = match;
@@ -62,8 +64,9 @@ function mentions(body: string | null, username: string): boolean {
   );
 }
 
-// The question is the newest top-level comment an agent of the project wrote that mentions the
-// viewer and has a known ending, or without one the newest of any that mentions the viewer.
+// The question is a comment of an agent of the project that mentions the viewer and is not a
+// daily summary: the newest top-level one with a known ending, else the newest top-level one, else
+// the newest reply.
 export function findIssueQuestion(
   comments: FeedItem[],
   assignees: Assignee[],
@@ -73,11 +76,15 @@ export function findIssueQuestion(
   const mentioning = username
     ? comments.filter(
         ({ actorUserId, body }) =>
-          actorUserId !== null && agentIds.has(actorUserId) && mentions(body, username),
+          actorUserId !== null &&
+          agentIds.has(actorUserId) &&
+          mentions(body, username) &&
+          !readFirstLine(body ?? '').summary,
       )
     : [];
-  const asked = newest(mentioning.filter((c) => c.replyToId === null && endingOf(c.body)));
-  const question = asked ?? newest(mentioning);
+  const topLevel = mentioning.filter((c) => c.replyToId === null);
+  const asked = newest(topLevel.filter((c) => endingOf(c.body)));
+  const question = asked ?? newest(topLevel) ?? newest(mentioning);
   const answers = question
     ? comments.filter((c) => c.actorUserId === id && c.replyToId === question.id).sort(byAge)
     : [];
